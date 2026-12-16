@@ -190,36 +190,15 @@ router.post('/patient/login', async (req, res) => {
     );
     const pts = result.rows;
 
-    console.log('================ PATIENT LOGIN DEBUG ================');
-    console.log('RAW INPUT PHONE:', phone);
-    console.log('NORMALIZED INPUT FORMS:', inputForms);
-    console.log(
-      'ACTIVE PATIENTS:',
-      pts.map((pt) => ({
-        id: pt.id,
-        name: pt.name,
-        phone: pt.phone,
-        patientForms: normalizePhoneForms(pt.phone),
-        status: pt.status
-      }))
-    );
-
     const p = pts.find((pt) => {
       const patientForms = normalizePhoneForms(pt.phone);
-      const matched = patientForms.some((f) => inputForms.includes(f));
-
-      console.log('CHECKING PATIENT:', {
-        name: pt.name,
-        phone: pt.phone,
-        patientForms,
-        matched
-      });
-
-      return matched;
+      return patientForms.some((f) => inputForms.includes(f));
     });
 
-    console.log('MATCHED PATIENT:', p || null);
-    console.log('====================================================');
+    // Log only counts and the matched patient ID — never phones, names or records.
+    console.log(
+      `[patient login] active patients checked: ${pts.length}, matched patient id: ${p ? p.id : 'none'}`
+    );
 
     if (!p) {
       return res.status(401).json({ error: 'No active patient found with this number' });
