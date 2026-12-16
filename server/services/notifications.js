@@ -25,10 +25,10 @@ function getTransport() {
   return _transport;
 }
 
-async function sendEmail(to, subject, text) {
+async function sendEmail(to, subject, text, patientId) {
   const transport = getTransport();
   if (!transport) {
-    console.warn(`[Email] Not configured — would send to ${to}: ${subject}`);
+    console.warn(`[Email] Not configured — notification skipped (patient id: ${patientId ?? 'n/a'})`);
     return { ok: false, reason: 'not_configured' };
   }
   try {
@@ -40,7 +40,7 @@ async function sendEmail(to, subject, text) {
     });
     return { ok: true };
   } catch (err) {
-    console.error('[Email] Send failed:', err.message);
+    console.error(`[Email] Send failed (patient id: ${patientId ?? 'n/a'}):`, err.message);
     return { ok: false, reason: err.message };
   }
 }
@@ -48,13 +48,13 @@ async function sendEmail(to, subject, text) {
 // ── WhatsApp (Twilio stub) ────────────────────────────────────────────────────
 // To activate: npm install twilio in the server directory and set env vars.
 
-async function sendWhatsApp(to, text) {
+async function sendWhatsApp(to, text, patientId) {
   const sid   = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const from  = process.env.TWILIO_WHATSAPP_FROM; // e.g. 'whatsapp:+14155238886'
 
   if (!sid || !token || !from) {
-    console.warn(`[WhatsApp] Not configured — would send to ${to}: ${text}`);
+    console.warn(`[WhatsApp] Not configured — notification skipped (patient id: ${patientId ?? 'n/a'})`);
     return { ok: false, reason: 'not_configured' };
   }
 
@@ -63,10 +63,10 @@ async function sendWhatsApp(to, text) {
     // const twilio = require('twilio');
     // const client = twilio(sid, token);
     // await client.messages.create({ from, to: `whatsapp:${to}`, body: text });
-    console.log(`[WhatsApp] Stub — would send to ${to}: ${text}`);
+    console.log(`[WhatsApp] Stub mode — message not actually sent (patient id: ${patientId ?? 'n/a'})`);
     return { ok: true, reason: 'stub' };
   } catch (err) {
-    console.error('[WhatsApp] Send failed:', err.message);
+    console.error(`[WhatsApp] Send failed (patient id: ${patientId ?? 'n/a'}):`, err.message);
     return { ok: false, reason: err.message };
   }
 }
@@ -86,12 +86,12 @@ function buildMessage({ patientName, title, reminderDate, occurrenceDate, remind
   return body;
 }
 
-async function sendNotification(channel, { to, patientName, title, reminderDate, occurrenceDate, reminderKind, offsetValue, offsetUnit, notes }) {
+async function sendNotification(channel, { to, patientId, patientName, title, reminderDate, occurrenceDate, reminderKind, offsetValue, offsetUnit, notes }) {
   const text    = buildMessage({ patientName, title, reminderDate, occurrenceDate, reminderKind, offsetValue, offsetUnit, notes });
   const subject = `StrongFlow Reminder: ${title} — ${patientName}`;
 
-  if (channel === 'email')     return sendEmail(to, subject, text);
-  if (channel === 'whatsapp')  return sendWhatsApp(to, text);
+  if (channel === 'email')     return sendEmail(to, subject, text, patientId);
+  if (channel === 'whatsapp')  return sendWhatsApp(to, text, patientId);
   return { ok: false, reason: 'unknown_channel' };
 }
 

@@ -553,6 +553,7 @@ async function checkAndSendNotifications() {
 
         const result = await sendNotification(ch, {
           to,
+          patientId: raw.patient_id,
           patientName: raw.patient_name,
           title: ev.title,
           reminderDate: todayStr,
