@@ -6,6 +6,8 @@ import WeekView    from '../components/patient/WeekView';
 import MonthView   from '../components/patient/MonthView';
 import CheckInView from '../components/patient/CheckInView';
 import ProgressView from '../components/patient/ProgressView';
+import InstallHint from '../components/patient/InstallHint';
+import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
 
 const TABS = [
   { id: 'today',    label: 'Today',     icon: '🏃' },
@@ -22,6 +24,7 @@ export default function PatientDashboard() {
   const [patient,   setPatient]   = useState(null);
   const [reports,   setReports]   = useState([]);
   const [loading,   setLoading]   = useState(true);
+  const [offlineSince, setOfflineSince] = useState(null); // set when showing the saved copy
 
   const load = useCallback(() => {
     if (!user?.patientId) return;
@@ -35,8 +38,20 @@ export default function PatientDashboard() {
         setPatient(pRes.data);
         setExercises(eRes.data);
         setReports(rRes.data);
+        setOfflineSince(null);
+        savePatientData(user.patientId, { patient: pRes.data, exercises: eRes.data, reports: rRes.data });
       })
-      .catch(console.error)
+      .catch(async err => {
+        console.error(err);
+        if (!isNetworkError(err)) return;
+        // No network: show the last plan saved on this phone, if there is one.
+        const saved = await loadPatientData(user.patientId);
+        if (!saved) return;
+        setPatient(saved.patient);
+        setExercises(saved.exercises || []);
+        setReports(saved.reports || []);
+        setOfflineSince(saved.savedAt);
+      })
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -74,6 +89,13 @@ export default function PatientDashboard() {
 
       {/* Main content */}
       <div className="p-main">
+        {offlineSince && (
+          <div className="pwa-banner pwa-banner-offline">
+            📴 You're offline. Showing your plan saved on {new Date(offlineSince).toLocaleDateString()}.
+            <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={load}>Try again</button>
+          </div>
+        )}
+        <InstallHint />
         {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} />}
         {tab === 'week'     && <WeekView     exercises={exercises} />}
         {tab === 'month'    && <MonthView    exercises={exercises} />}

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../utils/api';
+import { saveOfflineUser, loadOfflineUser, clearOfflineData, isNetworkError } from '../utils/offlineCache';
 
 const AuthCtx = createContext(null);
 
@@ -11,18 +12,29 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem('om_token');
     if (!token) { setLoading(false); return; }
     api.get('/auth/me')
-      .then(r => setUser(r.data))
-      .catch(() => localStorage.removeItem('om_token'))
+      .then(r => { setUser(r.data); saveOfflineUser(r.data); })
+      .catch(async err => {
+        if (isNetworkError(err)) {
+          // No network: keep the login and use the saved patient account (if any).
+          const cached = await loadOfflineUser();
+          if (cached) setUser(cached);
+        } else {
+          localStorage.removeItem('om_token');
+          clearOfflineData();
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
 
   function login(token, userData) {
     localStorage.setItem('om_token', token);
     setUser(userData);
+    clearOfflineData().then(() => saveOfflineUser(userData));
   }
 
   function logout() {
     localStorage.removeItem('om_token');
+    clearOfflineData();
     setUser(null);
   }
 

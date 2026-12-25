@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearOfflineData } from './offlineCache';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL + '/api'
@@ -15,7 +16,7 @@ api.interceptors.response.use(
   err => {
     if (err.response?.status === 401) {
       localStorage.removeItem('om_token');
-      window.location.href = '/';
+      clearOfflineData().finally(() => { window.location.href = '/'; });
     }
     return Promise.reject(err);
   }

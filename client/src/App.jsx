@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Login from './pages/Login';
 import TherapistDashboard from './pages/TherapistDashboard';
 import PatientDashboard from './pages/PatientDashboard';
+import UpdatePrompt from './components/shared/UpdatePrompt';
 
 function ProtectedRoute({ role, children }) {
   const { user, loading } = useAuth();
@@ -34,6 +35,7 @@ export default function App() {
           } />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        <UpdatePrompt />
       </BrowserRouter>
     </AuthProvider>
   );
