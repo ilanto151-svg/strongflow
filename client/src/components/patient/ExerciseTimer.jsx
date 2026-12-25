@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { formatSeconds } from '../../utils/duration';
-import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock } from '../../utils/timerAlerts';
+import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
 
 // Floating countdown timer for the patient screen.
-// timer = { title, steps: [{ label, seconds }] } — one step for an exercise or rest,
+// timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
 // several steps for an interval workout (it moves to the next interval by itself).
 // While it runs, the screen is kept on (where the phone allows it).
 export default function ExerciseTimer({ timer, onClose }) {
@@ -13,6 +13,7 @@ export default function ExerciseTimer({ timer, onClose }) {
   const [running, setRunning]     = useState(true);                    // starts on the tap that opened it
   const [finished, setFinished]   = useState(false);
   const [screenOn, setScreenOn]   = useState(false);
+  const [voice, setVoice]         = useState(voiceOn);
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
   const idxRef = useRef(0);
@@ -63,7 +64,7 @@ export default function ExerciseTimer({ timer, onClose }) {
         endAt.current = Date.now() + left;
         setIdx(i);
         setRemaining(left);
-        beep(2, 660);
+        if (steps[i].say) { beep(1, 660); speak(steps[i].say); } else beep(2, 660);
         vibrate([200, 100, 200]);
       } else {
         idxRef.current = steps.length - 1;
@@ -72,6 +73,7 @@ export default function ExerciseTimer({ timer, onClose }) {
         setRunning(false);
         setFinished(true);
         beep(3, 880);
+        speak('Done');
         vibrate([400, 150, 400, 150, 400]);
       }
     }, 250);
@@ -95,6 +97,7 @@ export default function ExerciseTimer({ timer, onClose }) {
     setRemaining(steps[0].seconds * 1000);
     endAt.current = Date.now() + steps[0].seconds * 1000;
     setRunning(true);
+    speak(steps[0].say);
   }
   function reset() {
     idxRef.current = 0;
@@ -111,6 +114,14 @@ export default function ExerciseTimer({ timer, onClose }) {
     const ms = steps[i].seconds * 1000;
     setRemaining(ms);
     endAt.current = Date.now() + ms;
+    if (running) speak(steps[i].say);
+  }
+  function toggleVoice() {
+    const on = !voice;
+    setVoice(on);
+    setVoiceOn(on);
+    if (on) speak('Voice on');
+    else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   }
   function close() { release(); onClose(); }
 
@@ -128,7 +139,13 @@ export default function ExerciseTimer({ timer, onClose }) {
             {step.label}{multi && ` · ${idx + 1} of ${steps.length}`}
           </div>
         </div>
-        <button className="ex-timer-close" onClick={close} aria-label="Close timer">×</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+          <button className="ex-timer-close" style={{ fontSize: 18 }} onClick={toggleVoice}
+            aria-label={voice ? 'Turn voice off' : 'Turn voice on'} title={voice ? 'Voice on' : 'Voice off'}>
+            {voice ? '🔊' : '🔇'}
+          </button>
+          <button className="ex-timer-close" onClick={close} aria-label="Close timer">×</button>
+        </div>
       </div>
 
       <div className="ex-timer-time">

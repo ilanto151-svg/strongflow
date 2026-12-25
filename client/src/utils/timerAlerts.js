@@ -52,3 +52,25 @@ export async function requestWakeLock() {
 export function releaseWakeLock(lock) {
   try { if (lock && !lock.released) lock.release().catch(() => {}); } catch { /* ignore */ }
 }
+
+// ── Spoken cues ("Work", "Rest", "Sprint") ────────────────────────────────
+const VOICE_KEY = 'sf_timer_voice_off';
+
+export function voiceOn() {
+  try { return localStorage.getItem(VOICE_KEY) !== '1'; } catch { return true; }
+}
+export function setVoiceOn(on) {
+  try { if (on) localStorage.removeItem(VOICE_KEY); else localStorage.setItem(VOICE_KEY, '1'); } catch { /* ignore */ }
+}
+
+// Speak a short word. On iPhone the first call has to come from a tap, so Start calls this directly.
+export function speak(text) {
+  try {
+    if (!text || !voiceOn() || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(String(text));
+    u.lang = /[\u0590-\u05FF]/.test(text) ? 'he-IL' : 'en-US';
+    u.rate = 1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch { /* no voice on this phone */ }
+}
