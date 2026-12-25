@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TYPE_META, RPE, INTENSITY_OPTIONS } from '../../constants';
 import { uid } from '../../utils/calendar';
+import { shrinkImageFile } from '../../utils/imageResize';
 
 const BLANK_RES = {
   type: 'resistance',
@@ -43,15 +44,6 @@ function blankFor(t) {
   if (t === 'resistance') return { ...BLANK_RES };
   if (t === 'aerobic') return { ...BLANK_AER, intervals: [] };
   return { ...BLANK_OTH };
-}
-
-function fileToBase64(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.onerror = () => rej(new Error('Read error'));
-    r.readAsDataURL(file);
-  });
 }
 
 export default function ExerciseForm({ initial, onSave, onClose }) {
@@ -133,7 +125,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     if (!file) return;
     setImgLoading(true);
     try {
-      const b64 = await fileToBase64(file);
+      const b64 = await shrinkImageFile(file);
       setForm(f => ({ ...f, img_data: b64, img_url: '' }));
     } finally {
       setImgLoading(false);
