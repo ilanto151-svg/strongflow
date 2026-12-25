@@ -722,3 +722,9 @@ input[type=range].green{accent-color:var(--green-l)}
 @media(max-width:600px){
   .ex-timer{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 }
+.ex-timer.work{border-color:#93c5fd;box-shadow:0 10px 32px rgba(29,78,216,.18)}
+.ex-timer.rest{background:var(--amber-bg);border-color:#fcd34d}
+.ex-timer.rest .ex-timer-bar>div{background:var(--amber-l)}
+.ex-timer-set{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:17px;font-weight:700;color:var(--gray-700)}
+.ex-timer-phase{font-size:12px;font-weight:800;letter-spacing:.6px;padding:3px 10px;border-radius:20px;background:var(--blue);color:#fff}
+.ex-timer.rest .ex-timer-phase{background:var(--amber)}

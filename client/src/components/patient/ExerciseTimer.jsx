@@ -6,7 +6,8 @@ import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, vo
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
 // several steps for an interval workout (it moves to the next interval by itself).
 // While it runs, the screen is kept on (where the phone allows it).
-export default function ExerciseTimer({ timer, onClose }) {
+// timer.queue (strength only) = the next exercises [{ title, steps }], offered one by one at the end.
+export default function ExerciseTimer({ timer, onClose, onNext }) {
   const steps = timer.steps;
   const [idx, setIdx]             = useState(0);
   const [remaining, setRemaining] = useState(steps[0].seconds * 1000); // ms left in this step
@@ -124,19 +125,29 @@ export default function ExerciseTimer({ timer, onClose }) {
     else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   }
   function close() { release(); onClose(); }
+  function nextExercise() {
+    const [next, ...rest] = timer.queue || [];
+    if (!next || !onNext) return;
+    unlockAudio();
+    speak(next.steps[0]?.say);
+    release();
+    onNext({ id: Date.now(), title: next.title, steps: next.steps, queue: rest });
+  }
+  const nextEx = (timer.queue || [])[0];
 
   const step  = steps[idx];
   const total = step.seconds * 1000;
   const pct   = finished ? 100 : Math.min(100, Math.max(0, ((total - remaining) / total) * 100));
   const multi = steps.length > 1;
+  const phase = finished ? '' : step.say === 'Work' ? ' work' : step.say === 'Rest' ? ' rest' : '';
 
   return (
-    <div className={`ex-timer${finished ? ' finished' : ''}`} role="timer" aria-live="polite">
+    <div className={`ex-timer${finished ? ' finished' : ''}${phase}`} role="timer" aria-live="polite">
       <div className="ex-timer-head">
         <div style={{ minWidth: 0 }}>
           <div className="ex-timer-title">{timer.title}</div>
           <div className="ex-timer-sub">
-            {step.label}{multi && ` · ${idx + 1} of ${steps.length}`}
+            {step.sets ? step.label : <>{step.label}{multi && ` · ${idx + 1} of ${steps.length}`}</>}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
@@ -148,8 +159,15 @@ export default function ExerciseTimer({ timer, onClose }) {
         </div>
       </div>
 
+      {step.sets && !finished && (
+        <div className="ex-timer-set">
+          <span className="ex-timer-phase">{step.say === 'Rest' ? 'REST' : 'WORK'}</span>
+          Set {step.set} of {step.sets}
+        </div>
+      )}
+
       <div className="ex-timer-time">
-        {finished ? "✓ Time's up!" : formatSeconds(remaining / 1000)}
+        {finished ? (steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!") : formatSeconds(remaining / 1000)}
       </div>
 
       <div className="ex-timer-bar"><div style={{ width: `${pct}%` }} /></div>
@@ -161,7 +179,12 @@ export default function ExerciseTimer({ timer, onClose }) {
       <div className="ex-timer-btns">
         {finished ? (
           <>
-            <button className="btn btn-primary" onClick={restart}>↻ Again</button>
+            {nextEx && (
+              <button className="btn btn-primary" style={{ width: '100%' }} onClick={nextExercise}>
+                Next exercise: {nextEx.title} ▶
+              </button>
+            )}
+            <button className={`btn ${nextEx ? 'btn-ghost' : 'btn-primary'}`} onClick={restart}>↻ Again</button>
             <button className="btn btn-ghost" onClick={close}>Close</button>
           </>
         ) : (

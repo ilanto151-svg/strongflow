@@ -110,7 +110,7 @@ export default function PatientDashboard() {
         {timer && <div style={{ height: 230 }} aria-hidden="true" />}
       </div>
 
-      {timer && <ExerciseTimer key={timer.id} timer={timer} onClose={() => setTimer(null)} />}
+      {timer && <ExerciseTimer key={timer.id} timer={timer} onClose={() => setTimer(null)} onNext={setTimer} />}
 
       {/* Mobile bottom nav */}
       <nav className="btm-nav">

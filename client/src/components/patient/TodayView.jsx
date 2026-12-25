@@ -193,10 +193,29 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     const n = Math.min(20, Math.max(1, setCount || parseInt(ex.sets, 10) || 1));
     const steps = [];
     for (let i = 1; i <= n; i++) {
-      steps.push({ label: n > 1 ? `Set ${i} of ${n} · Work` : 'Work', seconds: work, say: 'Work' });
-      if (rest && i < n) steps.push({ label: `Rest before set ${i + 1}`, seconds: rest, say: 'Rest' });
+      steps.push({ label: 'Work', seconds: work, say: 'Work', set: i, sets: n });
+      if (rest && i < n) steps.push({ label: `Rest · set ${i + 1} next`, seconds: rest, say: 'Rest', set: i, sets: n });
     }
     return steps;
+  }
+
+  function setCountOf(ex) {
+    if (!ex.set_overrides) return 0;
+    try { return JSON.parse(ex.set_overrides).length; } catch { return 0; }
+  }
+
+  // Start a strength exercise's Work / Rest sets; the following timed exercises are offered next.
+  function startWorkFrom(list, ex) {
+    const timed = list
+      .map(e => ({ title: e.name, steps: workSteps(e, setCountOf(e)), id: e.instance_id }))
+      .filter(t => t.steps.length);
+    const at = timed.findIndex(t => t.id === ex.instance_id);
+    if (at < 0) return;
+    const [first, ...rest] = timed.slice(at);
+    if (!onStartTimer) return;
+    unlockAudio();
+    speak(first.steps[0].say);
+    onStartTimer({ id: Date.now(), title: first.title, steps: first.steps, queue: rest.map(({ title, steps }) => ({ title, steps })) });
   }
 
   function toggleDone(instId) {
@@ -706,10 +725,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                     {(() => {
                                       const steps = workSteps(ex, setOvr.length);
                                       if (!steps.length) return '-';
+                                      const n = steps[0].sets;
                                       return (
                                         <button className="timer-chip" title="Start work / rest timer"
-                                          onClick={() => startTimer(ex.name, steps)}>
-                                          ▶ {ex.duration}
+                                          onClick={() => startWorkFrom(sortedExs, ex)}>
+                                          ▶ {n > 1 ? `${n} × ` : ''}{ex.duration}
                                         </button>
                                       );
                                     })()}
