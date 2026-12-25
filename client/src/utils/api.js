@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { clearOfflineData } from './offlineCache';
+import { dropThisDevice } from './push';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL + '/api'
@@ -16,7 +17,7 @@ api.interceptors.response.use(
   err => {
     if (err.response?.status === 401) {
       localStorage.removeItem('om_token');
-      clearOfflineData().finally(() => { window.location.href = '/'; });
+      Promise.all([clearOfflineData(), dropThisDevice()]).finally(() => { window.location.href = '/'; });
     }
     return Promise.reject(err);
   }

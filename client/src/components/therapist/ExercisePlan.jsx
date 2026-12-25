@@ -8,6 +8,7 @@ import CopyModal from './CopyModal';
 import CrossPatientCopyModal from './CrossPatientCopyModal';
 import MonthView from '../patient/MonthView';
 import { ConfirmModal } from '../shared/Modal';
+import NotifyPlanButton from './NotifyPlanButton';
 import GlobalRulesPanel, {
   loadAutoFilled, saveAutoFilled,
   loadOverridden, saveOverridden,
@@ -614,6 +615,9 @@ export default function ExercisePlan({ patient }) {
           </button>
         </div>
       </div>
+
+      {/* "Plan updated" notification to the patient — sent only when pressed */}
+      <NotifyPlanButton patient={patient} />
 
       {calView === 'month' ? (
         <MonthView

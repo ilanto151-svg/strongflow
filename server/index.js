@@ -22,6 +22,7 @@ app.use('/api/therapist', require('./routes/therapist'));
 app.use('/api/share', require('./routes/share'));
 app.use('/api/treatments', require('./routes/treatments'));
 app.use('/api/ratings',   require('./routes/ratings'));
+app.use('/api/push',      require('./routes/push'));
 
 // events route + optional scheduler function
 const eventsModule = require('./routes/events');

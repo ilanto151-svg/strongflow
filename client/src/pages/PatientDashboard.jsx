@@ -7,6 +7,8 @@ import MonthView   from '../components/patient/MonthView';
 import CheckInView from '../components/patient/CheckInView';
 import ProgressView from '../components/patient/ProgressView';
 import InstallHint from '../components/patient/InstallHint';
+import NotificationPrompt from '../components/patient/NotificationPrompt';
+import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
 
 const TABS = [
@@ -95,7 +97,9 @@ export default function PatientDashboard() {
             <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={load}>Try again</button>
           </div>
         )}
+        <PlanUpdatedBanner onPlanUpdated={load} />
         <InstallHint />
+        <NotificationPrompt />
         {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} />}
         {tab === 'week'     && <WeekView     exercises={exercises} />}
         {tab === 'month'    && <MonthView    exercises={exercises} />}
