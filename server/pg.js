@@ -175,6 +175,12 @@ async function initDB() {
     ALTER TABLE day_plans ADD COLUMN IF NOT EXISTS plan_liked BOOLEAN DEFAULT NULL;
   `);
 
+  // Target session RPE per exercise type, JSON like {"resistance":7,"aerobic":4}.
+  // planned_rpe stays as the older single target for the whole day.
+  await pool.query(`
+    ALTER TABLE day_plans ADD COLUMN IF NOT EXISTS planned_rpe_types TEXT DEFAULT NULL;
+  `);
+
   // reports
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reports (

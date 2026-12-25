@@ -4,6 +4,7 @@ import { DAYS, TYPE_META, RPE } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import FinishWorkout from './FinishWorkout';
+import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
 
@@ -66,6 +67,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   // Therapist-defined planned session RPE for the selected day
   const [plannedRpe, setPlannedRpe] = useState(null);
+  const [plannedTypes, setPlannedTypes] = useState({});
 
   // Derive previous values from server reports (reliable across weeks/devices/sessions)
   const prevByName = buildPrevByName(reports);
@@ -182,8 +184,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   useEffect(() => {
     if (!patient) return;
     api.get(`/exercises/${patient.id}/day-plan/${dayKey}`)
-      .then(r => setPlannedRpe(r.data.planned_rpe ?? null))
-      .catch(() => setPlannedRpe(null));
+      .then(r => { setPlannedRpe(r.data.planned_rpe ?? null); setPlannedTypes(r.data.planned_rpe_types || {}); })
+      .catch(() => { setPlannedRpe(null); setPlannedTypes({}); });
   }, [patient.id, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load exercise and plan ratings
@@ -406,6 +408,13 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     wellbeing: dayReport.wellbeing ?? undefined,
     notes: dayReport.notes || '',
   } : {});
+
+  // Therapist's target effort for each type of exercise on this day
+  const plannedByType = {};
+  Object.keys(groups).forEach(type => {
+    const t = targetForType(plannedRpe, plannedTypes, type);
+    if (t != null) plannedByType[type] = t;
+  });
 
   const totalExercises = dayExercises.length;
   const doneCount = dayExercises.filter(ex => isDone(ex.instance_id)).length;
@@ -984,8 +993,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         })
       )}
 
-      {/* ── Therapist's planned session RPE ──────────────────────────────── */}
-      {plannedRpe != null && (
+      {/* ── Therapist's planned session effort, per type ──────────────── */}
+      {Object.keys(plannedByType).length > 0 && (
         <div style={{
           marginTop: 20,
           padding: '16px 18px',
@@ -996,12 +1005,17 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
             🎯 Your therapist's planned session effort
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-            <span style={{ fontSize: 40, fontWeight: 800, color: '#16a34a', lineHeight: 1 }}>{plannedRpe}</span>
-            <span style={{ fontSize: 17, fontWeight: 700, color: '#166534' }}>{RPE[plannedRpe]}</span>
-          </div>
+          {Object.entries(plannedByType).map(([type, rpe]) => (
+            <div key={type} style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: '#166534', minWidth: 110 }}>
+                {TYPE_META[type]?.icon} {TYPE_META[type]?.label || type}
+              </span>
+              <span style={{ fontSize: 28, fontWeight: 800, color: '#16a34a', lineHeight: 1.1 }}>{rpe}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: '#166534' }}>{RPE[rpe]}</span>
+            </div>
+          ))}
           <div style={{ fontSize: 12, color: '#15803d', marginTop: 6 }}>
-            RPE {plannedRpe} / 10 — aim to keep your overall session effort at this level
+            RPE out of 10 — aim to keep your overall effort for each part at this level
           </div>
         </div>
       )}
@@ -1040,7 +1054,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           getTypeRpe={getTypeRpe}
           setTypeRpe={setTypeRpe}
           planRating={getPlanRating()}
-          plannedRpe={plannedRpe}
+          plannedByType={plannedByType}
           onPlanRating={togglePlanRating}
           initial={dayInitial}
           saving={savingReport}

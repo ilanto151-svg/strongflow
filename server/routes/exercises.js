@@ -49,19 +49,44 @@ function parseEx(r) {
   };
 }
 
-// ── Day-plan helper: copy planned_rpe from one (patient, day_key) to another ──
+// Parse the per-type targets JSON; returns {} when empty or broken.
+function parseTypeTargets(text) {
+  if (!text) return {};
+  try {
+    const obj = JSON.parse(text);
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch { return {}; }
+}
+
+// Keep only known types with a whole RPE 0-10.
+function cleanTypeTargets(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object') return out;
+  ['resistance', 'aerobic', 'other'].forEach(t => {
+    const v = obj[t];
+    if (v === null || v === undefined || v === '') return;
+    const n = Number(v);
+    if (Number.isInteger(n) && n >= 0 && n <= 10) out[t] = n;
+  });
+  return out;
+}
+
+// ── Day-plan helper: copy the targets from one (patient, day_key) to another ──
 async function copyDayPlan(srcPid, srcDayKey, dstPid, dstDayKey) {
   const { rows } = await pool.query(
-    'SELECT planned_rpe FROM day_plans WHERE patient_id = $1 AND day_key = $2',
+    'SELECT planned_rpe, planned_rpe_types FROM day_plans WHERE patient_id = $1 AND day_key = $2',
     [srcPid, srcDayKey]
   );
-  if (!rows.length || rows[0].planned_rpe == null) return;
+  if (!rows.length) return;
+  const types = Object.keys(parseTypeTargets(rows[0].planned_rpe_types)).length ? rows[0].planned_rpe_types : null;
+  if (rows[0].planned_rpe == null && !types) return;
   await pool.query(
-    `INSERT INTO day_plans (patient_id, day_key, planned_rpe, updated_at)
-     VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+    `INSERT INTO day_plans (patient_id, day_key, planned_rpe, planned_rpe_types, updated_at)
+     VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
      ON CONFLICT (patient_id, day_key)
-     DO UPDATE SET planned_rpe = EXCLUDED.planned_rpe, updated_at = CURRENT_TIMESTAMP`,
-    [dstPid, dstDayKey, rows[0].planned_rpe]
+     DO UPDATE SET planned_rpe = EXCLUDED.planned_rpe, planned_rpe_types = EXCLUDED.planned_rpe_types,
+                   updated_at = CURRENT_TIMESTAMP`,
+    [dstPid, dstDayKey, rows[0].planned_rpe, types]
   );
 }
 
@@ -91,11 +116,14 @@ router.get('/:pid/day-plan/:day_key', authAny, async (req, res, next) => {
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
     const { rows } = await pool.query(
-      'SELECT planned_rpe FROM day_plans WHERE patient_id = $1 AND day_key = $2',
+      'SELECT planned_rpe, planned_rpe_types FROM day_plans WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, req.params.day_key]
     );
 
-    res.json({ planned_rpe: rows[0]?.planned_rpe ?? null });
+    res.json({
+      planned_rpe: rows[0]?.planned_rpe ?? null,
+      planned_rpe_types: parseTypeTargets(rows[0]?.planned_rpe_types),
+    });
   } catch (err) {
     next(err);
   }
@@ -107,8 +135,22 @@ router.put('/:pid/day-plan/:day_key', authTherapist, async (req, res, next) => {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
-    const { planned_rpe } = req.body;
+    const { planned_rpe, planned_rpe_types } = req.body;
     const rpe = (planned_rpe != null && planned_rpe !== '') ? Number(planned_rpe) : null;
+
+    if (planned_rpe_types !== undefined) {
+      // Per-type targets: they replace the single day target.
+      const types = cleanTypeTargets(planned_rpe_types);
+      const typesText = Object.keys(types).length ? JSON.stringify(types) : null;
+      await pool.query(
+        `INSERT INTO day_plans (patient_id, day_key, planned_rpe, planned_rpe_types, updated_at)
+         VALUES ($1, $2, NULL, $3, CURRENT_TIMESTAMP)
+         ON CONFLICT (patient_id, day_key)
+         DO UPDATE SET planned_rpe = NULL, planned_rpe_types = $3, updated_at = CURRENT_TIMESTAMP`,
+        [req.params.pid, req.params.day_key, typesText]
+      );
+      return res.json({ ok: true });
+    }
 
     await pool.query(
       `INSERT INTO day_plans (patient_id, day_key, planned_rpe, updated_at)

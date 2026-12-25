@@ -30,7 +30,7 @@ export default function FinishWorkout({
   getTypeRpe,
   setTypeRpe,
   planRating,
-  plannedRpe = null,
+  plannedByType = {},
   onPlanRating,
   initial = {},
   saving = false,
@@ -64,19 +64,22 @@ export default function FinishWorkout({
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
             Session effort (RPE)
           </div>
-          {plannedRpe != null && (
-            <div style={{ fontSize: 13, color: '#166534', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '6px 10px', marginBottom: 12 }}>
-              🎯 Your therapist's target for this session: {plannedRpe} – {RPE[plannedRpe]}
-            </div>
-          )}
           {types.map(type => {
             const v = getTypeRpe(type);
+            const target = plannedByType[type];
             return (
-              <Slider key={type} id={`fw-rpe-${type}`}
-                label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type}`}
-                value={v === '' || v == null ? 0 : v}
-                onChange={val => setTypeRpe(type, val)}
-                colorClass={type === 'resistance' ? 'amber' : type === 'aerobic' ? 'blue' : 'green'} />
+              <div key={type}>
+                {target != null && (
+                  <div style={{ fontSize: 12, color: '#166534', marginBottom: 2 }}>
+                    🎯 Target: {target} – {RPE[target]}
+                  </div>
+                )}
+                <Slider id={`fw-rpe-${type}`}
+                  label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type}`}
+                  value={v === '' || v == null ? 0 : v}
+                  onChange={val => setTypeRpe(type, val)}
+                  colorClass={type === 'resistance' ? 'amber' : type === 'aerobic' ? 'blue' : 'green'} />
+              </div>
             );
           })}
         </div>

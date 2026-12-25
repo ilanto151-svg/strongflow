@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { RPE } from '../../constants';
+import { targetForType } from '../../utils/rpeTargets';
 import { keyToDate, fmtDate } from '../../utils/calendar';
 import ReportGraph from './ReportGraph';
 
@@ -91,7 +92,9 @@ export default function Reports({ patient }) {
             const hasExerciseLog  = Object.keys(sessionData).length > 0;
             const doneCount       = Object.values(sessionData).filter(e => e?.done).length;
             const hasSessionRpe   = Object.keys(sessionRpe).length > 0;
-            const showRpeSection  = hasSessionRpe || r.planned_rpe != null;
+            const typeTargets     = r.planned_rpe_types || {};
+            const hasTarget       = r.planned_rpe != null || Object.keys(typeTargets).length > 0;
+            const showRpeSection  = hasSessionRpe || hasTarget;
 
             return (
               <div key={r.id} className="metric-card" style={{ marginBottom: 14 }}>
@@ -123,22 +126,27 @@ export default function Reports({ patient }) {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
 
                       {/* Planned / target badge */}
-                      {r.planned_rpe != null && (
-                        <div style={{
+                      {(Object.keys(typeTargets).length > 0
+                        ? Object.entries(typeTargets)
+                        : (r.planned_rpe != null ? [['', r.planned_rpe]] : [])
+                      ).map(([tType, tVal]) => (
+                        <div key={`t-${tType}`} style={{
                           display: 'flex', alignItems: 'center', gap: 5,
                           background: '#f0fdf4', border: '1px solid #bbf7d0',
                           borderRadius: 8, padding: '5px 11px',
                         }}>
-                          <span style={{ fontSize: 10, color: '#166534', fontWeight: 700 }}>🎯 TARGET</span>
-                          <span style={{ fontSize: 18, fontWeight: 800, color: '#16a34a', lineHeight: 1 }}>
-                            {r.planned_rpe}
+                          <span style={{ fontSize: 10, color: '#166534', fontWeight: 700 }}>
+                            🎯 TARGET{tType ? ` · ${tType}` : ''}
                           </span>
-                          <span style={{ fontSize: 10, color: '#166534' }}>{RPE[r.planned_rpe]}</span>
+                          <span style={{ fontSize: 18, fontWeight: 800, color: '#16a34a', lineHeight: 1 }}>
+                            {tVal}
+                          </span>
+                          <span style={{ fontSize: 10, color: '#166534' }}>{RPE[tVal]}</span>
                         </div>
-                      )}
+                      ))}
 
                       {/* Arrow shown only when both target and actual exist */}
-                      {r.planned_rpe != null && hasSessionRpe && (
+                      {hasTarget && hasSessionRpe && (
                         <span style={{ fontSize: 14, color: 'var(--gray-300)', userSelect: 'none' }}>→</span>
                       )}
 
@@ -147,7 +155,7 @@ export default function Reports({ patient }) {
                         const cleanType = type.includes('_')
                           ? type.split('_').slice(1).join('_')
                           : type;
-                        const cmp = rpeCompare(r.planned_rpe, actual);
+                        const cmp = rpeCompare(targetForType(r.planned_rpe, typeTargets, cleanType), actual);
 
                         const bg        = cmp?.bg        ?? 'var(--gray-100)';
                         const border    = cmp?.border    ?? 'var(--gray-200)';
@@ -179,7 +187,7 @@ export default function Reports({ patient }) {
                       })}
 
                       {/* Edge case: planned exists but patient logged nothing */}
-                      {r.planned_rpe != null && !hasSessionRpe && (
+                      {hasTarget && !hasSessionRpe && (
                         <span style={{ fontSize: 12, color: 'var(--gray-400)', fontStyle: 'italic' }}>
                           No actual RPE logged
                         </span>
