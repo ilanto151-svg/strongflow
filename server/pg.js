@@ -365,6 +365,31 @@ async function initDB() {
     );
   `);
 
+  // push_subscriptions — one row per patient phone/browser that allowed notifications
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint     TEXT PRIMARY KEY,
+      patient_id   TEXT NOT NULL,
+      subscription TEXT NOT NULL,
+      created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_push_subscriptions_patient
+    ON push_subscriptions(patient_id);
+  `);
+
+  // "Plan updated" message: set when the therapist presses the notify button,
+  // cleared (seen) when the patient closes the message in the app.
+  await pool.query(`
+    ALTER TABLE patients ADD COLUMN IF NOT EXISTS plan_updated_at TIMESTAMP DEFAULT NULL;
+  `);
+
+  await pool.query(`
+    ALTER TABLE patients ADD COLUMN IF NOT EXISTS plan_seen_at TIMESTAMP DEFAULT NULL;
+  `);
+
   // ===== INDEXES =====
 
   // exercises

@@ -32,7 +32,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,jpg,svg,ico}', 'apple-touch-icon.png', 'pwa-192x192.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/s\//],
-        cleanupOutdatedCaches: true
+        cleanupOutdatedCaches: true,
+        // Phone notifications ("plan updated"): handlers live in public/push-sw.js
+        importScripts: ['push-sw.js']
       }
     })
   ],
