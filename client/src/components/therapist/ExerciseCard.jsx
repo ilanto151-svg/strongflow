@@ -16,6 +16,7 @@ export default function ExerciseCard({
   noProgression   = false,
   noVariation     = false,
   patientModified = false,
+  patientDone     = false,
   autoFilled      = false,
   overridden      = false,
   selectMode      = false,
@@ -200,6 +201,26 @@ export default function ExerciseCard({
                   }}
                 >
                   ✏️ Custom
+                </span>
+              )}
+
+              {/* Patient checked this exercise as done */}
+              {patientDone && (
+                <span
+                  title="The patient marked this exercise as done"
+                  style={{
+                    background: '#ecfdf5',
+                    color: '#15803d',
+                    border: '1px solid #86efac',
+                    borderRadius: 8,
+                    padding: '1px 7px',
+                    fontWeight: 600,
+                    fontSize: 11,
+                    cursor: 'default',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  ✓ Done
                 </span>
               )}
 

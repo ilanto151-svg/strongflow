@@ -3,6 +3,7 @@ import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
+import FinishWorkout from './FinishWorkout';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
 
@@ -54,10 +55,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const [actualData, setActualData]     = useState(loadActual);
   const [lightbox, setLightbox]         = useState(null);
   const [savingReport, setSavingReport] = useState(false);
-  const [workoutSaved, setWorkoutSaved] = useState(false);
   const [actualDirty, setActualDirty]   = useState(false);
-  const [savingActual, setSavingActual] = useState(false);
-  const [actualSaved, setActualSaved]   = useState(false);
+  const [finishMode, setFinishMode]     = useState(null);   // null | 'workout' | 'checkin'
+  // Reports sent from this phone in this session, by day_key (so the screen updates without a reload)
+  const [sentByDay, setSentByDay]       = useState({});
   // Session-local override — populated after each submit so same-session cross-day suggestions stay fresh
   const [sessionPrev, setSessionPrev]   = useState({});
   const [dismissed, setDismissed]       = useState(() => new Set());
@@ -99,9 +100,25 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   useEffect(() => {
     setDismissed(new Set());
     setActualDirty(false);
-    setActualSaved(false);
-    setWorkoutSaved(false);
+    setFinishMode(null);
   }, [dayDateStr]);
+
+  // Checkmarks sent earlier (from any phone) come back from the server report.
+  useEffect(() => {
+    const report = reports.find(r => r.day_key === dayKey);
+    if (!report?.session_data) return;
+    setDone(prev => {
+      const next = { ...prev };
+      let changed = false;
+      Object.entries(report.session_data).forEach(([instId, data]) => {
+        const k = `${dayDateStr}_${instId}`;
+        if (data?.done && next[k] === undefined) { next[k] = true; changed = true; }
+      });
+      if (!changed) return prev;
+      saveDone(next);
+      return next;
+    });
+  }, [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hydrate actualData from server-persisted report on day change.
   // This ensures sets/reps/weight survive page reloads and work across devices.
@@ -328,76 +345,66 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     return { name: ex.name, sets, reps, weight, p_sets: ex.sets || '', p_reps: ex.reps || '', p_weight: ex.weight || '', ...rpeFields };
   }
 
-  async function submitActualData() {
-    setSavingActual(true);
-    try {
-      const sessionData = {};
-      dayExercises.forEach(ex => {
-        const entry = buildExSessionData(ex);
-        if (entry) sessionData[ex.instance_id] = entry;
-      });
-      await api.post(`/reports/${patient.id}`, { day_key: dayKey, session_data: sessionData });
-      const nextSession = { ...sessionPrev };
-      Object.values(sessionData).forEach(ex => {
-        if (!ex.set_data) nextSession[ex.name] = { sets: ex.sets, reps: ex.reps, weight: ex.weight, date: dayDateStr };
-      });
-      setSessionPrev(nextSession);
-      setActualDirty(false);
-      setActualSaved(true);
-    } catch (e) {
-      alert('Error saving: ' + (e.response?.data?.error || e.message));
-    } finally {
-      setSavingActual(false);
-    }
+  // Per-exercise data for the day: changed sets/reps/weight, actual RPE and the Done checkmark.
+  function buildDaySessionData() {
+    const sessionData = {};
+    dayExercises.forEach(ex => {
+      let entry = buildExSessionData(ex);
+      if (isDone(ex.instance_id)) entry = { ...(entry || { name: ex.name }), done: true };
+      if (entry) sessionData[ex.instance_id] = entry;
+    });
+    return sessionData;
   }
 
-  async function submitWorkoutReport() {
+  // One send for the whole day: effort, how the patient feels, note, checkmarks and set changes.
+  async function finishDay({ fatigue, pain, wellbeing, notes }) {
     setSavingReport(true);
-    setWorkoutSaved(false);
     try {
-      const dayTypes = Object.keys(groups);
+      const body = { day_key: dayKey, fatigue, pain, wellbeing, notes };
 
-      const daySessionRpe = Object.fromEntries(
-        Object.entries(sessionRpe).filter(([key, value]) => {
-          if (!key.startsWith(`${dayDateStr}_`)) return false;
-          const type = key.replace(`${dayDateStr}_`, '');
-          if (!dayTypes.includes(type)) return false;
-          if (value === '' || value == null) return false;
-          return true;
-        })
-      );
-
-      // Build session_data: per-exercise actual data for all exercise types
-      const sessionData = {};
-      dayExercises.forEach(ex => {
-        const entry = buildExSessionData(ex);
-        if (entry) sessionData[ex.instance_id] = entry;
-      });
-
-      await api.post(`/reports/${patient.id}`, {
-        day_key: dayKey,
-        session_rpe: daySessionRpe,
-        ...(Object.keys(sessionData).length > 0 && { session_data: sessionData }),
-      });
-
-      if (Object.keys(sessionData).length > 0) {
-        const nextSession = { ...sessionPrev };
-        Object.values(sessionData).forEach(ex => {
-          if (!ex.set_data) nextSession[ex.name] = { sets: ex.sets, reps: ex.reps, weight: ex.weight, date: dayDateStr };
-        });
-        setSessionPrev(nextSession);
-        // Mark actual data as saved so the "Send" banner clears too
-        setActualDirty(false);
-        setActualSaved(true);
+      if (finishMode === 'workout') {
+        const dayTypes = Object.keys(groups);
+        body.session_rpe = Object.fromEntries(
+          Object.entries(sessionRpe)
+            .filter(([key, value]) => {
+              if (!key.startsWith(`${dayDateStr}_`)) return false;
+              const type = key.replace(`${dayDateStr}_`, '');
+              return dayTypes.includes(type) && value !== '' && value != null;
+            })
+        );
+        body.session_data = buildDaySessionData();
       }
 
-      setWorkoutSaved(true);
+      await api.post(`/reports/${patient.id}`, body);
+
+      if (body.session_data) {
+        const nextSession = { ...sessionPrev };
+        Object.values(body.session_data).forEach(ex => {
+          if (!ex.set_data && (ex.sets || ex.reps || ex.weight)) {
+            nextSession[ex.name] = { sets: ex.sets, reps: ex.reps, weight: ex.weight, date: dayDateStr };
+          }
+        });
+        setSessionPrev(nextSession);
+      }
+      setActualDirty(false);
+      setSentByDay(prev => ({ ...prev, [dayKey]: { fatigue, pain, wellbeing, notes } }));
+      setFinishMode(null);
     } catch (e) {
-      alert('Error saving workout report: ' + (e.response?.data?.error || e.message));
+      alert('Could not send. Please check your internet and try again.\n' + (e.response?.data?.error || e.message));
     } finally {
       setSavingReport(false);
     }
   }
+
+  const dayReport  = reports.find(r => r.day_key === dayKey);
+  const isFutureDay = selectedDate > today();
+  const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || Object.keys(dayReport.session_rpe || {}).length > 0));
+  const dayInitial = sentByDay[dayKey] || (dayReport ? {
+    fatigue: dayReport.fatigue ?? undefined,
+    pain: dayReport.pain ?? undefined,
+    wellbeing: dayReport.wellbeing ?? undefined,
+    notes: dayReport.notes || '',
+  } : {});
 
   const totalExercises = dayExercises.length;
   const doneCount = dayExercises.filter(ex => isDone(ex.instance_id)).length;
@@ -425,40 +432,17 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     return !getActual(ex.instance_id, 'sets') && !getActual(ex.instance_id, 'reps') && !getActual(ex.instance_id, 'weight');
   });
 
-  async function applySuggestions() {
-    let next = { ...actualData };
+  // Fill today's sets/reps/weight from the last session. They are sent with "Finish workout".
+  function applySuggestions() {
+    const next = { ...actualData };
     suggestions.forEach(ex => {
       const prev = getPrev(ex.name);
-      const k = `${dayDateStr}_${ex.instance_id}`;
-      next[k] = { sets: prev.sets || '', reps: prev.reps || '', weight: prev.weight || '' };
+      next[`${dayDateStr}_${ex.instance_id}`] = { sets: prev.sets || '', reps: prev.reps || '', weight: prev.weight || '' };
     });
     setActualData(next);
     saveActual(next);
-    setSavingActual(true);
-    try {
-      const sessionData = {};
-      suggestions.forEach(ex => {
-        const prev = getPrev(ex.name);
-        sessionData[ex.instance_id] = {
-          name: ex.name,
-          sets: prev.sets || '', reps: prev.reps || '', weight: prev.weight || '',
-          p_sets: ex.sets || '', p_reps: ex.reps || '', p_weight: ex.weight || '',
-        };
-      });
-      await api.post(`/reports/${patient.id}`, { day_key: dayKey, session_data: sessionData });
-      const nextSession = { ...sessionPrev };
-      Object.values(sessionData).forEach(ex => {
-        nextSession[ex.name] = { sets: ex.sets, reps: ex.reps, weight: ex.weight, date: dayDateStr };
-      });
-      setSessionPrev(nextSession);
-      setDismissed(prev => new Set([...prev, ...suggestions.map(e => e.instance_id)]));
-      setActualSaved(true);
-      setActualDirty(false);
-    } catch (e) {
-      alert('Error: ' + (e.response?.data?.error || e.message));
-    } finally {
-      setSavingActual(false);
-    }
+    setDismissed(prev => new Set([...prev, ...suggestions.map(e => e.instance_id)]));
+    setActualDirty(true);
   }
 
   function dismissSuggestions() {
@@ -555,6 +539,14 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         <div className="empty">
           <div className="empty-icon">🌿</div>
           <div>No exercises scheduled for this day.</div>
+          {!isFutureDay && (
+            <div style={{ marginTop: 16 }}>
+              {daySent && <div style={{ color: '#166534', fontWeight: 600, fontSize: 14, marginBottom: 8 }}>✔ Sent to your therapist</div>}
+              <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => setFinishMode('checkin')}>
+                {daySent ? '✏️ Edit how I feel' : '💬 How do you feel today?'}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         Object.entries(groups).map(([type, exs]) => {
@@ -602,9 +594,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         );
                       })}
                       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                        <button className="btn" onClick={applySuggestions} disabled={savingActual}
+                        <button className="btn" onClick={applySuggestions}
                           style={{ background: '#d97706', color: '#fff', padding: '6px 16px', fontSize: 13 }}>
-                          {savingActual ? 'Applying…' : '✓ Apply & send to therapist'}
+                          ✓ Use these
                         </button>
                         <button className="btn" onClick={dismissSuggestions}
                           style={{ background: 'var(--gray-100)', color: 'var(--gray-600)', padding: '6px 16px', fontSize: 13 }}>
@@ -843,20 +835,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                     </table>
                   </div>
 
-                  {/* Send exercise updates button — appears when patient edits any value */}
-                  {(actualDirty || actualSaved) && (
-                    <div style={{ marginTop: 10 }}>
-                      {actualDirty && (
-                        <button className="btn" onClick={submitActualData} disabled={savingActual}
-                          style={{ width: '100%', background: '#1d4ed8', color: '#fff' }}>
-                          {savingActual ? 'Sending…' : '📤 Send updated sets / reps / weight to therapist'}
-                        </button>
-                      )}
-                      {actualSaved && !actualDirty && (
-                        <div style={{ background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 10, padding: '10px 14px', color: '#166534', fontSize: 13, fontWeight: 600 }}>
-                          ✔ Exercise data sent to your therapist
-                        </div>
-                      )}
+                  {/* Changed values are sent together with "Finish workout" */}
+                  {actualDirty && (
+                    <div style={{ marginTop: 10, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '10px 14px', color: '#1e40af', fontSize: 13 }}>
+                      ✏️ Your changes are saved on this phone and will be sent when you tap <strong>Finish workout</strong>.
                     </div>
                   )}
                 </>
@@ -1083,96 +1065,46 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         </div>
       )}
 
-      {/* ── Patient session RPE report ────────────────────────────────────── */}
+      {/* ── Finish workout: one place to send everything ───────────────── */}
       {dayExercises.length > 0 && (
         <div style={{ marginTop: 20 }}>
-          {Object.entries(groups).map(([type]) => {
-            const meta = TYPE_META[type];
-            const typeRpe = getTypeRpe(type);
-            return (
-              <div key={type} className="metric-card" style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)' }}>
-                  Overall {meta.label} session RPE
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-                  <input type="range" min={0} max={10} value={typeRpe || 0}
-                    className={type === 'resistance' ? 'amber' : type === 'aerobic' ? 'blue' : 'green'}
-                    onChange={e => setTypeRpe(type, +e.target.value)}
-                    style={{ flex: 1 }}
-                  />
-                  <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--blue)', minWidth: 24 }}>{typeRpe || 0}</span>
-                </div>
-                {typeRpe !== '' && typeRpe != null && (
-                  <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{RPE[typeRpe] || ''}</div>
-                )}
-              </div>
-            );
-          })}
-
-          <div style={{ marginTop: 4 }}>
-            <button
-              className="btn"
-              onClick={submitWorkoutReport}
-              disabled={savingReport}
-              style={{ width: '100%' }}
-            >
-              {savingReport ? 'Saving...' : 'Save workout report'}
+          {isFutureDay ? (
+            <div style={{ fontSize: 13, color: 'var(--gray-400)', textAlign: 'center' }}>
+              You can finish this workout on the day.
+            </div>
+          ) : daySent ? (
+            <div style={{ background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 12, padding: '14px 16px', color: '#166534', textAlign: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>✔ Sent to your therapist</div>
+              <div style={{ fontSize: 13, marginBottom: 10 }}>{doneCount} of {totalExercises} exercises done</div>
+              <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setFinishMode('workout')}>
+                ✏️ Edit and send again
+              </button>
+            </div>
+          ) : (
+            <button className="btn btn-primary" style={{ width: '100%', padding: 14, fontSize: 16 }}
+              onClick={() => setFinishMode('workout')}>
+              🏁 Finish workout
             </button>
-            {workoutSaved && (
-              <div style={{
-                marginTop: 12,
-                background: '#ecfdf5',
-                border: '1px solid #86efac',
-                borderRadius: 12,
-                padding: '12px 14px',
-                color: '#166534',
-              }}>
-                <div style={{ fontWeight: 700, marginBottom: 4 }}>✔ Workout report saved</div>
-                <div style={{ fontSize: 13 }}>Session RPE and exercise data saved.</div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       )}
 
-      {/* ── Plan rating ───────────────────────────────────────────────────── */}
-      {dayExercises.length > 0 && (
-        <div style={{
-          marginTop: 24,
-          padding: '16px 18px',
-          background: '#fafafa',
-          border: '1px solid var(--gray-200)',
-          borderRadius: 14,
-        }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-700)', marginBottom: 12 }}>
-            Did you like this training plan?
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            {[true, false].map(liked => {
-              const active = getPlanRating() === (liked ? 'liked' : 'disliked');
-              return (
-                <button
-                  key={liked ? 'up' : 'down'}
-                  onClick={() => togglePlanRating(liked)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 7,
-                    background: active ? (liked ? '#dcfce7' : '#fee2e2') : 'var(--gray-100)',
-                    border: `1px solid ${active ? (liked ? '#86efac' : '#fca5a5') : 'var(--gray-200)'}`,
-                    borderRadius: 10, padding: '8px 18px', cursor: 'pointer',
-                    fontSize: 18, fontWeight: active ? 700 : 400,
-                    transition: 'all .15s',
-                  }}
-                  title={liked ? 'I liked this plan' : 'I did not like this plan'}
-                >
-                  {liked ? '👍' : '👎'}
-                  <span style={{ fontSize: 13, color: active ? (liked ? '#16a34a' : '#dc2626') : 'var(--gray-500)' }}>
-                    {liked ? 'Liked it' : 'Not for me'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {finishMode && (
+        <FinishWorkout
+          mode={finishMode}
+          dayLabel={isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}
+          types={Object.keys(groups)}
+          doneCount={doneCount}
+          total={totalExercises}
+          getTypeRpe={getTypeRpe}
+          setTypeRpe={setTypeRpe}
+          planRating={getPlanRating()}
+          onPlanRating={togglePlanRating}
+          initial={dayInitial}
+          saving={savingReport}
+          onSend={finishDay}
+          onClose={() => setFinishMode(null)}
+        />
       )}
 
       {lightbox && <Lightbox exercise={lightbox} onClose={() => setLightbox(null)} />}

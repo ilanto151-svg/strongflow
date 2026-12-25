@@ -4,7 +4,6 @@ import api from '../utils/api';
 import TodayView   from '../components/patient/TodayView';
 import WeekView    from '../components/patient/WeekView';
 import MonthView   from '../components/patient/MonthView';
-import CheckInView from '../components/patient/CheckInView';
 import ProgressView from '../components/patient/ProgressView';
 import InstallHint from '../components/patient/InstallHint';
 import NotificationPrompt from '../components/patient/NotificationPrompt';
@@ -16,7 +15,6 @@ const TABS = [
   { id: 'today',    label: 'Today',     icon: '🏃' },
   { id: 'week',     label: 'Week',      icon: '📅' },
   { id: 'month',    label: 'Month',     icon: '🗓️' },
-  { id: 'checkin',  label: 'Check-in',  icon: '✅' },
   { id: 'progress', label: 'Progress',  icon: '📈' },
 ];
 
@@ -105,7 +103,6 @@ export default function PatientDashboard() {
         {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} onStartTimer={setTimer} />}
         {tab === 'week'     && <WeekView     exercises={exercises} />}
         {tab === 'month'    && <MonthView    exercises={exercises} />}
-        {tab === 'checkin'  && <CheckInView  patient={patient} onReported={load} />}
         {tab === 'progress' && <ProgressView patient={patient} />}
         {timer && <div style={{ height: 230 }} aria-hidden="true" />}
       </div>

@@ -89,6 +89,7 @@ export default function Reports({ patient }) {
             const sessionRpe  = r.session_rpe  || {};
             const sessionData = r.session_data || {};
             const hasExerciseLog  = Object.keys(sessionData).length > 0;
+            const doneCount       = Object.values(sessionData).filter(e => e?.done).length;
             const hasSessionRpe   = Object.keys(sessionRpe).length > 0;
             const showRpeSection  = hasSessionRpe || r.planned_rpe != null;
 
@@ -192,10 +193,16 @@ export default function Reports({ patient }) {
                   <div style={{ marginTop: 12, borderTop: '2px solid #bae6fd', paddingTop: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8', marginBottom: 10 }}>
                       🏋️ Exercise Log — Patient's Actual Performance
+                      {doneCount > 0 && (
+                        <span style={{ marginLeft: 8, fontWeight: 600, color: '#15803d' }}>· ✓ {doneCount} marked done</span>
+                      )}
                     </div>
                     {Object.values(sessionData).map((ex, i) => (
                       <div key={i} style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 10, padding: '10px 14px', marginBottom: 8 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--gray-800)', marginBottom: 8 }}>{ex.name}</div>
+                        <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--gray-800)', marginBottom: 8 }}>
+                          {ex.name}
+                          {ex.done && <span style={{ marginLeft: 8, fontSize: 11, color: '#15803d', background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 6, padding: '1px 6px' }}>✓ Done</span>}
+                        </div>
 
                         {ex.set_data ? (
                           /* Progressive sets — one row per set: removed / changed / added */

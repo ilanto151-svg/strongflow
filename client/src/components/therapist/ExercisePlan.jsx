@@ -189,7 +189,17 @@ export default function ExercisePlan({ patient }) {
   const patientModifiedIds = useMemo(() => {
     const report = reports.find(r => r.day_key === dayKey);
     if (!report?.session_data) return new Set();
-    return new Set(Object.keys(report.session_data));
+    // An entry that only says "done" is not a change to the exercise
+    return new Set(Object.entries(report.session_data)
+      .filter(([, d]) => Object.keys(d || {}).some(k => k !== 'name' && k !== 'done'))
+      .map(([id]) => id));
+  }, [reports, dayKey]);
+
+  // Exercises the patient checked as done on the selected day
+  const patientDoneIds = useMemo(() => {
+    const report = reports.find(r => r.day_key === dayKey);
+    if (!report?.session_data) return new Set();
+    return new Set(Object.entries(report.session_data).filter(([, d]) => d?.done).map(([id]) => id));
   }, [reports, dayKey]);
 
   // ── Patient change diffs (depend on dayExercises, so must follow it) ───────
@@ -1081,6 +1091,7 @@ export default function ExercisePlan({ patient }) {
                           noProgression={!!alerts.noProgression}
                           noVariation={!!alerts.noVariation}
                           patientModified={patientModifiedIds.has(ex.instance_id)}
+                          patientDone={patientDoneIds.has(ex.instance_id)}
                           autoFilled={autoFilledIds.has(ex.instance_id)}
                           overridden={overriddenIds.has(ex.instance_id)}
                           selectMode={selectMode}
