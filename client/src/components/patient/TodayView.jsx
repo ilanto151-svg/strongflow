@@ -566,7 +566,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
               : exs;
           // Strength exercises given as work time instead of reps get a "Work" column
           const hasWork = type === 'resistance' && sortedExs.some(e => parseDuration(e.duration, 'rest'));
-          const span = hasWork ? 10 : 9;
+          const span = hasWork ? 9 : 8;
 
           return (
             <div key={type} style={{ marginBottom: 24 }}>
@@ -619,7 +619,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                           {hasWork && <th>Work</th>}
                           <th>Rest</th>
                           <th>Equipment</th>
-                          <th>Target RPE</th>
                           <th>Done</th>
                         </tr>
                       </thead>
@@ -742,7 +741,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   })()}
                                 </td>
                                 <td>{ex.equipment || '-'}</td>
-                                <td>{ex.rpe ?? '-'}</td>
 
                                 <td>
                                   <button className={`check-btn${done_ ? ' done' : ''}`} onClick={() => toggleDone(ex.instance_id)}>
@@ -1042,6 +1040,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           getTypeRpe={getTypeRpe}
           setTypeRpe={setTypeRpe}
           planRating={getPlanRating()}
+          plannedRpe={plannedRpe}
           onPlanRating={togglePlanRating}
           initial={dayInitial}
           saving={savingReport}
