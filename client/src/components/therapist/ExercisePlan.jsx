@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE } from '../../constants';
+import { targetForType, targetTypesForDay } from '../../utils/rpeTargets';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekLabel, fmtDate, isSameDay, today, uid, localDateStr, currentWeekOffset } from '../../utils/calendar';
 import ExerciseCard from './ExerciseCard';
 import ExerciseForm from './ExerciseForm';
@@ -112,7 +113,8 @@ export default function ExercisePlan({ patient }) {
   const [monthPausedDates,    setMonthPausedDates]    = useState({});
 
   // Therapist-defined planned session RPE for the selected day
-  const [plannedRpe, setPlannedRpe] = useState(null);
+  const [plannedRpe, setPlannedRpe] = useState(null);        // older single target for the whole day
+  const [plannedTypes, setPlannedTypes] = useState({});      // { resistance: 7, aerobic: 4 }
   const [plannedRpeSaving, setPlannedRpeSaving] = useState(false);
 
   // ── Ratings (patient like/dislike per exercise and per plan day) ─────────
@@ -189,7 +191,17 @@ export default function ExercisePlan({ patient }) {
   const patientModifiedIds = useMemo(() => {
     const report = reports.find(r => r.day_key === dayKey);
     if (!report?.session_data) return new Set();
-    return new Set(Object.keys(report.session_data));
+    // An entry that only says "done" is not a change to the exercise
+    return new Set(Object.entries(report.session_data)
+      .filter(([, d]) => Object.keys(d || {}).some(k => k !== 'name' && k !== 'done'))
+      .map(([id]) => id));
+  }, [reports, dayKey]);
+
+  // Exercises the patient checked as done on the selected day
+  const patientDoneIds = useMemo(() => {
+    const report = reports.find(r => r.day_key === dayKey);
+    if (!report?.session_data) return new Set();
+    return new Set(Object.entries(report.session_data).filter(([, d]) => d?.done).map(([id]) => id));
   }, [reports, dayKey]);
 
   // ── Patient change diffs (depend on dayExercises, so must follow it) ───────
@@ -245,15 +257,23 @@ export default function ExercisePlan({ patient }) {
   useEffect(() => {
     if (!patient) return;
     api.get(`/exercises/${patient.id}/day-plan/${dayKey}`)
-      .then(r => setPlannedRpe(r.data.planned_rpe ?? null))
-      .catch(() => setPlannedRpe(null));
+      .then(r => { setPlannedRpe(r.data.planned_rpe ?? null); setPlannedTypes(r.data.planned_rpe_types || {}); })
+      .catch(() => { setPlannedRpe(null); setPlannedTypes({}); });
   }, [patient, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function savePlannedRpe(val) {
+  // Save the target for one type. The first time, an older whole-day target is copied to every type.
+  async function savePlannedRpe(type, val) {
     const rpe = (val === '' || val == null) ? null : Number(val);
-    setPlannedRpe(rpe);
+    const next = {};
+    targetTypesForDay(dayExercises).forEach(t => {
+      const cur = targetForType(plannedRpe, plannedTypes, t);
+      if (cur != null) next[t] = cur;
+    });
+    if (rpe == null) delete next[type]; else next[type] = rpe;
+    setPlannedTypes(next);
+    setPlannedRpe(null);
     setPlannedRpeSaving(true);
-    await api.put(`/exercises/${patient.id}/day-plan/${dayKey}`, { planned_rpe: rpe })
+    await api.put(`/exercises/${patient.id}/day-plan/${dayKey}`, { planned_rpe_types: next })
       .catch(console.error)
       .finally(() => setPlannedRpeSaving(false));
   }
@@ -1081,6 +1101,7 @@ export default function ExercisePlan({ patient }) {
                           noProgression={!!alerts.noProgression}
                           noVariation={!!alerts.noVariation}
                           patientModified={patientModifiedIds.has(ex.instance_id)}
+                          patientDone={patientDoneIds.has(ex.instance_id)}
                           autoFilled={autoFilledIds.has(ex.instance_id)}
                           overridden={overriddenIds.has(ex.instance_id)}
                           selectMode={selectMode}
@@ -1134,26 +1155,29 @@ export default function ExercisePlan({ patient }) {
                   <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 4 }}>Saving…</span>
                 )}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <select
-                  className="form-input"
-                  style={{ fontSize: 13, width: 'auto', minWidth: 220 }}
-                  value={plannedRpe ?? ''}
-                  onChange={e => savePlannedRpe(e.target.value === '' ? null : e.target.value)}
-                >
-                  <option value="">— No target set</option>
-                  {Object.entries(RPE).map(([k, v]) => (
-                    <option key={k} value={k}>{k} – {v}</option>
-                  ))}
-                </select>
-                {plannedRpe != null && (
-                  <span style={{ fontSize: 12, color: '#166534', fontStyle: 'italic' }}>
-                    {RPE[plannedRpe]}
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: 11, color: '#15803d', marginTop: 8 }}>
-                Shown to the patient as the planned overall effort for this session.
+              {targetTypesForDay(dayExercises).map(type => {
+                const val = targetForType(plannedRpe, plannedTypes, type);
+                return (
+                  <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: TYPE_META[type]?.color || '#166534', minWidth: 100 }}>
+                      {TYPE_META[type]?.icon} {TYPE_META[type]?.label || type}
+                    </span>
+                    <select
+                      className="form-input"
+                      style={{ fontSize: 13, width: 'auto', minWidth: 200 }}
+                      value={val ?? ''}
+                      onChange={e => savePlannedRpe(type, e.target.value === '' ? null : e.target.value)}
+                    >
+                      <option value="">— No target set</option>
+                      {Object.entries(RPE).map(([k, v]) => (
+                        <option key={k} value={k}>{k} – {v}</option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+              <div style={{ fontSize: 11, color: '#15803d', marginTop: 4 }}>
+                Shown to the patient as the planned overall effort for each part of this session.
               </div>
               {ratings.plans[String(dayKey)] && (
                 <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>

@@ -26,6 +26,7 @@ function parseReport(r) {
     session_data:   r.session_data   ? JSON.parse(r.session_data)   : {},
     acked_changes:  r.acked_changes  ? JSON.parse(r.acked_changes)  : {},
     planned_rpe:    r.planned_rpe ?? null,
+    planned_rpe_types: (() => { try { return r.planned_rpe_types ? JSON.parse(r.planned_rpe_types) : {}; } catch { return {}; } })(),
     submitted_at:   r.created_at || null,
   };
 }
@@ -47,7 +48,7 @@ router.get(
     }
 
     const { rows } = await pool.query(
-      `SELECT r.*, dp.planned_rpe
+      `SELECT r.*, dp.planned_rpe, dp.planned_rpe_types
        FROM reports r
        LEFT JOIN day_plans dp
          ON dp.patient_id = r.patient_id AND dp.day_key = r.day_key
