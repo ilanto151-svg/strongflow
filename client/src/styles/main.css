@@ -699,3 +699,26 @@ input[type=range].green{accent-color:var(--green-l)}
 .pwa-banner-offline{background:var(--amber-bg);border-color:#fcd34d}
 .pwa-banner-plan{background:var(--green-bg,#ecfdf5);border-color:#86efac}
 .pwa-update{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:1000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:#fff;border:1px solid var(--gray-200);box-shadow:0 6px 24px rgba(0,0,0,.15);border-radius:var(--radius);padding:10px 14px;font-size:14px;max-width:calc(100% - 24px)}
+
+/* ===== Exercise timer (patient) ===== */
+.timer-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #bfdbfe;background:var(--blue-bg);color:var(--blue);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+.timer-chip:hover{background:#dbeafe}
+.timer-chip.rest{border-color:#fde68a;background:var(--amber-bg);color:#92400e}
+.ex-timer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:900;width:min(420px,calc(100% - 24px));background:#fff;border:1px solid var(--gray-200);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.18);padding:14px 16px}
+.ex-timer.finished{background:var(--green-bg);border-color:#86efac;animation:ex-timer-flash 1s ease-in-out 3}
+@keyframes ex-timer-flash{50%{background:#bbf7d0}}
+.ex-timer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ex-timer-title{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-timer-sub{font-size:12px;color:var(--gray-500);margin-top:1px}
+.ex-timer-close{background:none;border:none;font-size:24px;line-height:1;color:var(--gray-400);padding:0 4px}
+.ex-timer-time{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 8px;color:var(--gray-900)}
+.ex-timer.finished .ex-timer-time{font-size:30px;color:var(--green);padding:10px 0}
+.ex-timer-bar{height:6px;background:var(--gray-100);border-radius:6px;overflow:hidden}
+.ex-timer-bar>div{height:100%;background:var(--blue);border-radius:6px;transition:width .25s linear}
+.ex-timer.finished .ex-timer-bar>div{background:var(--green-l)}
+.ex-timer-next{font-size:12px;color:var(--gray-500);text-align:center;margin-top:6px}
+.ex-timer-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.ex-timer-note{font-size:11px;color:var(--gray-400);text-align:center;margin-top:8px}
+@media(max-width:600px){
+  .ex-timer{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}

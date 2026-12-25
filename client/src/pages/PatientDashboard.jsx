@@ -9,6 +9,7 @@ import ProgressView from '../components/patient/ProgressView';
 import InstallHint from '../components/patient/InstallHint';
 import NotificationPrompt from '../components/patient/NotificationPrompt';
 import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
+import ExerciseTimer from '../components/patient/ExerciseTimer';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
 
 const TABS = [
@@ -27,6 +28,7 @@ export default function PatientDashboard() {
   const [reports,   setReports]   = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [offlineSince, setOfflineSince] = useState(null); // set when showing the saved copy
+  const [timer,     setTimer]     = useState(null);   // exercise / rest timer, kept while switching tabs
 
   const load = useCallback(() => {
     if (!user?.patientId) return;
@@ -100,12 +102,15 @@ export default function PatientDashboard() {
         <PlanUpdatedBanner onPlanUpdated={load} />
         <InstallHint />
         <NotificationPrompt />
-        {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} />}
+        {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} onStartTimer={setTimer} />}
         {tab === 'week'     && <WeekView     exercises={exercises} />}
         {tab === 'month'    && <MonthView    exercises={exercises} />}
         {tab === 'checkin'  && <CheckInView  patient={patient} onReported={load} />}
         {tab === 'progress' && <ProgressView patient={patient} />}
+        {timer && <div style={{ height: 230 }} aria-hidden="true" />}
       </div>
+
+      {timer && <ExerciseTimer key={timer.id} timer={timer} onClose={() => setTimer(null)} />}
 
       {/* Mobile bottom nav */}
       <nav className="btm-nav">

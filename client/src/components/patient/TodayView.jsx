@@ -3,6 +3,8 @@ import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
+import { parseDuration, formatSeconds } from '../../utils/duration';
+import { unlockAudio } from '../../utils/timerAlerts';
 
 const DONE_KEY   = 'om_done_ex';
 const SRPE_KEY   = 'om_session_rpe';
@@ -32,7 +34,19 @@ function buildPrevByName(reports) {
   return byName;
 }
 
-export default function TodayView({ patient, exercises, reports = [], reload }) {
+// Rows of an interval workout that have a readable time, as timer steps
+function intervalSteps(intervals) {
+  return intervals
+    .map((row, i) => {
+      const seconds = parseDuration(row.duration, 'min');
+      if (!seconds) return null;
+      const extra = row.intensity || row.description || '';
+      return { row: i, label: `Interval ${i + 1}${extra ? ` · ${extra}` : ''}`, seconds };
+    })
+    .filter(Boolean);
+}
+
+export default function TodayView({ patient, exercises, reports = [], reload, onStartTimer }) {
   const [selectedDate, setSelectedDate] = useState(today());
   const [weekOffset, setWeekOffset]     = useState(() => currentWeekOffset());
   const [done, setDone]                 = useState(loadDone);
@@ -162,6 +176,13 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
       .then(r => setRatings(r.data || { exercises: {}, plans: {} }))
       .catch(() => setRatings({ exercises: {}, plans: {} }));
   }, [patient.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Open the timer. Called from the tap itself, so the phone allows the sound at the end.
+  function startTimer(title, steps) {
+    if (!onStartTimer || !steps.length) return;
+    unlockAudio();
+    onStartTimer({ id: Date.now(), title, steps });
+  }
 
   function toggleDone(instId) {
     const k = `${dayDateStr}_${instId}`;
@@ -661,7 +682,19 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
                                         placeholder={ex.weight || '—'} />
                                   }
                                 </td>
-                                <td>{ex.rest || ex.rest_seconds || '-'}</td>
+                                <td>
+                                  {(() => {
+                                    const restText = ex.rest || ex.rest_seconds;
+                                    const restSec = parseDuration(restText, 'rest');
+                                    if (!restSec) return restText || '-';
+                                    return (
+                                      <button className="timer-chip rest" title="Start rest timer"
+                                        onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec }])}>
+                                        ⏱ {restText}
+                                      </button>
+                                    );
+                                  })()}
+                                </td>
                                 <td>{ex.equipment || '-'}</td>
                                 <td>{ex.rpe ?? '-'}</td>
 
@@ -796,6 +829,13 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
                   const hasIncline = intervals.some(r => r.incline);
                   const hasSpeed   = intervals.some(r => r.speed);
                   const hasDesc    = intervals.some(r => r.description);
+                  const durSec     = parseDuration(ex.duration, 'min');
+                  const restSec    = parseDuration(ex.rest, 'rest');
+                  const ivSteps    = intervalSteps(intervals);
+                  const ivTotal    = ivSteps.reduce((sum, st) => sum + st.seconds, 0);
+                  // Start at a given interval row and carry on through the rest
+                  const startIntervalsFrom = rowIdx =>
+                    startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds }) => ({ label, seconds })));
 
                   return (
                     <div key={ex.instance_id} className={`pt-card${done_ ? ' done' : ''}`}>
@@ -819,7 +859,18 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
                             </div>
                           )}
                           <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            {ex.duration  && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>⏱ {ex.duration}</span>}
+                            {ex.duration && (durSec
+                              ? <button className="timer-chip" title="Start timer"
+                                  onClick={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec }])}>
+                                  ▶ {ex.duration}
+                                </button>
+                              : <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>⏱ {ex.duration}</span>)}
+                            {restSec > 0 && (
+                              <button className="timer-chip rest" title="Start rest timer"
+                                onClick={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec }])}>
+                                ⏱ Rest {ex.rest}
+                              </button>
+                            )}
                             {ex.distance  && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>📍 {ex.distance}</span>}
                             {ex.speed     && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>💨 {ex.speed}</span>}
                             {ex.equipment && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>🔧 {ex.equipment}</span>}
@@ -866,6 +917,12 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
 
                       {intervals.length > 0 && (
                         <div style={{ padding: '0 16px 14px', overflowX: 'auto' }}>
+                          {ivSteps.length > 0 && (
+                            <button className="timer-chip" style={{ marginBottom: 8, fontSize: 13, padding: '5px 12px' }}
+                              onClick={() => startIntervalsFrom(0)}>
+                              ▶ Start intervals ({ivSteps.length} · {formatSeconds(ivTotal)})
+                            </button>
+                          )}
                           <table className="interval-table" style={{ minWidth: 400 }}>
                             <thead>
                               <tr>
@@ -885,7 +942,11 @@ export default function TodayView({ patient, exercises, reports = [], reload }) 
                                 <tr key={row.id || i}>
                                   <td style={{ fontWeight: 700, color: 'var(--gray-400)', textAlign: 'center' }}>{i + 1}</td>
                                   {hasIntens  && <td>{row.intensity || '—'}</td>}
-                                  {hasDur     && <td>{row.duration || '—'}</td>}
+                                  {hasDur     && <td>
+                                    {ivSteps.some(st => st.row === i)
+                                      ? <button className="timer-chip" title="Start from this interval" onClick={() => startIntervalsFrom(i)}>▶ {row.duration}</button>
+                                      : (row.duration || '—')}
+                                  </td>}
                                   {hasRpe     && <td>{row.rpe != null && row.rpe !== '' ? `${row.rpe} – ${RPE[row.rpe] || ''}` : '—'}</td>}
                                   {hasHR      && <td>{row.target_hr || '—'}</td>}
                                   {hasEquip   && <td>{row.equipment || '—'}</td>}
