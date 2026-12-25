@@ -95,4 +95,4 @@ async function sendNotification(channel, { to, patientId, patientName, title, re
   return { ok: false, reason: 'unknown_channel' };
 }
 
-module.exports = { sendNotification };
+module.exports = { sendNotification, sendEmail, isEmailConfigured: () => !!getTransport() };

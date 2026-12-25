@@ -6,8 +6,14 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const { testPgConnection } = require('./pg');
+const { securityHeaders } = require('./middleware/security');
 
 const app = express();
+
+// Railway puts one proxy in front of the app; trust it so we see the real client IP
+// (needed for the login attempt limits).
+app.set('trust proxy', 1);
+app.use(securityHeaders);
 
 app.use(cors({ origin: process.env.CLIENT_URL || '*' }));
 app.use(express.json({ limit: '25mb' }));
@@ -58,10 +64,14 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-// Error handler
+// Error handler: full details go to the server log only, never to the browser.
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ error: err.message || 'Server error' });
+  const status = Number(err.status || err.statusCode) || 500;
+  if (status >= 400 && status < 500 && err.expose) {
+    return res.status(status).json({ error: err.message });
+  }
+  res.status(500).json({ error: 'Server error' });
 });
 
 testPgConnection().catch(err => {

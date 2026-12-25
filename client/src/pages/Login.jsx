@@ -72,13 +72,11 @@ export default function Login() {
   // ── Forgot password ───────────────────────────────────────────────────────
   async function handleForgot() {
     setLoading(true);
+    setError(''); setSuccess('');
     try {
+      // The server emails the reset link itself; the link is never shown in the browser.
       const r = await api.post('/auth/therapist/forgot');
-      const token = r.data.token;
-      const resetUrl = window.location.origin + '/?reset=' + token;
-      const body = `Hi,\n\nYou requested a password reset for your StrongFlow therapist account.\n\nClick the link below to set a new password (valid for 1 hour):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.\n\n— StrongFlow`;
-      window.location.href = `mailto:${r.data.email}?subject=${encodeURIComponent('StrongFlow — Password Reset')}&body=${encodeURIComponent(body)}`;
-      setSuccess('✅ Your email client has opened with the reset link. Send it to yourself and click the link to reset your password.');
+      setSuccess(`✅ A reset link was sent to ${r.data.email || 'your email'}. It is valid for 1 hour.`);
     } catch (e) { setError(e.response?.data?.error || 'Failed'); }
     finally { setLoading(false); }
   }
@@ -188,6 +186,7 @@ export default function Login() {
             <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
               <div className="auth-error" style={{ color:'rgba(255,255,255,.55)', minHeight:0 }}>{email ? `Reset link will be sent to: ${email}` : 'No email address on file.'}</div>
               <button className="auth-btn" onClick={handleForgot} disabled={loading}>{loading ? 'Sending…' : 'Send Reset Link →'}</button>
+              <div className="auth-error">{error}</div>
               <div className="auth-success">{success}</div>
             </div>
             <button className="back-btn" onClick={() => go('t-login')}>← Back to sign in</button>
