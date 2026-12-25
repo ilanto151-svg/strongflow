@@ -302,7 +302,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   function buildExSessionData(ex) {
     const actual_rpe = getActual(ex.instance_id, 'actual_rpe') || '';
     const p_rpe = (ex.rpe != null && ex.rpe !== '') ? Number(ex.rpe) : null;
-    const rpeFields = { ...(p_rpe != null && { p_rpe }), ...(actual_rpe && { actual_rpe }) };
+    // Per-exercise RPE is no longer asked on the patient screen; keep old values if any
+    const rpeFields = actual_rpe ? { ...(p_rpe != null && { p_rpe }), actual_rpe } : {};
 
     // Aerobic / other — only include if patient logged actual RPE
     if (ex.type !== 'resistance') {
@@ -798,36 +799,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                 </tr>
                               )}
 
-                              {ex.rpe != null && ex.rpe !== '' && (
-                                <tr className="resistance-extra">
-                                  <td></td>
-                                  <td colSpan={span} style={{ paddingTop: 6, paddingBottom: 8 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                                      <span style={{
-                                        fontSize: 12, fontWeight: 700, color: '#166534',
-                                        background: '#f0fdf4', border: '1px solid #bbf7d0',
-                                        borderRadius: 8, padding: '2px 10px',
-                                      }}>
-                                        🎯 Target RPE: {ex.rpe} – {RPE[ex.rpe]}
-                                      </span>
-                                      <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>Your RPE:</span>
-                                      <input
-                                        className="actual-input"
-                                        type="number" min="1" max="10"
-                                        value={getActual(ex.instance_id, 'actual_rpe')}
-                                        onChange={e => setActual(ex.instance_id, 'actual_rpe', e.target.value)}
-                                        placeholder="1–10"
-                                        style={{ width: 54 }}
-                                      />
-                                      {getActual(ex.instance_id, 'actual_rpe') && (
-                                        <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>
-                                          {RPE[getActual(ex.instance_id, 'actual_rpe')]}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              )}
                             </Fragment>
                           );
                         })}
@@ -992,34 +963,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                               ))}
                             </tbody>
                           </table>
-                        </div>
-                      )}
-
-                      {ex.rpe != null && ex.rpe !== '' && (
-                        <div style={{ padding: '0 16px 12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                            <span style={{
-                              fontSize: 12, fontWeight: 700, color: '#166534',
-                              background: '#f0fdf4', border: '1px solid #bbf7d0',
-                              borderRadius: 8, padding: '3px 12px',
-                            }}>
-                              🎯 Target RPE: {ex.rpe} – {RPE[ex.rpe]}
-                            </span>
-                            <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>Your RPE:</span>
-                            <input
-                              className="actual-input"
-                              type="number" min="1" max="10"
-                              value={getActual(ex.instance_id, 'actual_rpe')}
-                              onChange={e => setActual(ex.instance_id, 'actual_rpe', e.target.value)}
-                              placeholder="1–10"
-                              style={{ width: 54 }}
-                            />
-                            {getActual(ex.instance_id, 'actual_rpe') && (
-                              <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>
-                                {RPE[getActual(ex.instance_id, 'actual_rpe')]}
-                              </span>
-                            )}
-                          </div>
                         </div>
                       )}
 
