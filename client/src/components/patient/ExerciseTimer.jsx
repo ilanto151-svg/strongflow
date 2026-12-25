@@ -1,0 +1,204 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { formatSeconds } from '../../utils/duration';
+import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
+
+// Floating countdown timer for the patient screen.
+// timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
+// several steps for an interval workout (it moves to the next interval by itself).
+// While it runs, the screen is kept on (where the phone allows it).
+// timer.queue (strength only) = the next exercises [{ title, steps }], offered one by one at the end.
+export default function ExerciseTimer({ timer, onClose, onNext }) {
+  const steps = timer.steps;
+  const [idx, setIdx]             = useState(0);
+  const [remaining, setRemaining] = useState(steps[0].seconds * 1000); // ms left in this step
+  const [running, setRunning]     = useState(true);                    // starts on the tap that opened it
+  const [finished, setFinished]   = useState(false);
+  const [screenOn, setScreenOn]   = useState(false);
+  const [voice, setVoice]         = useState(voiceOn);
+  const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
+  const lock   = useRef(null);
+  const idxRef = useRef(0);
+
+  // ── Keep the screen on while running ─────────────────────────────────────
+  const acquire = useCallback(async () => {
+    if (lock.current && !lock.current.released) return;
+    const l = await requestWakeLock();
+    lock.current = l;
+    setScreenOn(!!l);
+    if (l) l.addEventListener?.('release', () => setScreenOn(false));
+  }, []);
+
+  const release = useCallback(() => {
+    releaseWakeLock(lock.current);
+    lock.current = null;
+    setScreenOn(false);
+  }, []);
+
+  useEffect(() => {
+    if (running) acquire(); else release();
+  }, [running, acquire, release]);
+
+  // The phone drops the lock when the app goes to the background; take it again on return.
+  useEffect(() => {
+    function onVis() { if (document.visibilityState === 'visible' && running) acquire(); }
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [running, acquire]);
+
+  useEffect(() => () => release(), [release]); // on close
+
+  // ── Countdown (based on the clock, so it stays right after the app was in the background) ──
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      let left = endAt.current - Date.now();
+      if (left > 0) { setRemaining(left); return; }
+
+      // This step is over: move on through as many steps as the time already passed covers.
+      let i = idxRef.current;
+      while (left <= 0 && i < steps.length - 1) {
+        i += 1;
+        left += steps[i].seconds * 1000;
+      }
+      if (left > 0) {
+        idxRef.current = i;
+        endAt.current = Date.now() + left;
+        setIdx(i);
+        setRemaining(left);
+        if (steps[i].say) { beep(1, 660); speak(steps[i].say); } else beep(2, 660);
+        vibrate([200, 100, 200]);
+      } else {
+        idxRef.current = steps.length - 1;
+        setIdx(steps.length - 1);
+        setRemaining(0);
+        setRunning(false);
+        setFinished(true);
+        beep(3, 880);
+        speak('Done');
+        vibrate([400, 150, 400, 150, 400]);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [running, steps]);
+
+  function pause() {
+    setRemaining(Math.max(0, endAt.current - Date.now()));
+    setRunning(false);
+  }
+  function resume() {
+    unlockAudio();
+    endAt.current = Date.now() + remaining;
+    setRunning(true);
+  }
+  function restart() {
+    unlockAudio();
+    idxRef.current = 0;
+    setIdx(0);
+    setFinished(false);
+    setRemaining(steps[0].seconds * 1000);
+    endAt.current = Date.now() + steps[0].seconds * 1000;
+    setRunning(true);
+    speak(steps[0].say);
+  }
+  function reset() {
+    idxRef.current = 0;
+    setIdx(0);
+    setFinished(false);
+    setRunning(false);
+    setRemaining(steps[0].seconds * 1000);
+  }
+  function skip() {
+    if (idx >= steps.length - 1) return;
+    const i = idx + 1;
+    idxRef.current = i;
+    setIdx(i);
+    const ms = steps[i].seconds * 1000;
+    setRemaining(ms);
+    endAt.current = Date.now() + ms;
+    if (running) speak(steps[i].say);
+  }
+  function toggleVoice() {
+    const on = !voice;
+    setVoice(on);
+    setVoiceOn(on);
+    if (on) speak('Voice on');
+    else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
+  }
+  function close() { release(); onClose(); }
+  function nextExercise() {
+    const [next, ...rest] = timer.queue || [];
+    if (!next || !onNext) return;
+    unlockAudio();
+    speak(next.steps[0]?.say);
+    release();
+    onNext({ id: Date.now(), title: next.title, steps: next.steps, queue: rest });
+  }
+  const nextEx = (timer.queue || [])[0];
+
+  const step  = steps[idx];
+  const total = step.seconds * 1000;
+  const pct   = finished ? 100 : Math.min(100, Math.max(0, ((total - remaining) / total) * 100));
+  const multi = steps.length > 1;
+  const phase = finished ? '' : step.say === 'Work' ? ' work' : step.say === 'Rest' ? ' rest' : '';
+
+  return (
+    <div className={`ex-timer${finished ? ' finished' : ''}${phase}`} role="timer" aria-live="polite">
+      <div className="ex-timer-head">
+        <div style={{ minWidth: 0 }}>
+          <div className="ex-timer-title">{timer.title}</div>
+          <div className="ex-timer-sub">
+            {step.sets ? step.label : <>{step.label}{multi && ` · ${idx + 1} of ${steps.length}`}</>}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+          <button className="ex-timer-close" style={{ fontSize: 18 }} onClick={toggleVoice}
+            aria-label={voice ? 'Turn voice off' : 'Turn voice on'} title={voice ? 'Voice on' : 'Voice off'}>
+            {voice ? '🔊' : '🔇'}
+          </button>
+          <button className="ex-timer-close" onClick={close} aria-label="Close timer">×</button>
+        </div>
+      </div>
+
+      {step.sets && !finished && (
+        <div className="ex-timer-set">
+          <span className="ex-timer-phase">{step.say === 'Rest' ? 'REST' : 'WORK'}</span>
+          Set {step.set} of {step.sets}
+        </div>
+      )}
+
+      <div className="ex-timer-time">
+        {finished ? (steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!") : formatSeconds(remaining / 1000)}
+      </div>
+
+      <div className="ex-timer-bar"><div style={{ width: `${pct}%` }} /></div>
+
+      {multi && !finished && steps[idx + 1] && (
+        <div className="ex-timer-next">Next: {steps[idx + 1].label} · {formatSeconds(steps[idx + 1].seconds)}</div>
+      )}
+
+      <div className="ex-timer-btns">
+        {finished ? (
+          <>
+            {nextEx && (
+              <button className="btn btn-primary" style={{ width: '100%' }} onClick={nextExercise}>
+                Next exercise: {nextEx.title} ▶
+              </button>
+            )}
+            <button className={`btn ${nextEx ? 'btn-ghost' : 'btn-primary'}`} onClick={restart}>↻ Again</button>
+            <button className="btn btn-ghost" onClick={close}>Close</button>
+          </>
+        ) : (
+          <>
+            {running
+              ? <button className="btn btn-primary" onClick={pause}>❚❚ Pause</button>
+              : <button className="btn btn-primary" onClick={resume}>▶ Resume</button>}
+            <button className="btn btn-ghost" onClick={reset}>Reset</button>
+            {multi && idx < steps.length - 1 && <button className="btn btn-ghost" onClick={skip}>Skip ▶▶</button>}
+          </>
+        )}
+      </div>
+
+      {running && screenOn && <div className="ex-timer-note">🔆 Screen stays on while the timer runs</div>}
+    </div>
+  );
+}

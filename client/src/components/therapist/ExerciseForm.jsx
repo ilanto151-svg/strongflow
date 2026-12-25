@@ -12,6 +12,7 @@ const BLANK_RES = {
   reps: '',
   weight: '',
   rest: '',
+  duration: '',
   body_area: ''
 };
 const BLANK_AER = { type: 'aerobic',    name: '', image: '', description: '', equipment: '', duration: '', notes: '', img_data: '', img_url: '', link: '', intervals: [], aerobic_equipment: null };
@@ -288,6 +289,16 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                       value={form.rest || ''}
                       onChange={e => set('rest', e.target.value)}
                       placeholder="e.g. 60s"
+                    />
+                  </div>
+
+                  <div className="form-row">
+                    <label className="form-label">Work time</label>
+                    <input
+                      className="form-input"
+                      value={form.duration || ''}
+                      onChange={e => set('duration', e.target.value)}
+                      placeholder="e.g. 40s (instead of reps)"
                     />
                   </div>
 

@@ -281,6 +281,7 @@ export default function ExerciseCard({
                 {!setOverrides.length && ex.reps   && <div className="stat-box"><span className="stat-label">Reps</span><span className="stat-val">{ex.reps}</span></div>}
                 {!setOverrides.length && ex.weight && <div className="stat-box"><span className="stat-label">Weight</span><span className="stat-val">{ex.weight}</span></div>}
                 {ex.rest   && <div className="stat-box"><span className="stat-label">Rest</span><span className="stat-val">{ex.rest}</span></div>}
+                {ex.duration && <div className="stat-box"><span className="stat-label">Work time</span><span className="stat-val">{ex.duration}</span></div>}
               </>}
               {(ex.type === 'aerobic' || ex.type === 'other') && ex.duration && (
                 <div className="stat-box"><span className="stat-label">Duration</span><span className="stat-val">{ex.duration}</span></div>
