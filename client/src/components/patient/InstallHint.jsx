@@ -11,6 +11,9 @@ const isIOS = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS
 
+// Pages opened inside another app (Facebook, Instagram, Google app, etc.) can't be added to the home screen.
+const isInAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|GSA\/|LinkedInApp|Snapchat|Twitter/i.test(navigator.userAgent);
+
 export default function InstallHint() {
   const [installEvent, setInstallEvent] = useState(null); // Android/Chrome install prompt
   const [hidden, setHidden] = useState(() => isStandalone() || localStorage.getItem(DISMISS_KEY) === '1');
@@ -48,7 +51,11 @@ export default function InstallHint() {
         <strong>Add StrongFlow to your home screen</strong>
         <div style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 2 }}>
           {ios
-            ? <>In Safari, tap the Share button <b>⬆︎</b>, then <b>Add to Home Screen</b>. After that, open StrongFlow from the new icon and sign in once.</>
+            ? <>
+                {isInAppBrowser() && <>First open this page in <b>Safari</b>. </>}
+                In Safari, tap <b>Share ⬆︎</b>. If you don't see it, tap the <b>⋯</b> or <b>☰</b> menu next to the address, then <b>Share</b>.
+                Then choose <b>Add to Home Screen</b>, open StrongFlow from the new icon and sign in once.
+              </>
             : <>Open it like an app, full screen, with your plan available offline.</>}
         </div>
       </div>
