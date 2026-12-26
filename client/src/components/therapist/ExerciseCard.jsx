@@ -388,7 +388,7 @@ export default function ExerciseCard({
             )}
             {ex.img_data && (
               <div style={{ marginTop: 10 }}>
-                <img src={ex.img_data} alt={ex.name} style={{ maxHeight: 160, borderRadius: 8 }} />
+                <img crossOrigin={/\/api\/img\//.test(ex.img_data || '') ? 'anonymous' : undefined} src={ex.img_data} alt={ex.name} style={{ maxHeight: 160, borderRadius: 8 }} />
               </div>
             )}
           </div>
@@ -405,7 +405,7 @@ export default function ExerciseCard({
             <div className="modal-body">
               <ExerciseForm
                 initial={ex}
-                onSave={updated => { onEdit(updated); setEditing(false); }}
+                onSave={async updated => { if ((await onEdit(updated)) !== false) setEditing(false); return true; }}
                 onClose={() => setEditing(false)}
               />
             </div>

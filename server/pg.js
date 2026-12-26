@@ -479,6 +479,31 @@ async function initDB() {
     ON day_plans(patient_id);
   `);
 
+  // Exercise photos are sent by link (services/images.js): img_hash is the photo's SHA-256,
+  // kept up to date by a trigger whenever img_data changes.
+  await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_hash TEXT;`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_exercises_img_hash ON exercises(img_hash);`);
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION exercises_set_img_hash() RETURNS trigger AS $$
+    BEGIN
+      IF NEW.img_data IS NULL OR NEW.img_data = '' THEN
+        NEW.img_hash := NULL;
+      ELSE
+        NEW.img_hash := encode(sha256(convert_to(NEW.img_data, 'UTF8')), 'hex');
+      END IF;
+      RETURN NEW;
+    END $$ LANGUAGE plpgsql;
+  `);
+  await pool.query(`DROP TRIGGER IF EXISTS trg_exercises_img_hash ON exercises;`);
+  await pool.query(`
+    CREATE TRIGGER trg_exercises_img_hash BEFORE INSERT OR UPDATE OF img_data ON exercises
+    FOR EACH ROW EXECUTE FUNCTION exercises_set_img_hash();
+  `);
+  await pool.query(`
+    UPDATE exercises SET img_hash = encode(sha256(convert_to(img_data, 'UTF8')), 'hex')
+    WHERE img_data IS NOT NULL AND img_data <> '' AND img_hash IS NULL;
+  `);
+
   console.log('✅ Tables ready');
 }
 

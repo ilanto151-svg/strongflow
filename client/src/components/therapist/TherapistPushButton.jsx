@@ -19,6 +19,11 @@ export default function TherapistPushButton() {
         body: JSON.stringify({ endpoint: sub?.endpoint || '' }),
       });
       const d = await r.json();
+      if (d.pushEnabled && Notification.permission === 'granted' && !d.thisDevice) {
+        // This phone already allowed alerts (e.g. after signing in again): reconnect it quietly.
+        const ok = await subscribeThisDevice(localStorage.getItem('om_token')).catch(() => false);
+        return setState(ok ? 'on' : 'off');
+      }
       setState(d.pushEnabled && d.thisDevice && Notification.permission === 'granted' ? 'on' : 'off');
     } catch { setState('off'); }
   }

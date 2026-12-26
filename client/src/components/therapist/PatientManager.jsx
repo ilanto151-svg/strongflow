@@ -4,6 +4,7 @@ import PatientModal from './PatientModal';
 import MedicalCalendar from './MedicalCalendar';
 import { ConfirmModal } from '../shared/Modal';
 import { initials } from '../../utils/calendar';
+import { runWithRetry } from '../../utils/saveGuard';
 
 export default function PatientManager({ onPatientsChanged }) {
   const [patients,          setPatients]          = useState([]);
@@ -13,39 +14,40 @@ export default function PatientManager({ onPatientsChanged }) {
   const [deleting,          setDeleting]          = useState(null);
   const [calendarPatient,   setCalendarPatient]   = useState(null);
   const [resettingPin,      setResettingPin]      = useState(null);
+  const [loadError,         setLoadError]         = useState(false);
 
   function load() {
     setLoading(true);
     api.get('/patients')
-      .then(r => { setPatients(r.data); onPatientsChanged?.(r.data); })
-      .catch(console.error)
+      .then(r => { setPatients(r.data); setLoadError(false); onPatientsChanged?.(r.data); })
+      .catch(err => { console.error(err); setLoadError(true); })
       .finally(() => setLoading(false));
   }
 
   useEffect(load, []);
 
   async function addPatient(form) {
-    await api.post('/patients', form);
+    if (!(await runWithRetry(() => api.post('/patients', form), 'add the patient'))) return;
     load();
     setShowAdd(false);
   }
 
   async function editPatient(form) {
-    await api.put(`/patients/${editing.id}`, form);
+    if (!(await runWithRetry(() => api.put(`/patients/${editing.id}`, form), 'save the patient'))) return;
     load();
     setEditing(null);
   }
 
   async function resetPin() {
-    await api.post(`/patients/${resettingPin.id}/reset-pin`);
-    load();
+    const ok = await runWithRetry(() => api.post(`/patients/${resettingPin.id}/reset-pin`), 'reset the code');
     setResettingPin(null);
+    if (ok) load();
   }
 
   async function deletePatient() {
-    await api.delete(`/patients/${deleting.id}`);
-    load();
+    const ok = await runWithRetry(() => api.delete(`/patients/${deleting.id}`), 'delete the patient');
     setDeleting(null);
+    if (ok) load();
   }
 
   function dobToAge(dob) {
@@ -63,6 +65,12 @@ export default function PatientManager({ onPatientsChanged }) {
 
       {loading ? (
         <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+      ) : loadError ? (
+        <div className="empty">
+          <div className="empty-icon">⚠️</div>
+          <div>Could not load your patients. Please check your internet connection.</div>
+          <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={load}>Try again</button>
+        </div>
       ) : patients.length === 0 ? (
         <div className="empty">
           <div className="empty-icon">👤</div>

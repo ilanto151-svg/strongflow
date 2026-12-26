@@ -33,6 +33,18 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/s\//],
         cleanupOutdatedCaches: true,
+        // Exercise photos (/api/img/<sha256>): an address never changes for the same photo,
+        // so the phone keeps each one after the first download and the plan opens faster
+        // (and shows photos offline). If the phone has no room, it just downloads them again.
+        runtimeCaching: [{
+          urlPattern: ({ url }) => /\/api\/img\/[a-f0-9]{64}$/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'sf-exercise-images',
+            expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 180 },
+            cacheableResponse: { statuses: [200] },
+          },
+        }],
         // Phone notifications ("plan updated"): handlers live in public/push-sw.js
         importScripts: ['push-sw.js']
       }
