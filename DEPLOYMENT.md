@@ -25,6 +25,12 @@ The app on Vercel needs `VITE_API_URL` (the Railway server address).
 - Check a file: `BACKUP_PASSWORD=… node server/scripts/restore-backup.js --check <file.enc>`
 - Restore into a new, empty database: `BACKUP_PASSWORD=… DATABASE_URL=… node server/scripts/restore-backup.js <file.enc>` (it refuses a database that already has data).
 
+## Weekly summary (read only)
+- `GET /api/summary/week?key=<SUMMARY_KEY>&days=7`: last 7 days (Israel time) per active patient: planned days, workouts, missed planned days, days with high pain / fatigue / effort or low wellbeing. No notes text, phone or diagnosis. Only SELECT queries; nothing about patients goes to the log.
+- `SUMMARY_KEY` (Railway variable, 32+ characters, separate for test and production). Not set = the route answers 404.
+- A key works once per server start and only in the first 60 minutes after it. Claude sets a fresh random key (the server restarts, about a minute), asks once, then sets another random key without a restart.
+- Limited to 5 calls per 10 minutes.
+
 ## Local development
 ```
 npm run install:all

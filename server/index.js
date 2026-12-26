@@ -30,6 +30,7 @@ app.use('/api/ratings',   require('./routes/ratings'));
 app.use('/api/push',      require('./routes/push'));
 app.use('/api/rules',     require('./routes/rules'));
 app.use('/api/img',       require('./routes/images'));
+app.use('/api/summary',   require('./routes/summary'));
 
 // events route + optional scheduler function
 const eventsModule = require('./routes/events');
