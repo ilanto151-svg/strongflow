@@ -26,7 +26,7 @@ The app on Vercel needs `VITE_API_URL` (the Railway server address).
 - Restore into a new, empty database: `BACKUP_PASSWORD=… DATABASE_URL=… node server/scripts/restore-backup.js <file.enc>` (it refuses a database that already has data).
 
 ## Weekly summary (read only)
-- `POST /api/summary/log?days=7&run=<id>` writes a summary of the last 7 days (Israel time) to the server log as `[summary] {...}` lines: who trained, missed planned days, pain / fatigue / wellbeing, session effort against target. No notes text, phone or diagnosis.
+- `GET` or `POST /api/summary/log?days=7&run=<id>` writes a summary of the last 7 days (Israel time) to the server log as `[summary] {...}` lines: who trained, missed planned days, pain / fatigue / wellbeing, session effort against target. No notes text, phone or diagnosis.
 - The answer itself holds no patient data, only `{ ok, run }`. The summary is read from the Railway logs (kept 7 days, only the account owner can open them).
 - It only reads the database. Limited to 6 calls per 10 minutes.
 
