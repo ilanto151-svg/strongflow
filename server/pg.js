@@ -271,6 +271,13 @@ async function initDB() {
     ADD COLUMN IF NOT EXISTS notification_time TEXT DEFAULT '08:00';
   `);
 
+  // "Send to my phone" replaces the email / WhatsApp boxes (neither was ever sending).
+  await pool.query(`ALTER TABLE patient_events ADD COLUMN IF NOT EXISTS send_push BOOLEAN;`);
+  await pool.query(`
+    UPDATE patient_events SET send_push = (COALESCE(send_email, FALSE) OR COALESCE(send_whatsapp, FALSE))
+    WHERE send_push IS NULL;
+  `);
+
   // patient_event_occurrences
   await pool.query(`
     CREATE TABLE IF NOT EXISTS patient_event_occurrences (

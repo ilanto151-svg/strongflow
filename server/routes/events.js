@@ -3,7 +3,7 @@ const router = require('express').Router();
 const { pool } = require('../pg');
 const crypto = require('crypto');
 const { authTherapist } = require('../middleware/auth');
-const { sendNotification } = require('../services/notifications');
+const push = require('../services/push');
 
 function genId(prefix) {
   return prefix + crypto.randomUUID().slice(0, 8);
@@ -40,6 +40,7 @@ function parseEvent(r) {
     post_reminder_offset_unit: r.post_reminder_offset_unit || 'weeks',
     send_email: parseBool(r.send_email),
     send_whatsapp: parseBool(r.send_whatsapp),
+    send_push: parseBool(r.send_push),
     notification_time: r.notification_time || '08:00',
     is_active: parseBool(r.is_active),
     created_at: r.created_at,
@@ -232,6 +233,8 @@ router.post(
       ]
     );
 
+    await pool.query('UPDATE patient_events SET send_push = $1 WHERE id = $2', [!!b.send_push, id]);
+
     const { rows } = await pool.query(
       'SELECT * FROM patient_events WHERE id = $1 LIMIT 1',
       [id]
@@ -312,6 +315,9 @@ router.put(
         req.params.pid,
       ]
     );
+    await pool.query(
+      'UPDATE patient_events SET send_push = $1 WHERE id = $2 AND patient_id = $3',
+      [!!b.send_push, req.params.eid, req.params.pid]);
 
     res.json({ ok: true });
   })
@@ -446,12 +452,34 @@ router.post(
 );
 
 // ── Notification scheduler (called from index.js) ─────────────────────────────
-// Uses CLINIC_TIMEZONE env var (defaults to UTC) for correct local date/time.
-// Only sends pre/same_day/post reminders externally (email/WhatsApp).
+// Times are Israel time (CLINIC_TIMEZONE can change it).
+// Sends pre/same_day/post reminders as a notification to the therapist's phones
+// (the ones where "Turn on alerts on this phone" was pressed).
 // Checks notification_time — does not send before the configured hour.
 
+function reminderText({ title, occurrenceDate, reminderKind, offsetValue, offsetUnit, eventTime }) {
+  const d = new Date(occurrenceDate + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const at = eventTime ? ` ${eventTime}` : '';
+  const unit = Number(offsetValue) === 1 ? String(offsetUnit || '').replace(/s$/, '') : offsetUnit;
+  if (reminderKind === 'before') return `${title}: in ${offsetValue} ${unit}, ${d}${at}`;
+  if (reminderKind === 'after') return `${title}: ${offsetValue} ${unit} ago, ${d}`;
+  return `${title}: today${at}`;
+}
+
+async function sendReminderPush(therapistId, info) {
+  if (!push.enabled) return { ok: false, reason: 'not_configured' };
+  const out = await push.sendToTherapist(therapistId, {
+    title: info.patientName,
+    body: reminderText(info),
+    url: '/therapist',
+    tag: `event-${info.occurrenceDate}-${info.reminderKind}-${String(info.title).slice(0, 20)}`,
+  });
+  if (!out.devices) return { ok: false, reason: 'not_configured' };
+  return out.sent > 0 ? { ok: true } : { ok: false, reason: 'push failed' };
+}
+
 async function checkAndSendNotifications() {
-  const tz = process.env.CLINIC_TIMEZONE || 'UTC';
+  const tz = process.env.CLINIC_TIMEZONE || 'Asia/Jerusalem';
   const now = new Date();
 
   const todayStr = new Intl.DateTimeFormat('en-CA', {
@@ -471,13 +499,11 @@ async function checkAndSendNotifications() {
     SELECT
       pe.*,
       p.name AS patient_name,
-      t.email AS therapist_email,
-      t.whatsapp_number AS therapist_whatsapp
+      p.therapist_id AS therapist_id
     FROM patient_events pe
     JOIN patients p ON pe.patient_id = p.id
-    JOIN therapists t ON p.therapist_id = t.id
     WHERE pe.is_active = true
-      AND (pe.send_email = true OR pe.send_whatsapp = true)
+      AND pe.send_push = true
   `);
 
   for (const raw of rows) {
@@ -526,15 +552,7 @@ async function checkAndSendNotifications() {
     }
 
     for (const item of notificationItems) {
-      const channels = [];
-      if (ev.send_email && raw.therapist_email) {
-        channels.push({ ch: 'email', to: raw.therapist_email });
-      }
-      if (ev.send_whatsapp && raw.therapist_whatsapp) {
-        channels.push({ ch: 'whatsapp', to: raw.therapist_whatsapp });
-      }
-
-      for (const { ch, to } of channels) {
+      for (const ch of ['push']) {
         const existing = await pool.query(
           `
           SELECT id
@@ -551,20 +569,22 @@ async function checkAndSendNotifications() {
 
         if (existing.rows.length > 0) continue;
 
-        const result = await sendNotification(ch, {
-          to,
-          patientId: raw.patient_id,
+        const result = await sendReminderPush(raw.therapist_id, {
           patientName: raw.patient_name,
           title: ev.title,
-          reminderDate: todayStr,
           occurrenceDate: item.occurrence_date,
           reminderKind: item.reminder_kind,
           offsetValue: item.offset_value,
           offsetUnit: item.offset_unit,
-          notes: ev.notes,
+          eventTime: ev.event_time,
         });
 
-        if (!result.ok && result.reason === 'not_configured') continue;
+        // No phone with alerts on yet: try again at the next check.
+        if (!result.ok && result.reason === 'not_configured') {
+          console.log(`[reminders] due (${item.reminder_kind}), but no phone has alerts on yet; will try again`);
+          continue;
+        }
+        console.log(`[reminders] ${result.ok ? 'sent' : 'failed'} (${item.reminder_kind})`);
 
         const id = genId('occ_');
         const status = result.ok ? 'sent' : 'failed';

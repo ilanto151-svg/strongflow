@@ -43,8 +43,9 @@ if (typeof checkAndSendNotifications === 'function') {
     });
   }
 
-  runNotificationScheduler();
-  setInterval(runNotificationScheduler, 60 * 60 * 1000);
+  // First run after the tables are ready, then every 15 minutes.
+  setTimeout(runNotificationScheduler, 2 * 60 * 1000);
+  setInterval(runNotificationScheduler, 15 * 60 * 1000);
 } else {
   console.log('ℹ️ checkAndSendNotifications not exported from routes/events, scheduler skipped');
 }
@@ -70,6 +71,7 @@ app.use((err, req, res, next) => {
 
 testPgConnection()
   .then(() => require('./services/shrinkImages').shrinkStoredImages())
+  .then(() => require('./services/nightlyBackup').startNightlyBackup())
   .catch(err => {
     console.error('❌ Startup database step failed:', err.message);
   });

@@ -57,6 +57,7 @@ const BLANK = {
   post_reminder_offset_unit: 'weeks',
   send_email: false,
   send_whatsapp: false,
+  send_push: false,
   notification_time: '08:00',
   is_active: true,
 };
@@ -233,18 +234,17 @@ function EventForm({ initial, onSave, onCancel }) {
             {check('Show in weekly reminder area', 'show_in_weekly_reminders')}
           </div>
           <div>
-            {check('Send email notification', 'send_email')}
-            {check('Send WhatsApp notification', 'send_whatsapp')}
+            {check('Send to my phone', 'send_push')}
           </div>
         </div>
-        {(f.send_email || f.send_whatsapp) && (
+        {f.send_push && (
           <div style={{ marginTop: 8 }}>
             <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>
               Send notifications at
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input className="form-input" type="time" value={f.notification_time || '08:00'} onChange={e => set('notification_time', e.target.value)} style={{ width: 110, fontSize: 13 }} />
-              <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>Notifications are sent to the therapist's registered email / WhatsApp.</span>
+              <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>Israel time. Goes to the phones where you turned on alerts, with the patient's name.</span>
             </div>
           </div>
         )}
@@ -416,8 +416,7 @@ export default function ClinicalEvents({ patient }) {
                         </span>
                       )}
                       {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#166534', borderRadius: 6, padding: '2px 8px' }}>📌 Calendar</span>}
-                      {ev.send_email     && <span style={{ fontSize: 12, background: '#faf5ff', color: '#7c3aed', borderRadius: 6, padding: '2px 8px' }}>✉ Email</span>}
-                      {ev.send_whatsapp  && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#15803d', borderRadius: 6, padding: '2px 8px' }}>💬 WhatsApp</span>}
+                      {ev.send_push      && <span style={{ fontSize: 12, background: '#faf5ff', color: '#7c3aed', borderRadius: 6, padding: '2px 8px' }}>📱 Phone</span>}
                     </div>
 
                     {ev.notes && (

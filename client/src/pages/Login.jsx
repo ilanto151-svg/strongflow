@@ -213,9 +213,8 @@ export default function Login() {
         {screen === 't-forgot' && (
           <div>
             <div className="splash-prompt" style={{ marginBottom:4 }}>Reset Password</div>
-            <div style={{ color:'rgba(255,255,255,.45)', fontSize:13, textAlign:'center', marginBottom:18 }}>A reset link will be sent to your registered email</div>
+            <div style={{ color:'rgba(255,255,255,.45)', fontSize:13, textAlign:'center', marginBottom:18 }}>A reset link will be sent to your email</div>
             <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-              <div className="auth-error" style={{ color:'rgba(255,255,255,.55)', minHeight:0 }}>{email ? `Reset link will be sent to: ${email}` : 'No email address on file.'}</div>
               <button className="auth-btn" onClick={handleForgot} disabled={loading}>{loading ? 'Sending…' : 'Send Reset Link →'}</button>
               <div className="auth-error">{error}</div>
               <div className="auth-success">{success}</div>
