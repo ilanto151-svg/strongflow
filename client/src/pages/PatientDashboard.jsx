@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 import TodayView   from '../components/patient/TodayView';
-import WeekView    from '../components/patient/WeekView';
-import MonthView   from '../components/patient/MonthView';
+import PlanView    from '../components/patient/PlanView';
 import ProgressView from '../components/patient/ProgressView';
 import InstallHint from '../components/patient/InstallHint';
 import NotificationPrompt from '../components/patient/NotificationPrompt';
@@ -13,8 +12,7 @@ import { savePatientData, loadPatientData, isNetworkError } from '../utils/offli
 
 const TABS = [
   { id: 'today',    label: 'Today',     icon: '🏃' },
-  { id: 'week',     label: 'Week',      icon: '📅' },
-  { id: 'month',    label: 'Month',     icon: '🗓️' },
+  { id: 'plan',     label: 'Plan',      icon: '📅' },
   { id: 'progress', label: 'Progress',  icon: '📈' },
 ];
 
@@ -101,8 +99,7 @@ export default function PatientDashboard() {
         <InstallHint />
         <NotificationPrompt />
         {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} onStartTimer={setTimer} />}
-        {tab === 'week'     && <WeekView     exercises={exercises} />}
-        {tab === 'month'    && <MonthView    exercises={exercises} />}
+        {tab === 'plan'     && <PlanView     exercises={exercises} />}
         {tab === 'progress' && <ProgressView patient={patient} />}
         {timer && <div style={{ height: 230 }} aria-hidden="true" />}
       </div>

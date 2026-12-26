@@ -10,6 +10,7 @@ import CrossPatientCopyModal from './CrossPatientCopyModal';
 import MonthView from '../patient/MonthView';
 import { ConfirmModal } from '../shared/Modal';
 import NotifyPlanButton from './NotifyPlanButton';
+import MedicalCalendar from './MedicalCalendar';
 import GlobalRulesPanel, {
   loadAutoFilled, saveAutoFilled,
   loadOverridden, saveOverridden,
@@ -87,6 +88,8 @@ export default function ExercisePlan({ patient }) {
   const [exercises, setExercises]     = useState([]);
   const [showAdd, setShowAdd]         = useState(false);
   const [calView, setCalView]         = useState('week'); // 'week' | 'month'
+  const [showCalendar, setShowCalendar] = useState(false);  // Medical calendar window
+  const [calRefresh, setCalRefresh]     = useState(0);      // bumps after the window closes
   const [loading, setLoading]         = useState(false);
 
   // Reminder banners (top of week view, dismissable)
@@ -313,7 +316,7 @@ export default function ExercisePlan({ patient }) {
       .catch(() => setEventWeekData({ reminders: [], markers: {} }));
 
     setEventDismissed(new Set());
-  }, [patient, weekOffset]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [patient, weekOffset, calRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Month-view data load ───────────────────────────────────────────────────
   useEffect(() => {
@@ -329,7 +332,7 @@ export default function ExercisePlan({ patient }) {
         setMonthPausedDates(r.data.pausedDates       || {});
       })
       .catch(() => { setMonthTreatmentDates({}); setMonthReminderDates({}); setMonthPausedDates({}); });
-  }, [patient, calView, monthYear.year, monthYear.month]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [patient, calView, monthYear.year, monthYear.month, calRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Clinical event helpers ─────────────────────────────────────────────────
   async function dismissEvent(reminder) {
@@ -629,6 +632,7 @@ export default function ExercisePlan({ patient }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button className={`btn btn-ghost${calView === 'week'  ? ' active-tab' : ''}`} onClick={() => setCalView('week')}>Week</button>
           <button className={`btn btn-ghost${calView === 'month' ? ' active-tab' : ''}`} onClick={() => setCalView('month')}>Month</button>
+          <button className="btn btn-ghost" title="Events and treatment cycles" onClick={() => setShowCalendar(true)}>🗓️ Medical</button>
           <button className="btn btn-ghost" onClick={() => setCopyModal({ mode: 'day', sourceLabel: `${DAYS[selectedDay.getDay()].slice(0,3)} — ${dayExercises.length} exercise${dayExercises.length !== 1 ? 's' : ''}`, srcDayKey: dayKey })}>📋 Day</button>
           <button className="btn btn-ghost" onClick={() => setCopyModal({ mode: 'week' })}>📋 Week</button>
           <span style={{ width: 1, background: 'var(--gray-200)', alignSelf: 'stretch', margin: '0 2px' }} />
@@ -647,6 +651,13 @@ export default function ExercisePlan({ patient }) {
 
       {/* "Plan updated" notification to the patient — sent only when pressed */}
       <NotifyPlanButton patient={patient} />
+
+      {showCalendar && (
+        <MedicalCalendar
+          patient={patient}
+          onClose={() => { setShowCalendar(false); setCalRefresh(n => n + 1); }}
+        />
+      )}
 
       {calView === 'month' ? (
         <MonthView

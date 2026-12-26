@@ -1,6 +1,6 @@
 import { useState, useEffect, Fragment } from 'react';
 import api from '../../utils/api';
-import { DAYS, TYPE_META, RPE } from '../../constants';
+import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import FinishWorkout from './FinishWorkout';
@@ -560,7 +560,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       ) : (
         Object.entries(groups).map(([type, exs]) => {
           const meta = TYPE_META[type];
-          const BODY_ORDER = ['רגליים', 'חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'בטן'];
+          const BODY_ORDER = BODY_AREA_ORDER;
 
           const sortedExs =
             type === 'resistance'
@@ -643,7 +643,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             <Fragment key={ex.instance_id}>
                               {newBodySection && ex.body_area && (
                                 <tr className="body-group">
-                                  <td colSpan={span + 1}>{ex.body_area}</td>
+                                  <td colSpan={span + 1}>{bodyAreaLabel(ex.body_area)}</td>
                                 </tr>
                               )}
 
@@ -692,7 +692,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   </div>
                                 </td>
 
-                                <td>{ex.body_area || '-'}</td>
+                                <td>{bodyAreaLabel(ex.body_area) || '-'}</td>
                                 <td>
                                   {setOvr.length > 0
                                     ? <span style={{ color: 'var(--gray-400)', fontSize: 13 }}>{ex.sets || '—'}</span>

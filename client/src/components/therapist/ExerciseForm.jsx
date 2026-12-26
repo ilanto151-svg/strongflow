@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TYPE_META, RPE, INTENSITY_OPTIONS } from '../../constants';
+import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS } from '../../constants';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
 
@@ -30,15 +30,6 @@ function serializeAerobicEquipment(obj) {
   if (!obj.selected.length && !obj.other && !obj.incline) return null;
   return JSON.stringify(obj);
 }
-const BODY_AREAS = [
-  'רגליים',
-  'חזה',
-  'גב',
-  'כתפיים',
-  'יד קדמית',
-  'יד אחורית',
-  'בטן'
-];
 
 function blankFor(t) {
   if (t === 'resistance') return { ...BLANK_RES };
@@ -285,15 +276,15 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                   </div>
 
                   <div className="form-row">
-                    <label className="form-label">אזור בגוף</label>
+                    <label className="form-label">Body area</label>
                     <select
                       className="form-input"
                       value={form.body_area || ''}
                       onChange={e => set('body_area', e.target.value)}
                     >
-                      <option value="">בחר אזור</option>
+                      <option value="">Select area</option>
                       {BODY_AREAS.map(area => (
-                        <option key={area} value={area}>{area}</option>
+                        <option key={area.value} value={area.value}>{area.label}</option>
                       ))}
                     </select>
                   </div>

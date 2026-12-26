@@ -1,6 +1,7 @@
 // server/routes/events.js
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { isTherapistsPatient: canAccess } = require('../services/access');
 const crypto = require('crypto');
 const { authTherapist } = require('../middleware/auth');
 const push = require('../services/push');
@@ -47,13 +48,6 @@ function parseEvent(r) {
   };
 }
 
-async function canAccess(therapistId, patientId) {
-  const { rows } = await pool.query(
-    'SELECT id FROM patients WHERE id = $1 AND therapist_id = $2 LIMIT 1',
-    [patientId, therapistId]
-  );
-  return rows.length > 0;
-}
 
 function asyncHandler(fn) {
   return (req, res, next) => {

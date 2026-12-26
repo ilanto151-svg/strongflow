@@ -1,18 +1,9 @@
 // server/routes/ratings.js
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { canAccessPatient: canAccess } = require('../services/access');
 const { authAny } = require('../middleware/auth');
 
-async function canAccess(user, pid) {
-  if (user.role === 'therapist') {
-    const r = await pool.query(
-      'SELECT id FROM patients WHERE id=$1 AND therapist_id=$2',
-      [pid, user.id]
-    );
-    return !!r.rows[0];
-  }
-  return user.id === pid;
-}
 
 // GET /ratings/:pid — all exercise + plan ratings for a patient
 router.get('/:pid', authAny, async (req, res, next) => {

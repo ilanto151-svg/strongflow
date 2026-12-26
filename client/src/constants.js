@@ -39,3 +39,20 @@ export const RPE = {
 };
 
 export const INTENSITY_OPTIONS = ["Warm-up","Easy","Moderate","Vigorous","Cool-down","Recovery","Sprint","Rest"];
+
+// Body areas. The stored value stays in Hebrew (existing exercises and Global Rules
+// use it); the screens show the English label.
+export const BODY_AREAS = [
+  { value: 'רגליים',    label: 'Legs' },
+  { value: 'חזה',       label: 'Chest' },
+  { value: 'גב',        label: 'Back' },
+  { value: 'כתפיים',    label: 'Shoulders' },
+  { value: 'יד קדמית',  label: 'Biceps' },
+  { value: 'יד אחורית', label: 'Triceps' },
+  { value: 'בטן',       label: 'Abs' },
+];
+export const BODY_AREA_ORDER = BODY_AREAS.map(a => a.value);
+export function bodyAreaLabel(value) {
+  const a = BODY_AREAS.find(x => x.value === value);
+  return a ? a.label : (value || '');
+}
