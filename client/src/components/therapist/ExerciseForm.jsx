@@ -101,9 +101,11 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     setProgressive(on);
     setForm(f => {
       if (on) {
-        const n = Math.max(0, parseInt(f.sets) || 0);
+        // With no Sets value yet, start with 3 sets so the per-set table opens right away
+        const n = Math.max(0, parseInt(f.sets) || 0) || 3;
         return {
           ...f,
+          sets: String(n),
           set_overrides: Array.from({ length: n }, () => ({ reps: f.reps || '', weight: f.weight || '' })),
         };
       }
@@ -359,7 +361,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                   </div>
                 )}
 
-                {progressive && parseInt(form.sets) > 0 && (form.set_overrides || []).length === 0 && (
+                {progressive && (form.set_overrides || []).length === 0 && (
                   <p style={{ fontSize: 12, color: 'var(--gray-400)', marginBottom: 12 }}>
                     Enter a Sets value above to configure per-set reps and weight.
                   </p>
