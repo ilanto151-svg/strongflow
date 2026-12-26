@@ -1,9 +1,7 @@
 // Read-only weekly summary of patients: who trained, who missed planned days,
 // who reported high pain / effort / fatigue or low wellbeing.
 //
-// It only runs SELECT queries. It is written to the server log (Railway keeps
-// logs 7 days and only the account owner can read them), so no password or
-// token is needed to read it.
+// It only runs SELECT queries and never writes anything about patients to the log.
 const { pool } = require('../pg');
 
 const TZ = 'Asia/Jerusalem';
@@ -151,14 +149,23 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
 
     const todayPlannedNoReport = planDays[toKey] && !reportedKeys.has(toKey);
 
+    const flagged = dayList
+      .filter(d => d.flags.length)
+      .map(d => ({
+        date: d.date, weekday: d.weekday, flags: d.flags,
+        pain: d.pain, fatigue: d.fatigue, wellbeing: d.wellbeing,
+        effort: d.effort, effort_target: d.effort_target,
+      }));
+
     return {
       name: p.name,
       planned_days: Object.keys(planDays).length,
-      workouts_reported: dayList.filter(d => d.kind === 'workout').length,
-      missed_planned_days: missed,
+      workouts: dayList.filter(d => d.kind === 'workout').map(d => d.date),
+      checkins_only: dayList.filter(d => d.kind !== 'workout').map(d => d.date),
+      missed_planned_days: missed.map(m => m.date),
       today_planned_not_reported_yet: !!todayPlannedNoReport,
-      reports: dayList,
-      flags: [...new Set(dayList.flatMap(d => d.flags))],
+      flagged_days: flagged,
+      days_with_note: dayList.filter(d => d.has_note).length,
     };
   });
 
@@ -176,17 +183,4 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
   };
 }
 
-// Writes the summary to the log as JSON lines (one per patient) so it can be
-// read back from the Railway logs. `run` ties the lines together.
-async function logWeeklySummary({ days, run }) {
-  const s = await buildWeeklySummary({ days });
-  const head = { run, from: s.from, to: s.to, timezone: s.timezone, limits: s.limits, patient_count: s.patients.length };
-  console.log(`[summary] ${JSON.stringify({ part: 'start', ...head })}`);
-  s.patients.forEach((p, i) => {
-    console.log(`[summary] ${JSON.stringify({ part: 'patient', run, index: i + 1, ...p })}`);
-  });
-  console.log(`[summary] ${JSON.stringify({ part: 'end', run, patient_count: s.patients.length })}`);
-  return s.patients.length;
-}
-
-module.exports = { buildWeeklySummary, logWeeklySummary, todayKey, keyToDate };
+module.exports = { buildWeeklySummary, todayKey, keyToDate };

@@ -1,46 +1,64 @@
-// POST or GET /api/summary/log?days=7&run=<id>
-// (GET too, so Claude can call it with a plain web fetch.)
-// Asks the server to write the weekly patient summary to its own log.
-// The answer holds no patient data at all, only { ok, run }: the summary can be
-// read only in the Railway logs, which only the account owner can open.
-// Nothing in the database is changed.
+// GET /api/summary/week?key=<SUMMARY_KEY>&days=7
+// Read-only weekly patient summary for Claude. Nothing about patients is
+// written to the log, and nothing in the database changes.
+//
+// The key:
+// - lives only in the Railway variable SUMMARY_KEY (test and production separate);
+//   with no key set, the route answers 404 as if it did not exist;
+// - works ONCE per server start, and only in the first 60 minutes after the start.
+//   Claude sets a fresh random key (the server restarts with it), asks once, then
+//   sets another random key without a restart, so a used key never works again.
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const crypto = require('crypto');
-const { logWeeklySummary } = require('../services/weeklySummary');
+const { buildWeeklySummary } = require('../services/weeklySummary');
+
+const STARTED_AT = Date.now();
+const KEY_WINDOW_MS = 60 * 60 * 1000;
+const MIN_KEY_LENGTH = 32;
+let keySpent = false;
 
 const limiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: 6,
+  limit: 5,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many requests. Try again in a few minutes.' },
+  message: { error: 'Too many requests.' },
+  handler: (req, res, next, options) => {
+    console.warn('[summary] rate limit');
+    res.status(options.statusCode).json(options.message);
+  },
 });
 
-let lastRunAt = 0;
-const COOLDOWN_MS = 20 * 1000;
+function sha(v) {
+  return crypto.createHash('sha256').update(String(v)).digest();
+}
 
-async function handleLog(req, res) {
-  const now = Date.now();
-  if (now - lastRunAt < COOLDOWN_MS) {
-    return res.status(429).json({ error: 'Please wait a few seconds and try again.' });
-  }
-  lastRunAt = now;
+function keyMatches(given) {
+  const real = process.env.SUMMARY_KEY || '';
+  if (real.length < MIN_KEY_LENGTH || !given) return false;
+  return crypto.timingSafeEqual(sha(given), sha(real));
+}
 
-  const asked = String(req.query.run || '');
-  const run = /^[A-Za-z0-9-]{4,40}$/.test(asked) ? asked : crypto.randomBytes(6).toString('hex');
-  const days = req.query.days;
+router.get('/week', limiter, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const real = process.env.SUMMARY_KEY || '';
+  if (real.length < MIN_KEY_LENGTH) return res.status(404).json({ error: 'Not found' });
 
+  const given = req.get('x-summary-key') || req.query.key;
+  if (!keyMatches(given)) return res.status(401).json({ error: 'Invalid key' });
+  if (keySpent) return res.status(401).json({ error: 'Key already used' });
+  if (Date.now() - STARTED_AT > KEY_WINDOW_MS) return res.status(401).json({ error: 'Key expired' });
+
+  keySpent = true; // one use, even if building the summary fails
   try {
-    await logWeeklySummary({ days, run });
-    res.json({ ok: true, run });
+    const summary = await buildWeeklySummary({ days: req.query.days });
+    console.log(`[summary] sent (${summary.patients.length} patients)`);
+    res.json(summary);
   } catch (err) {
     console.error('[summary] failed:', err.message);
     res.status(500).json({ error: 'Server error' });
   }
-}
-
-router.post('/log', limiter, handleLog);
-router.get('/log', limiter, handleLog);
+});
 
 module.exports = router;
