@@ -221,33 +221,76 @@ router.post('/therapist/reset', resetLimiter, async (req, res) => {
 });
 
 // ── Patient: phone login ─────────────────────────────────────────────────────
+// Wrong-code counter per patient: after 5 wrong codes, that patient is locked for 15 minutes.
+const pinFails = new Map(); // patientId -> { count, until }
+const PIN_MAX_FAILS = 5;
+const PIN_LOCK_MS = 15 * 60 * 1000;
+
+function pinLocked(id) {
+  const f = pinFails.get(id);
+  return !!(f && f.until && f.until > Date.now());
+}
+function pinFailed(id) {
+  const f = pinFails.get(id) || { count: 0, until: 0 };
+  f.count += 1;
+  if (f.count >= PIN_MAX_FAILS) { f.until = Date.now() + PIN_LOCK_MS; f.count = 0; }
+  pinFails.set(id, f);
+}
+
+async function findActivePatientByPhone(phone) {
+  const inputForms = normalizePhoneForms(phone);
+  const { rows } = await pool.query(
+    "SELECT id, name, phone, therapist_id, pin_hash FROM patients WHERE status = 'active'"
+  );
+  return rows.find((pt) => normalizePhoneForms(pt.phone).some((f) => inputForms.includes(f))) || null;
+}
+
+const validPin = (pin) => /^\d{4}$/.test(String(pin || ''));
+
+// ── Patient: phone + 4-digit code ────────────────────────────────────────────
+// Step 1: phone only -> { needPin: 'set' } (no code yet) or { needPin: 'enter' }.
+// Step 2: phone + pin -> token. With no code yet, the pin given becomes the code.
 router.post('/patient/login', patientLoginLimiter, async (req, res) => {
   try {
-    const { phone } = req.body;
+    const { phone, pin } = req.body;
 
     if (!phone) {
       return res.status(400).json({ error: 'phone required' });
     }
 
-    const inputForms = normalizePhoneForms(phone);
+    const p = await findActivePatientByPhone(phone);
 
-    const result = await pool.query(
-      "SELECT * FROM patients WHERE status = 'active'"
-    );
-    const pts = result.rows;
-
-    const p = pts.find((pt) => {
-      const patientForms = normalizePhoneForms(pt.phone);
-      return patientForms.some((f) => inputForms.includes(f));
-    });
-
-    // Log only counts and the matched patient ID — never phones, names or records.
-    console.log(
-      `[patient login] active patients checked: ${pts.length}, matched patient id: ${p ? p.id : 'none'}`
-    );
+    // Log only the matched patient ID — never phones, names or records.
+    console.log(`[patient login] matched patient id: ${p ? p.id : 'none'}`);
 
     if (!p) {
       return res.status(401).json({ error: 'No active patient found with this number' });
+    }
+
+    if (pin === undefined || pin === null || pin === '') {
+      return res.json({ needPin: p.pin_hash ? 'enter' : 'set' });
+    }
+
+    if (!validPin(pin)) {
+      return res.status(400).json({ error: 'The code must be 4 digits' });
+    }
+
+    if (!p.pin_hash) {
+      // First login (or after a reset): this becomes the patient's code.
+      const hash = bcrypt.hashSync(String(pin), 10);
+      await pool.query(
+        'UPDATE patients SET pin_hash = $1, pin_reset_requested_at = NULL WHERE id = $2 AND pin_hash IS NULL',
+        [hash, p.id]
+      );
+    } else {
+      if (pinLocked(p.id)) {
+        return res.status(429).json({ error: 'Too many wrong codes. Please try again in 15 minutes.' });
+      }
+      if (!bcrypt.compareSync(String(pin), p.pin_hash)) {
+        pinFailed(p.id);
+        return res.status(401).json({ error: 'Wrong code' });
+      }
+      pinFails.delete(p.id);
     }
 
     res.json({
@@ -265,7 +308,32 @@ router.post('/patient/login', patientLoginLimiter, async (req, res) => {
     res.status(500).json({ error: 'Patient login failed' });
   }
 });
-// ── Validate token ──────────────────────────────────────────────────────────
+
+// ── Patient: forgot code -> the therapist gets a phone notification ──────────
+router.post('/patient/forgot-pin', resetLimiter, async (req, res) => {
+  try {
+    const p = req.body?.phone ? await findActivePatientByPhone(req.body.phone) : null;
+    if (p && p.pin_hash) {
+      await pool.query('UPDATE patients SET pin_reset_requested_at = NOW() WHERE id = $1', [p.id]);
+      const push = require('../services/push');
+      if (push.enabled) {
+        const r = await push.sendToTherapist(p.therapist_id, {
+          title: 'StrongFlow',
+          body: `${p.name} forgot their login code. Open the patient to reset it.`,
+          url: '/therapist',
+          tag: `pin-reset-${p.id}`,
+        });
+        console.log(`[push] pin-reset request for patient ${p.id}: sent ${r.sent}/${r.devices}`);
+      }
+    }
+    // Same answer whether or not the phone was found.
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('forgot pin error:', err);
+    res.status(500).json({ error: 'Request failed' });
+  }
+});
+
 router.get('/me', authAny, (req, res) => {
   res.json({
     id: req.user.id,

@@ -47,4 +47,26 @@ async function sendToPatient(patientId, payload) {
   return { devices: rows.length, sent };
 }
 
-module.exports = { enabled, PUBLIC_KEY, PLAN_UPDATED, sendToPatient };
+// Sends to every phone of the therapist (e.g. "a patient forgot their code").
+async function sendToTherapist(therapistId, payload) {
+  const { rows } = await pool.query(
+    'SELECT endpoint, subscription FROM therapist_push_subscriptions WHERE therapist_id = $1',
+    [therapistId]
+  );
+  let sent = 0;
+  for (const row of rows) {
+    try {
+      await webpush.sendNotification(JSON.parse(row.subscription), JSON.stringify(payload), { TTL: 24 * 60 * 60 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await pool.query('DELETE FROM therapist_push_subscriptions WHERE endpoint = $1', [row.endpoint]);
+      } else {
+        console.error('[push] therapist send failed, status:', err.statusCode || err.message);
+      }
+    }
+  }
+  return { devices: rows.length, sent };
+}
+
+module.exports = { enabled, PUBLIC_KEY, PLAN_UPDATED, sendToPatient, sendToTherapist };

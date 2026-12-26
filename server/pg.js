@@ -386,6 +386,20 @@ async function initDB() {
     ON push_subscriptions(patient_id);
   `);
 
+  // therapist_push_subscriptions — the therapist's own phones (e.g. "a patient forgot their code")
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS therapist_push_subscriptions (
+      endpoint     TEXT PRIMARY KEY,
+      therapist_id TEXT NOT NULL,
+      subscription TEXT NOT NULL,
+      created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
+  // Patient login code: a 4-digit code the patient chooses (stored hashed only).
+  await pool.query(`ALTER TABLE patients ADD COLUMN IF NOT EXISTS pin_hash TEXT DEFAULT NULL;`);
+  await pool.query(`ALTER TABLE patients ADD COLUMN IF NOT EXISTS pin_reset_requested_at TIMESTAMP DEFAULT NULL;`);
+
   // "Plan updated" message: set when the therapist presses the notify button,
   // cleared (seen) when the patient closes the message in the app.
   await pool.query(`

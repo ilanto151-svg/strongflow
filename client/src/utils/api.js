@@ -15,7 +15,10 @@ api.interceptors.request.use(cfg => {
 api.interceptors.response.use(
   r => r,
   err => {
-    if (err.response?.status === 401) {
+    // A 401 on a sign-in attempt (wrong code, unknown phone) is shown on the screen;
+    // only a 401 on a signed-in request means the login ended.
+    const isSignIn = /\/auth\/(patient|therapist)\/(login|forgot|forgot-pin|setup|reset)/.test(err.config?.url || '');
+    if (err.response?.status === 401 && !isSignIn) {
       localStorage.removeItem('om_token');
       Promise.all([clearOfflineData(), dropThisDevice()]).finally(() => { window.location.href = '/'; });
     }

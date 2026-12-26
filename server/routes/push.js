@@ -14,13 +14,22 @@ router.get('/public-key', authAny, (req, res) => {
 
 // ── Patient ────────────────────────────────────────────────────────────────
 
-// Save this phone's subscription for the logged-in patient.
-router.post('/subscribe', authPatient, ah(async (req, res) => {
+// Save this phone's subscription for the logged-in patient, or the therapist's own phone.
+router.post('/subscribe', authAny, ah(async (req, res) => {
   const sub = req.body?.subscription;
   if (!sub || typeof sub.endpoint !== 'string' || !sub.endpoint.startsWith('https://') || !sub.keys?.p256dh || !sub.keys?.auth) {
     return res.status(400).json({ error: 'Invalid subscription' });
   }
   const clean = { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } };
+  if (req.user.role === 'therapist') {
+    await pool.query(
+      `INSERT INTO therapist_push_subscriptions (endpoint, therapist_id, subscription)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (endpoint) DO UPDATE SET therapist_id = EXCLUDED.therapist_id, subscription = EXCLUDED.subscription`,
+      [clean.endpoint, req.user.id, JSON.stringify(clean)]
+    );
+    return res.json({ ok: true });
+  }
   await pool.query(
     `INSERT INTO push_subscriptions (endpoint, patient_id, subscription)
      VALUES ($1, $2, $3)
@@ -31,9 +40,11 @@ router.post('/subscribe', authPatient, ah(async (req, res) => {
 }));
 
 // Remove this phone's subscription (on Sign Out).
-router.post('/unsubscribe', authPatient, ah(async (req, res) => {
+router.post('/unsubscribe', authAny, ah(async (req, res) => {
   const endpoint = req.body?.endpoint;
-  if (endpoint) {
+  if (endpoint && req.user.role === 'therapist') {
+    await pool.query('DELETE FROM therapist_push_subscriptions WHERE endpoint = $1 AND therapist_id = $2', [endpoint, req.user.id]);
+  } else if (endpoint) {
     await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1 AND patient_id = $2', [endpoint, patientIdOf(req)]);
   }
   res.json({ ok: true });
@@ -58,6 +69,18 @@ async function ownPatient(req) {
   const { rows } = await pool.query('SELECT id FROM patients WHERE id = $1 AND therapist_id = $2', [req.params.patientId, req.user.id]);
   return rows[0];
 }
+
+// Is this browser one of the therapist's notification phones?
+router.post('/therapist/status', authTherapist, ah(async (req, res) => {
+  const endpoint = req.body?.endpoint || '';
+  const { rows } = await pool.query(
+    'SELECT COUNT(*)::int AS n FROM therapist_push_subscriptions WHERE therapist_id = $1',
+    [req.user.id]);
+  const { rows: mine } = endpoint ? await pool.query(
+    'SELECT 1 FROM therapist_push_subscriptions WHERE therapist_id = $1 AND endpoint = $2',
+    [req.user.id, endpoint]) : { rows: [] };
+  res.json({ pushEnabled: push.enabled, devices: rows[0].n, thisDevice: mine.length > 0 });
+}));
 
 // How many of this patient's phones have notifications on.
 router.get('/status/:patientId', authTherapist, ah(async (req, res) => {

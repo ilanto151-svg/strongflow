@@ -17,6 +17,9 @@ export default function Login() {
   const [pw, setPw]           = useState('');
   const [pw2, setPw2]         = useState('');
   const [phone, setPhone]     = useState('');
+  const [pinStep, setPinStep] = useState(null);   // null | 'set' | 'enter'
+  const [pin, setPin]         = useState('');
+  const [pin2, setPin2]       = useState('');
   const [error, setError]     = useState('');
   const [success, setSuccess] = useState('');
   const [showPw, setShowPw]   = useState(false);
@@ -97,15 +100,43 @@ export default function Login() {
   }
 
   // ── Patient phone login ───────────────────────────────────────────────────
+  // Step 1: phone. The server answers whether this patient sets a new code or enters theirs.
   async function handlePhone() {
     if (!phone) return setError('Please enter your phone number.');
     if (phone.replace(/\D/g,'').length < 7) return setError('Please enter a valid phone number.');
-    setLoading(true);
+    setLoading(true); setError(''); setSuccess('');
     try {
       const r = await api.post('/auth/patient/login', { phone });
+      if (r.data.token) {   // older server without codes
+        login(r.data.token, { id: r.data.id, name: r.data.name, role: 'patient', patientId: r.data.id });
+        navigate('/patient');
+        return;
+      }
+      setPin(''); setPin2('');
+      setPinStep(r.data.needPin === 'set' ? 'set' : 'enter');
+    } catch (e) { setError(e.response?.data?.error || 'Phone not found'); }
+    finally { setLoading(false); }
+  }
+
+  // Step 2: the 4-digit code (chosen now, or entered).
+  async function handlePin() {
+    if (!/^\d{4}$/.test(pin)) return setError('Please enter 4 digits.');
+    if (pinStep === 'set' && pin !== pin2) return setError('The two codes are not the same.');
+    setLoading(true); setError('');
+    try {
+      const r = await api.post('/auth/patient/login', { phone, pin });
       login(r.data.token, { id: r.data.id, name: r.data.name, role: 'patient', patientId: r.data.id });
       navigate('/patient');
-    } catch (e) { setError(e.response?.data?.error || 'Phone not found'); }
+    } catch (e) { setError(e.response?.data?.error || 'Login failed'); }
+    finally { setLoading(false); }
+  }
+
+  async function handleForgotPin() {
+    setLoading(true); setError('');
+    try {
+      await api.post('/auth/patient/forgot-pin', { phone });
+      setSuccess('Your therapist got a message and will reset your code. Then you can choose a new one here.');
+    } catch (e) { setError(e.response?.data?.error || 'Could not send the request'); }
     finally { setLoading(false); }
   }
 
@@ -214,7 +245,49 @@ export default function Login() {
         )}
 
         {/* ── Patient phone login ────────────────────────────────────── */}
-        {screen === 'patient' && (
+        {screen === 'patient' && pinStep && (
+          <div>
+            <div className="splash-prompt" style={{ marginBottom:4 }}>
+              {pinStep === 'set' ? 'Choose a 4-digit code' : 'Enter your 4-digit code'}
+            </div>
+            <div style={{ color:'rgba(255,255,255,.45)', fontSize:13, textAlign:'center', marginBottom:18 }}>
+              {pinStep === 'set' ? 'You will use it to sign in. Type it twice.' : 'The code you chose when you first signed in'}
+            </div>
+            <div className="phone-login-wrap">
+              <input
+                className="phone-field" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4}
+                placeholder="••••" aria-label="Code"
+                value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                onKeyDown={e => e.key==='Enter' && handlePin()}
+                autoFocus autoComplete={pinStep === 'set' ? 'new-password' : 'current-password'}
+                style={{ textAlign:'center', letterSpacing:8, fontSize:22 }}
+              />
+              {pinStep === 'set' && (
+                <input
+                  className="phone-field" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={4}
+                  placeholder="••••" aria-label="Code again"
+                  value={pin2} onChange={e => setPin2(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  onKeyDown={e => e.key==='Enter' && handlePin()}
+                  autoComplete="new-password"
+                  style={{ textAlign:'center', letterSpacing:8, fontSize:22 }}
+                />
+              )}
+              <div className="phone-error">{error}</div>
+              {success && <div style={{ color:'#86efac', fontSize:13, textAlign:'center' }}>{success}</div>}
+              <button className="phone-login-btn" onClick={handlePin} disabled={loading}>
+                {loading ? 'Checking…' : (pinStep === 'set' ? 'Save code and sign in →' : 'Sign in →')}
+              </button>
+              {pinStep === 'enter' && (
+                <button type="button" className="back-btn" style={{ marginTop:0 }} onClick={handleForgotPin} disabled={loading}>
+                  Forgot my code
+                </button>
+              )}
+            </div>
+            <button className="back-btn" onClick={() => { setPinStep(null); setError(''); setSuccess(''); }}>← Back</button>
+          </div>
+        )}
+
+        {screen === 'patient' && !pinStep && (
           <div>
             <div className="splash-prompt" style={{ marginBottom:4 }}>Enter your phone number</div>
             <div style={{ color:'rgba(255,255,255,.45)', fontSize:13, textAlign:'center', marginBottom:18 }}>Your therapist has registered you with this number</div>
