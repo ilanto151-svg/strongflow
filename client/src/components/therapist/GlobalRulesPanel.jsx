@@ -3,7 +3,7 @@ import Modal from '../shared/Modal';
 import { uid } from '../../utils/calendar';
 import { pushRules } from '../../utils/rulesSync';
 
-const BODY_AREAS = ['רגליים', 'חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'בטן'];
+import { BODY_AREAS } from '../../constants';
 
 const STR_BLANK = { sets: '', reps: '', weight: '', rest: '' };
 const AER_BLANK = { duration: '', distance: '', speed: '', rest: '' };
@@ -551,7 +551,7 @@ export default function GlobalRulesPanel({
             <label className="form-label">Muscle group</label>
             <select className="form-input" value={bodyArea} onChange={e => setBodyArea(e.target.value)}>
               <option value="">— select —</option>
-              {BODY_AREAS.map(a => <option key={a} value={a}>{a}</option>)}
+              {BODY_AREAS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </div>
         )}
