@@ -579,8 +579,12 @@ async function checkAndSendNotifications() {
           eventTime: ev.event_time,
         });
 
-        // No phone with alerts on yet: try again next hour.
-        if (!result.ok && result.reason === 'not_configured') continue;
+        // No phone with alerts on yet: try again at the next check.
+        if (!result.ok && result.reason === 'not_configured') {
+          console.log(`[reminders] due (${item.reminder_kind}), but no phone has alerts on yet; will try again`);
+          continue;
+        }
+        console.log(`[reminders] ${result.ok ? 'sent' : 'failed'} (${item.reminder_kind})`);
 
         const id = genId('occ_');
         const status = result.ok ? 'sent' : 'failed';
