@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TYPE_META, RPE, INTENSITY_OPTIONS } from '../../constants';
 import { uid } from '../../utils/calendar';
+import { shrinkImageFile } from '../../utils/imageResize';
 
 const BLANK_RES = {
   type: 'resistance',
@@ -45,15 +46,6 @@ function blankFor(t) {
   return { ...BLANK_OTH };
 }
 
-function fileToBase64(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.onerror = () => rej(new Error('Read error'));
-    r.readAsDataURL(file);
-  });
-}
-
 export default function ExerciseForm({ initial, onSave, onClose }) {
   const editing = !!initial;
   const [tab, setTab] = useState(initial?.type || 'resistance');
@@ -71,7 +63,6 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
       : blankFor(tab)
   );
   const [progressive, setProgressive] = useState(initialOverrides.length > 0);
-  const [rpeEnabled, setRpeEnabled] = useState(initial?.rpe != null && initial?.rpe !== '');
   const [imgLoading, setImgLoading] = useState(false);
 
   // Aerobic equipment state (parsed from form.aerobic_equipment JSON)
@@ -133,7 +124,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     if (!file) return;
     setImgLoading(true);
     try {
-      const b64 = await fileToBase64(file);
+      const b64 = await shrinkImageFile(file);
       setForm(f => ({ ...f, img_data: b64, img_url: '' }));
     } finally {
       setImgLoading(false);
@@ -213,17 +204,6 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                 value={form.name || ''}
                 onChange={e => set('name', e.target.value)}
                 placeholder="e.g. Wall Push-ups"
-              />
-            </div>
-
-            <div className="form-row">
-              <label className="form-label">Emoji Icon</label>
-              <input
-                className="form-input"
-                value={form.image || ''}
-                onChange={e => set('image', e.target.value)}
-                placeholder="e.g. 💪"
-                style={{ width: 80 }}
               />
             </div>
 
@@ -532,33 +512,6 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                 </button>
               </div>
             )}
-
-            <div className="form-row">
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, userSelect: 'none', marginBottom: rpeEnabled ? 8 : 0 }}>
-                <input
-                  type="checkbox"
-                  checked={rpeEnabled}
-                  onChange={e => { setRpeEnabled(e.target.checked); if (!e.target.checked) set('rpe', ''); }}
-                  style={{ width: 15, height: 15, accentColor: '#3b82f6' }}
-                />
-                <span style={{ fontWeight: 600, color: 'var(--gray-700)' }}>Target RPE</span>
-                {tab === 'aerobic' && (
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>(overall session target)</span>
-                )}
-              </label>
-              {rpeEnabled && (
-                <select
-                  className="form-input"
-                  value={form.rpe ?? ''}
-                  onChange={e => set('rpe', e.target.value)}
-                >
-                  <option value="">—</option>
-                  {Object.entries(RPE).map(([k, v]) => (
-                    <option key={k} value={k}>{k} – {v}</option>
-                  ))}
-                </select>
-              )}
-            </div>
 
             <div className="form-row">
               <label className="form-label">Notes</label>

@@ -74,9 +74,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
-testPgConnection().catch(err => {
-  console.error('❌ Postgres connection failed:', err.message);
-});
+testPgConnection()
+  .then(() => require('./services/shrinkImages').shrinkStoredImages())
+  .catch(err => {
+    console.error('❌ Startup database step failed:', err.message);
+  });
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

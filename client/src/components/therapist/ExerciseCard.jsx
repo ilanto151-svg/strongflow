@@ -313,9 +313,6 @@ export default function ExerciseCard({
               {(ex.type === 'aerobic' || ex.type === 'other') && ex.speed && (
                 <div className="stat-box"><span className="stat-label">Speed</span><span className="stat-val">{ex.speed}</span></div>
               )}
-              {ex.rpe != null && ex.rpe !== '' && (
-                <div className="stat-box"><span className="stat-label">Target RPE</span><span className="stat-val">{ex.rpe} – {RPE[ex.rpe]}</span></div>
-              )}
             </div>
 
             {ex.type === 'resistance' && setOverrides.length > 0 && (
