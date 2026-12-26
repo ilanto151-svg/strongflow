@@ -70,6 +70,7 @@ app.use((err, req, res, next) => {
 
 testPgConnection()
   .then(() => require('./services/shrinkImages').shrinkStoredImages())
+  .then(() => require('./services/nightlyBackup').startNightlyBackup())
   .catch(err => {
     console.error('❌ Startup database step failed:', err.message);
   });
