@@ -1,6 +1,7 @@
 // server/routes/treatments.js
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { isTherapistsPatient: canAccess } = require('../services/access');
 const crypto = require('crypto');
 const { authTherapist } = require('../middleware/auth');
 
@@ -8,13 +9,6 @@ const { authTherapist } = require('../middleware/auth');
 // ACCESS GUARD
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function canAccess(therapistId, patientId) {
-  const { rows } = await pool.query(
-    'SELECT id FROM patients WHERE id=$1 AND therapist_id=$2',
-    [patientId, therapistId]
-  );
-  return rows.length > 0;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ROW PARSERS

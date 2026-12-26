@@ -6,6 +6,7 @@
 //   overridden -> [instance_id, ...]   of those, ones edited by hand afterwards
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { isTherapistsPatient: canAccess } = require('../services/access');
 const { authTherapist } = require('../middleware/auth');
 
 const FIELDS = ['rules', 'autofilled', 'overridden'];
@@ -24,13 +25,6 @@ async function ensureTable() {
 }
 const ready = ensureTable().catch(err => console.error('[rules] table setup failed:', err.message));
 
-async function canAccess(therapistId, patientId) {
-  const { rows } = await pool.query(
-    'SELECT id FROM patients WHERE id = $1 AND therapist_id = $2 LIMIT 1',
-    [patientId, therapistId]
-  );
-  return rows.length > 0;
-}
 
 function parseOr(text, fallback) {
   if (text == null) return fallback;

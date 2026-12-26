@@ -55,8 +55,6 @@ const BLANK = {
   post_reminder_enabled: false,
   post_reminder_offset_value: 1,
   post_reminder_offset_unit: 'weeks',
-  send_email: false,
-  send_whatsapp: false,
   send_push: false,
   notification_time: '08:00',
   is_active: true,

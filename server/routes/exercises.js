@@ -1,23 +1,11 @@
 // server/routes/exercises.js
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { isTherapistsPatient: canAccessTherapist, canAccessPatient: canAccessAny } = require('../services/access');
 const crypto = require('crypto');
 const { authTherapist, authAny } = require('../middleware/auth');
 
-async function canAccessTherapist(tid, pid) {
-  const result = await pool.query(
-    'SELECT id FROM patients WHERE id = $1 AND therapist_id = $2',
-    [pid, tid]
-  );
-  return result.rows[0];
-}
 
-async function canAccessAny(user, pid) {
-  if (user.role === 'therapist') {
-    return !!(await canAccessTherapist(user.id, pid));
-  }
-  return user.id === pid;
-}
 
 function parseEx(r) {
   return {

@@ -17,17 +17,12 @@ export default function TherapistDashboard() {
   const [tname,           setTname]           = useState('');
   const [editingName,     setEditingName]     = useState(false);
   const [nameInput,       setNameInput]       = useState('');
-  const [whatsapp,        setWhatsapp]        = useState('');
-  const [editingWhatsapp, setEditingWhatsapp] = useState(false);
-  const [whatsappInput,   setWhatsappInput]   = useState('');
 
   // Load therapist name & patients on mount
   useEffect(() => {
     api.get('/therapist/me').then(r => {
       setTname(r.data.name || 'Therapist');
       setNameInput(r.data.name || '');
-      setWhatsapp(r.data.whatsapp_number || '');
-      setWhatsappInput(r.data.whatsapp_number || '');
     }).catch(() => {});
     api.get('/patients').then(r => {
       setPatients(r.data);
@@ -45,12 +40,6 @@ export default function TherapistDashboard() {
     await api.put('/therapist/name', { name: nameInput });
     setTname(nameInput);
     setEditingName(false);
-  }
-
-  async function saveWhatsapp() {
-    await api.put('/therapist/settings', { whatsapp_number: whatsappInput });
-    setWhatsapp(whatsappInput);
-    setEditingWhatsapp(false);
   }
 
   function handlePatientsChanged(pts) {
@@ -89,18 +78,6 @@ export default function TherapistDashboard() {
             </button>
           )}
 
-          {/* WhatsApp number for notifications */}
-          {editingWhatsapp ? (
-            <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
-              <input className="form-input" value={whatsappInput} onChange={e => setWhatsappInput(e.target.value)} placeholder="+972501234567" style={{ fontSize: 13, flex: 1 }} />
-              <button className="btn btn-primary" style={{ padding: '5px 10px', fontSize: 12 }} onClick={saveWhatsapp}>✓</button>
-              <button className="btn btn-ghost" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => { setWhatsappInput(whatsapp); setEditingWhatsapp(false); }}>✕</button>
-            </div>
-          ) : (
-            <button className="sidebar-name-btn" onClick={() => setEditingWhatsapp(true)} title="Click to set WhatsApp number for notifications" style={{ fontSize: 12, opacity: 0.8 }}>
-              💬 {whatsapp || 'Add WhatsApp'} ✏️
-            </button>
-          )}
           <TherapistPushButton />
         </div>
 

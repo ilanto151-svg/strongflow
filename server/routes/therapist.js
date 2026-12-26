@@ -11,7 +11,7 @@ function asyncHandler(fn) {
 
 router.get('/me', authTherapist, asyncHandler(async (req, res) => {
   const { rows } = await pool.query(
-    'SELECT id, name, email, whatsapp_number FROM therapists WHERE id = $1 LIMIT 1',
+    'SELECT id, name, email FROM therapists WHERE id = $1 LIMIT 1',
     [req.user.id]
   );
 
@@ -20,17 +20,6 @@ router.get('/me', authTherapist, asyncHandler(async (req, res) => {
   }
 
   res.json(rows[0]);
-}));
-
-router.put('/settings', authTherapist, asyncHandler(async (req, res) => {
-  const { whatsapp_number } = req.body;
-
-  await pool.query(
-    'UPDATE therapists SET whatsapp_number = $1 WHERE id = $2',
-    [whatsapp_number || '', req.user.id]
-  );
-
-  res.json({ ok: true });
 }));
 
 router.put('/name', authTherapist, asyncHandler(async (req, res) => {

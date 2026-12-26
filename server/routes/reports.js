@@ -1,18 +1,9 @@
 // server/routes/reports.js
 const router = require('express').Router();
 const { pool } = require('../pg');
+const { canAccessPatient: canAccess } = require('../services/access');
 const { authAny } = require('../middleware/auth');
 
-async function canAccess(user, pid) {
-  if (user.role === 'therapist') {
-    const { rows } = await pool.query(
-      'SELECT id FROM patients WHERE id = $1 AND therapist_id = $2 LIMIT 1',
-      [pid, user.id]
-    );
-    return rows.length > 0;
-  }
-  return user.id === pid;
-}
 
 function parseReport(r) {
   return {
