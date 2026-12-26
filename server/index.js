@@ -25,7 +25,6 @@ app.use('/api/patients', require('./routes/patients'));
 app.use('/api/exercises', require('./routes/exercises'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/therapist', require('./routes/therapist'));
-app.use('/api/share', require('./routes/share'));
 app.use('/api/treatments', require('./routes/treatments'));
 app.use('/api/ratings',   require('./routes/ratings'));
 app.use('/api/push',      require('./routes/push'));
@@ -49,11 +48,6 @@ if (typeof checkAndSendNotifications === 'function') {
 } else {
   console.log('ℹ️ checkAndSendNotifications not exported from routes/events, scheduler skipped');
 }
-
-// Short public URL for patient programs: /s/:token
-app.get('/s/:token', (req, res) => {
-  res.redirect(302, `/api/share/p/${encodeURIComponent(req.params.token)}`);
-});
 
 // Serve React build in production
 const clientDist = path.join(__dirname, '../client/dist');

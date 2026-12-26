@@ -4,7 +4,6 @@ import api from '../utils/api';
 import ExercisePlan from '../components/therapist/ExercisePlan';
 import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
-import ShareProgram from '../components/therapist/ShareProgram';
 import { initials } from '../utils/calendar';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
 
@@ -13,7 +12,7 @@ export default function TherapistDashboard() {
 
   const [patients,     setPatients]     = useState([]);
   const [activePatient, setActivePatient] = useState(null);
-  const [view,          setView]          = useState('plan'); // plan | patients | reports | share
+  const [view,          setView]          = useState('plan'); // plan | patients | reports
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
   const [tname,           setTname]           = useState('');
   const [editingName,     setEditingName]     = useState(false);
@@ -138,11 +137,6 @@ export default function TherapistDashboard() {
 
         {/* Footer */}
         <div className="sidebar-footer">
-          {activePatient && (
-            <button className="btn btn-outline-green" style={{ marginBottom: 8, width: '100%' }} onClick={() => setView('share')}>
-              📤 Share Program
-            </button>
-          )}
           <button className="btn btn-ghost" style={{ width: '100%', justifyContent: 'center' }} onClick={logout}>
             Sign Out
           </button>
@@ -162,7 +156,6 @@ export default function TherapistDashboard() {
           {view === 'plan'     && <ExercisePlan patient={activePatient} />}
           {view === 'patients' && <PatientManager onPatientsChanged={handlePatientsChanged} />}
           {view === 'reports'  && <Reports patient={activePatient} />}
-          {view === 'share'    && <ShareProgram patient={activePatient} onClose={() => setView('plan')} />}
         </div>
       </main>
     </div>

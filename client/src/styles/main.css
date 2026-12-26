@@ -313,11 +313,6 @@ input[type=range].green{accent-color:var(--green-l)}
 .pw-eye:hover{color:rgba(255,255,255,.8)}
 
 /* Share program buttons */
-.share-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
-.share-btn-wa{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;background:#25d366;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .2s;text-decoration:none}
-.share-btn-wa:hover{opacity:.88}
-.share-btn-email{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;background:var(--blue-bg);color:var(--blue);border:1px solid #bfdbfe;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s;text-decoration:none}
-.share-btn-email:hover{background:#dbeafe}
 
 /* ═══════════════════════════════════════════════════════
    RESPONSIVE / MOBILE STYLES
@@ -457,8 +452,6 @@ input[type=range].green{accent-color:var(--green-l)}
   .cal-nav-btn{padding:8px 12px}
 
   /* Share bar: stack */
-  .share-bar{flex-direction:column}
-  .share-btn-wa,.share-btn-email{justify-content:center;padding:14px 18px;font-size:15px}
 
   /* Patient topbar: compact */
   #screen-patient .topbar .btn-ghost{font-size:12px;padding:7px 10px}
