@@ -14,6 +14,7 @@ import GlobalRulesPanel, {
   loadAutoFilled, saveAutoFilled,
   loadOverridden, saveOverridden,
 } from './GlobalRulesPanel';
+import { syncRulesFromServer } from '../../utils/rulesSync';
 
 // Compute the list of patient modifications for one exercise vs its session_data entry.
 // Returns [] when nothing changed.
@@ -137,11 +138,19 @@ export default function ExercisePlan({ patient }) {
   const [autoFilledIds,   setAutoFilledIds]   = useState(new Set());
   const [overriddenIds,   setOverriddenIds]   = useState(new Set());
 
-  // Load auto-filled / overridden IDs whenever the patient changes
+  // Load auto-filled / overridden IDs whenever the patient changes:
+  // first this browser's copy, then the server copy once it arrives.
   useEffect(() => {
     if (!patient) return;
+    let alive = true;
     setAutoFilledIds(loadAutoFilled(patient.id));
     setOverriddenIds(loadOverridden(patient.id));
+    syncRulesFromServer(patient.id).then(() => {
+      if (!alive) return;
+      setAutoFilledIds(loadAutoFilled(patient.id));
+      setOverriddenIds(loadOverridden(patient.id));
+    });
+    return () => { alive = false; };
   }, [patient]);
 
   async function handleApplyRules(preview) {
