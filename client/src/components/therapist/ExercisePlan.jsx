@@ -11,6 +11,7 @@ import MonthView from '../patient/MonthView';
 import { ConfirmModal } from '../shared/Modal';
 import NotifyPlanButton from './NotifyPlanButton';
 import MedicalCalendar from './MedicalCalendar';
+import { runWithRetry } from '../../utils/saveGuard';
 import GlobalRulesPanel, {
   loadAutoFilled, saveAutoFilled,
   loadOverridden, saveOverridden,
@@ -158,11 +159,12 @@ export default function ExercisePlan({ patient }) {
 
   async function handleApplyRules(preview) {
     // preview: [{ex, fields, updates}]
-    await Promise.all(
+    const ok = await runWithRetry(() => Promise.all(
       preview.map(({ ex, updates }) =>
         api.put(`/exercises/${patient.id}/${ex.instance_id}`, { ...ex, ...updates })
       )
-    );
+    ), 'apply the rule');
+    if (!ok) { load(); return; }
     const newIds = new Set([...autoFilledIds, ...preview.map(({ ex }) => ex.instance_id)]);
     setAutoFilledIds(newIds);
     saveAutoFilled(patient.id, newIds);
@@ -185,12 +187,13 @@ export default function ExercisePlan({ patient }) {
   }, [patient]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Exercise load ──────────────────────────────────────────────────────────
+  const [loadError, setLoadError] = useState(false);
   const load = useCallback(() => {
     if (!patient) return;
     setLoading(true);
     api.get(`/exercises/${patient.id}`)
-      .then(r => setExercises(r.data))
-      .catch(console.error)
+      .then(r => { setExercises(r.data); setLoadError(false); })
+      .catch(err => { console.error(err); setLoadError(true); })
       .finally(() => setLoading(false));
   }, [patient]);
 
@@ -379,10 +382,12 @@ export default function ExercisePlan({ patient }) {
     return exercises.some(e => e.day_key === dateToKey(date));
   }
 
+  // Same instance_id on every try, so a retry or a double tap never adds the exercise twice.
   async function addExercise(form) {
-    await api.post(`/exercises/${patient.id}`, { ...form, day_key: dayKey, instance_id: uid() });
-    load();
-    setShowAdd(false);
+    const body = { ...form, day_key: dayKey, instance_id: uid() };
+    const ok = await runWithRetry(() => api.post(`/exercises/${patient.id}`, body), 'add the exercise');
+    if (ok) { load(); setShowAdd(false); }
+    return ok;
   }
 
   // Intercept add — show rating alert if patient previously rated this exercise
@@ -394,14 +399,15 @@ export default function ExercisePlan({ patient }) {
         name: form.name,
         liked: rating === 'liked',
         onConfirm: async () => {
-          await api.post(`/exercises/${patient.id}`, { ...form, day_key: dayKey, instance_id: uid() });
-          load();
+          const body = { ...form, day_key: dayKey, instance_id: uid() };
+          const ok = await runWithRetry(() => api.post(`/exercises/${patient.id}`, body), 'add the exercise');
+          if (ok) load();
           setRatingAlert(null);
         },
       });
-    } else {
-      addExercise(form);
+      return true;
     }
+    return addExercise(form);
   }
 
   // Intercept single-exercise copy — show rating alert if needed
@@ -420,14 +426,17 @@ export default function ExercisePlan({ patient }) {
   }
 
   async function editExercise(ex, updated) {
-    await api.put(`/exercises/${patient.id}/${ex.instance_id}`, updated);
+    const ok = await runWithRetry(() => api.put(`/exercises/${patient.id}/${ex.instance_id}`, updated), 'save the changes');
+    if (!ok) return false;
     markOverridden(ex.instance_id);
     load();
+    return true;
   }
 
   async function deleteExercise(ex) {
-    await api.delete(`/exercises/${patient.id}/${ex.instance_id}`);
-    load();
+    const ok = await runWithRetry(() => api.delete(`/exercises/${patient.id}/${ex.instance_id}`), 'delete the exercise');
+    if (ok) load();
+    return ok;
   }
 
   // ── Bulk-delete selection ──────────────────────────────────────────────────
@@ -455,10 +464,13 @@ export default function ExercisePlan({ patient }) {
   }
 
   async function bulkDeleteExercises() {
-    await api.delete(`/exercises/${patient.id}/bulk`, { data: { instance_ids: [...selectedIds] } });
+    const ok = await runWithRetry(
+      () => api.delete(`/exercises/${patient.id}/bulk`, { data: { instance_ids: [...selectedIds] } }),
+      'delete the exercises');
+    setConfirmBulkDelete(false);
+    if (!ok) return;
     load();
     exitSelectMode();
-    setConfirmBulkDelete(false);
   }
 
   // ── Within-patient copy ────────────────────────────────────────────────────
@@ -962,6 +974,12 @@ export default function ExercisePlan({ patient }) {
           {/* Exercises for selected day */}
           {loading ? (
             <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+          ) : loadError ? (
+            <div className="empty">
+              <div className="empty-icon">⚠️</div>
+              <div>Could not load the plan. Please check your internet connection.</div>
+              <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={load}>Try again</button>
+            </div>
           ) : Object.keys(typedGroups).length === 0 ? (
             <div className="empty">
               <div className="empty-icon">📋</div>

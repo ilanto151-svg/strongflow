@@ -18,16 +18,23 @@ export default function TherapistDashboard() {
   const [editingName,     setEditingName]     = useState(false);
   const [nameInput,       setNameInput]       = useState('');
 
+  const [patientsError, setPatientsError] = useState(false);
+
+  function loadPatients() {
+    api.get('/patients').then(r => {
+      setPatients(r.data);
+      setPatientsError(false);
+      if (r.data.length > 0) setActivePatient(a => a || r.data[0]);
+    }).catch(() => setPatientsError(true));
+  }
+
   // Load therapist name & patients on mount
   useEffect(() => {
     api.get('/therapist/me').then(r => {
       setTname(r.data.name || 'Therapist');
       setNameInput(r.data.name || '');
     }).catch(() => {});
-    api.get('/patients').then(r => {
-      setPatients(r.data);
-      if (r.data.length > 0) setActivePatient(r.data[0]);
-    }).catch(() => {});
+    loadPatients();
   }, []);
 
   function selectPatient(p) {
@@ -96,7 +103,12 @@ export default function TherapistDashboard() {
         {/* Patient list */}
         <div className="sidebar-section-label">Patients</div>
         <div className="patient-list">
-          {patients.length === 0 && <p style={{ fontSize: 13, color: 'var(--gray-400)', padding: '0 16px' }}>No patients yet</p>}
+          {patientsError ? (
+            <p style={{ fontSize: 13, color: 'var(--gray-400)', padding: '0 16px' }}>
+              Could not load patients.{' '}
+              <button className="auth-link" style={{ fontSize: 13 }} onClick={loadPatients}>Try again</button>
+            </p>
+          ) : patients.length === 0 && <p style={{ fontSize: 13, color: 'var(--gray-400)', padding: '0 16px' }}>No patients yet</p>}
           {patients.map(p => (
             <button key={p.id}
               className={`patient-list-item${activePatient?.id === p.id ? ' active' : ''}`}

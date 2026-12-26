@@ -143,7 +143,9 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     set('intervals', form.intervals.filter(i => i.id !== id));
   }
 
-  function handleSave() {
+  const [saving, setSaving] = useState(false);
+  async function handleSave() {
+    if (saving) return;
     if (!form.name?.trim()) return alert('Please enter or select an exercise name.');
     const overrides = progressive && (form.set_overrides || []).length > 0
       ? form.set_overrides
@@ -156,7 +158,8 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
       set_overrides: overrides.length > 0 ? JSON.stringify(overrides) : null,
       aerobic_equipment: (tab === 'aerobic' || tab === 'other') ? serializeAerobicEquipment(aerEquip) : null,
     };
-    onSave(saved);
+    setSaving(true);
+    try { await onSave(saved); } finally { setSaving(false); }
   }
 
   return (
@@ -583,8 +586,8 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="btn btn-primary" onClick={handleSave}>
-            {editing ? 'Save Changes' : 'Add Exercise'}
+          <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
+            {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Exercise'}
           </button>
         </div>
       )}

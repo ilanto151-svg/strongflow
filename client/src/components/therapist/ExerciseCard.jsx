@@ -405,7 +405,7 @@ export default function ExerciseCard({
             <div className="modal-body">
               <ExerciseForm
                 initial={ex}
-                onSave={updated => { onEdit(updated); setEditing(false); }}
+                onSave={async updated => { if ((await onEdit(updated)) !== false) setEditing(false); return true; }}
                 onClose={() => setEditing(false)}
               />
             </div>
