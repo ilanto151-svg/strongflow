@@ -11,6 +11,7 @@ const {
   patientLoginLimiter,
 } = require('../middleware/security');
 const { sendEmail, isEmailConfigured } = require('../services/notifications');
+const googleScript = require('../services/googleScript');
 
 // Show only the start of the email on the public sign-in screen, e.g. "il***@tlvmc.gov.il".
 function maskEmail(email) {
@@ -141,21 +142,24 @@ router.post('/therapist/login', therapistLoginLimiter, async (req, res) => {
 // ── Therapist: forgot password (emails a reset link) ─────────────────────────
 // The reset link is sent ONLY by email from the server. It is never returned to the
 // browser, so a stranger pressing "Forgot password" cannot take over the account.
-// Needs EMAIL_HOST / EMAIL_USER / EMAIL_PASS and CLIENT_URL on the server.
+// Way 1 (used first): the owner's Google script (GOOGLE_SCRIPT_URL) emails the link
+//   to the owner's own Gmail. Way 2: an email account (EMAIL_HOST / EMAIL_USER / EMAIL_PASS).
+// The link points to APP_URL (or CLIENT_URL): the address where the app is opened.
 router.post('/therapist/forgot', resetLimiter, async (req, res) => {
   try {
     const result = await pool.query(
       'SELECT * FROM therapists LIMIT 1'
     );
     const t = result.rows[0];
-
-    if (!t || !t.email) {
-      return res.status(404).json({ error: 'No email on file' });
+    if (!t) {
+      return res.status(404).json({ error: 'No therapist account' });
     }
 
-    const appUrl = String(process.env.CLIENT_URL || '').replace(/\/+$/, '');
-    if (!isEmailConfigured() || !appUrl) {
-      console.warn('[password reset] requested, but email sending or CLIENT_URL is not set up');
+    const appUrl = String(process.env.APP_URL || process.env.CLIENT_URL || '').replace(/\/+$/, '');
+    const viaGoogle = googleScript.isConfigured();
+    const viaEmail = !viaGoogle && isEmailConfigured() && !!t.email;
+    if (!/^https:\/\/[a-z0-9.-]+$/i.test(appUrl) || (!viaGoogle && !viaEmail)) {
+      console.warn('[password reset] requested, but sending or APP_URL is not set up');
       return res.status(503).json({
         error: 'Password reset by email is not set up yet. Please contact your administrator.'
       });
@@ -170,6 +174,17 @@ router.post('/therapist/forgot', resetLimiter, async (req, res) => {
     );
 
     const resetUrl = `${appUrl}/?reset=${token}`;
+
+    if (viaGoogle) {
+      try {
+        await googleScript.callGoogleScript({ type: 'reset', link: resetUrl }, 30000);
+      } catch (err) {
+        console.error('[password reset] Google script failed:', err.message);
+        return res.status(502).json({ error: 'Could not send the reset email. Please try again later.' });
+      }
+      return res.json({ ok: true, email: 'your Gmail' });
+    }
+
     const body = `Hi,\n\nYou requested a password reset for your StrongFlow therapist account.\n\nClick the link below to set a new password (valid for 1 hour):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.\n\n— StrongFlow`;
     const sent = await sendEmail(t.email, 'StrongFlow — Password Reset', body, 'therapist');
 

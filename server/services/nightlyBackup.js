@@ -2,13 +2,14 @@
 //
 // Once a night (after 03:00 Israel time) the server copies every table to one
 // file, locks it with BACKUP_PASSWORD (see backupCrypto.js) and sends it to the
-// owner's own Google Apps Script web app (BACKUP_DRIVE_URL), which saves it in a
+// owner's own Google Apps Script web app (GOOGLE_SCRIPT_URL), which saves it in a
 // private Drive folder and removes copies older than 14 days.
 // If either setting is missing, nothing is sent.
 // Restore: server/scripts/restore-backup.js
 const pgTypes = require('pg').types;
 const { pool } = require('../pg');
 const { encryptBackup } = require('./backupCrypto');
+const googleScript = require('./googleScript');
 
 const TZ = 'Asia/Jerusalem';
 const RUN_AFTER_HOUR = 3;
@@ -50,29 +51,11 @@ async function dumpDatabase() {
   return { app: 'strongflow', version: 1, created_at: new Date().toISOString(), tables: data };
 }
 
-async function sendToDrive(url, fileName, buf) {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ name: fileName, data: buf.toString('base64') }),
-    redirect: 'follow',
-    signal: AbortSignal.timeout(180000),
-  });
-  const text = await res.text();
-  let out = null;
-  try { out = JSON.parse(text); } catch { /* not JSON */ }
-  if (!res.ok || !out || out.ok !== true) {
-    throw new Error(`Drive did not confirm the save (HTTP ${res.status})${out && out.error ? ': ' + out.error : ''}`);
-  }
-  return out;
-}
-
 let running = false;
 
 async function runBackup({ force = false } = {}) {
-  const url = process.env.BACKUP_DRIVE_URL;
   const password = process.env.BACKUP_PASSWORD;
-  if (!url || !password) return { skipped: 'not set up' };
+  if (!googleScript.isConfigured() || !password) return { skipped: 'not set up' };
   if (String(password).length < 10) {
     console.log('[backup] BACKUP_PASSWORD is shorter than 10 characters, backup skipped');
     return { skipped: 'password too short' };
@@ -92,7 +75,7 @@ async function runBackup({ force = false } = {}) {
     const buf = encryptBackup(dump, password);
     const label = (process.env.BACKUP_LABEL || 'strongflow').replace(/[^a-z0-9-]/gi, '');
     const fileName = `${label}-backup-${date}.enc`;
-    const out = await sendToDrive(url, fileName, buf);
+    const out = await googleScript.callGoogleScript({ type: 'backup', name: fileName, data: buf.toString('base64') });
     await pool.query(
       'INSERT INTO backup_runs (backup_date, ok, bytes, message) VALUES ($1, TRUE, $2, $3)',
       [date, buf.length, `saved ${fileName}`]);
@@ -118,8 +101,8 @@ async function checkAndRun() {
 }
 
 function startNightlyBackup() {
-  if (!process.env.BACKUP_DRIVE_URL || !process.env.BACKUP_PASSWORD) {
-    console.log('[backup] not set up (BACKUP_DRIVE_URL / BACKUP_PASSWORD missing), nightly backup off');
+  if (!googleScript.isConfigured() || !process.env.BACKUP_PASSWORD) {
+    console.log('[backup] not set up (GOOGLE_SCRIPT_URL / BACKUP_PASSWORD missing), nightly backup off');
     return;
   }
   console.log('[backup] nightly backup on, runs after 03:00 Israel time');
