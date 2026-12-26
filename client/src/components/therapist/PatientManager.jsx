@@ -14,6 +14,7 @@ export default function PatientManager({ onPatientsChanged }) {
   const [deleting,          setDeleting]          = useState(null);
   const [treatmentPatient,  setTreatmentPatient]  = useState(null);
   const [eventsPatient,     setEventsPatient]     = useState(null);
+  const [resettingPin,      setResettingPin]      = useState(null);
 
   function load() {
     setLoading(true);
@@ -35,6 +36,12 @@ export default function PatientManager({ onPatientsChanged }) {
     await api.put(`/patients/${editing.id}`, form);
     load();
     setEditing(null);
+  }
+
+  async function resetPin() {
+    await api.post(`/patients/${resettingPin.id}/reset-pin`);
+    load();
+    setResettingPin(null);
   }
 
   async function deletePatient() {
@@ -98,11 +105,17 @@ export default function PatientManager({ onPatientsChanged }) {
                     <span className={`status-badge ${p.status === 'active' ? 'status-active' : 'status-inactive'}`}>
                       {p.status === 'active' ? '● Active' : '○ Inactive'}
                     </span>
+                    <div style={{ fontSize: 11, marginTop: 4, color: p.pin_reset_requested_at ? '#b45309' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
+                      {p.pin_reset_requested_at ? '⚠ Forgot code' : p.has_pin ? '🔑 Code set' : 'No code yet'}
+                    </div>
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button className="icon-btn" title="Clinical Events" onClick={() => setEventsPatient(p)}>📅</button>
                       <button className="icon-btn" title="Treatment Schedule" onClick={() => setTreatmentPatient(p)}>💊</button>
+                      {p.has_pin && (
+                        <button className="icon-btn" title="Reset login code" onClick={() => setResettingPin(p)}>🔑</button>
+                      )}
                       <button className="icon-btn" onClick={() => setEditing(p)}>✏️</button>
                       <button className="icon-btn" onClick={() => setDeleting(p)}>🗑️</button>
                     </div>
@@ -143,6 +156,14 @@ export default function PatientManager({ onPatientsChanged }) {
             </div>
           </div>
         </div>
+      )}
+      {resettingPin && (
+        <ConfirmModal
+          message={`Reset the login code of "${resettingPin.name}"? At their next sign-in they will choose a new 4-digit code. Phones already signed in stay signed in.`}
+          confirmLabel="Reset code"
+          onConfirm={resetPin}
+          onClose={() => setResettingPin(null)}
+        />
       )}
       {deleting && (
         <ConfirmModal

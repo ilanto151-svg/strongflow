@@ -6,6 +6,7 @@ import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
 import ShareProgram from '../components/therapist/ShareProgram';
 import { initials } from '../utils/calendar';
+import TherapistPushButton from '../components/therapist/TherapistPushButton';
 
 export default function TherapistDashboard() {
   const { user, logout } = useAuth();
@@ -101,6 +102,7 @@ export default function TherapistDashboard() {
               💬 {whatsapp || 'Add WhatsApp'} ✏️
             </button>
           )}
+          <TherapistPushButton />
         </div>
 
         {/* Nav */}

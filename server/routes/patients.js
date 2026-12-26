@@ -4,6 +4,13 @@ const { pool } = require('../pg');
 const { authTherapist, authAny } = require('../middleware/auth');
 const crypto = require('crypto');
 
+// The code itself never leaves the server; the therapist sees only whether one is set.
+function forTherapist(row) {
+  if (!row) return row;
+  const { pin_hash, ...rest } = row;
+  return { ...rest, has_pin: !!pin_hash };
+}
+
 // GET all patients for therapist
 router.get('/', authTherapist, async (req, res, next) => {
   try {
@@ -14,7 +21,7 @@ router.get('/', authTherapist, async (req, res, next) => {
        ORDER BY sort_order, created_at`,
       [req.user.id]
     );
-    res.json(result.rows);
+    res.json(result.rows.map(forTherapist));
   } catch (err) {
     next(err);
   }
@@ -53,7 +60,7 @@ router.get('/:id', authAny, async (req, res, next) => {
       return res.status(404).json({ error: 'Not found' });
     }
 
-    res.json(patient);
+    res.json(req.user.role === 'therapist' ? forTherapist(patient) : patient);
   } catch (err) {
     next(err);
   }
@@ -131,7 +138,7 @@ router.post('/', authTherapist, async (req, res, next) => {
       [id]
     );
 
-    res.json(result.rows[0]);
+    res.json(forTherapist(result.rows[0]));
   } catch (err) {
     next(err);
   }
@@ -209,7 +216,22 @@ router.put('/:id', authTherapist, async (req, res, next) => {
       [req.params.id]
     );
 
-    res.json(result.rows[0]);
+    res.json(forTherapist(result.rows[0]));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Reset the patient's login code: they choose a new one at their next login.
+router.post('/:id/reset-pin', authTherapist, async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `UPDATE patients SET pin_hash = NULL, pin_reset_requested_at = NULL
+       WHERE id = $1 AND therapist_id = $2`,
+      [req.params.id, req.user.id]
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Not found' });
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
