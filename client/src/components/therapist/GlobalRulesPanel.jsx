@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Modal from '../shared/Modal';
 import { uid } from '../../utils/calendar';
+import { pushRules } from '../../utils/rulesSync';
 
 const BODY_AREAS = ['רגליים', 'חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'בטן'];
 
@@ -11,7 +12,7 @@ const BLANK_INTERVAL = () => ({ id: uid(), intensity: '', duration: '', rpe: '',
 const INTENSITY_OPTIONS = ['Warm-up', 'Easy', 'Moderate', 'Vigorous', 'Cool-down', 'Recovery', 'Sprint', 'Rest'];
 const EQUIP_OPTIONS     = ['Treadmill', 'Bike (stationary)', 'Elliptical', 'Stairs / StepMill', 'Outdoor', 'Other'];
 
-// ── localStorage helpers ──────────────────────────────────────────────────────
+// ── Storage helpers: browser copy + server copy (see utils/rulesSync.js) ─────────
 function rulesKey(pid)      { return `om_rules2_${pid}`; }
 export function autoFilledKey(pid)  { return `om_autofilled_${pid}`; }
 function overriddenKey(pid) { return `om_overridden_${pid}`; }
@@ -21,21 +22,25 @@ export function loadRules(pid) {
 }
 function saveRulesStore(pid, rules) {
   localStorage.setItem(rulesKey(pid), JSON.stringify(rules));
+  pushRules(pid, ['rules']);
 }
 export function loadAutoFilled(pid) {
   try { return new Set(JSON.parse(localStorage.getItem(autoFilledKey(pid)) || '[]')); } catch { return new Set(); }
 }
 export function saveAutoFilled(pid, ids) {
   localStorage.setItem(autoFilledKey(pid), JSON.stringify([...ids]));
+  pushRules(pid, ['autofilled']);
 }
 export function clearAutoFilled(pid) {
   localStorage.removeItem(autoFilledKey(pid));
+  pushRules(pid, ['autofilled']);
 }
 export function loadOverridden(pid) {
   try { return new Set(JSON.parse(localStorage.getItem(overriddenKey(pid)) || '[]')); } catch { return new Set(); }
 }
 export function saveOverridden(pid, ids) {
   localStorage.setItem(overriddenKey(pid), JSON.stringify([...ids]));
+  pushRules(pid, ['overridden']);
 }
 
 // ── Rule storage helpers ──────────────────────────────────────────────────────
