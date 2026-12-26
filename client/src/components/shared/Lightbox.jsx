@@ -15,7 +15,7 @@ export default function Lightbox({ exercise, onClose }) {
     <div className="img-lightbox" onClick={onClose}>
       <div className="img-lightbox-inner" onClick={e => e.stopPropagation()}>
         {hasImg ? (
-          <img src={exercise.img_data || exercise.img_url}
+          <img crossOrigin={/\/api\/img\//.test(exercise.img_data || exercise.img_url || '') ? 'anonymous' : undefined} src={exercise.img_data || exercise.img_url}
                alt={exercise.name}
                style={{ maxWidth: '90vw', maxHeight: '70vh', borderRadius: 12, objectFit: 'contain' }} />
         ) : (

@@ -16,6 +16,22 @@ const TABS = [
   { id: 'progress', label: 'Progress',  icon: '📈' },
 ];
 
+// Download the plan's photos once in the background, so the phone keeps them
+// (the app's photo cache) and they also show without internet.
+function warmExercisePhotos(exercises) {
+  if (!('caches' in window) || !navigator.onLine) return;
+  const links = [...new Set((exercises || []).map(e => e.img_data).filter(v => /\/api\/img\/[a-f0-9]{64}$/.test(v || '')))];
+  caches.open('sf-exercise-images').then(async cache => {
+    for (const url of links) {
+      if (await cache.match(url)) continue;
+      try {
+        const res = await fetch(url, { mode: 'cors' });
+        if (res.ok) await cache.put(url, res);
+      } catch { /* no room or no network: the photo just downloads again later */ }
+    }
+  }).catch(() => {});
+}
+
 export default function PatientDashboard() {
   const { user, logout } = useAuth();
   const [tab,       setTab]       = useState('today');
@@ -40,6 +56,7 @@ export default function PatientDashboard() {
         setReports(rRes.data);
         setOfflineSince(null);
         savePatientData(user.patientId, { patient: pRes.data, exercises: eRes.data, reports: rRes.data });
+        warmExercisePhotos(eRes.data);
       })
       .catch(async err => {
         console.error(err);

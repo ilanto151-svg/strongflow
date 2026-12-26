@@ -544,6 +544,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
               {form.img_data && (
                 <div style={{ marginBottom: 8 }}>
                   <img
+                    crossOrigin={/\/api\/img\//.test(form.img_data || '') ? 'anonymous' : undefined}
                     src={form.img_data}
                     alt="exercise preview"
                     style={{ maxHeight: 120, borderRadius: 8, display: 'block', marginBottom: 4 }}

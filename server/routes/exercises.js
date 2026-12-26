@@ -4,10 +4,11 @@ const { pool } = require('../pg');
 const { isTherapistsPatient: canAccessTherapist, canAccessPatient: canAccessAny } = require('../services/access');
 const crypto = require('crypto');
 const { authTherapist, authAny } = require('../middleware/auth');
+const { imgLink, resolveImgInput } = require('../services/images');
 
 
 
-function parseEx(r) {
+function parseEx(r, req) {
   return {
     id: r.id,
     instance_id: r.instance_id,
@@ -25,7 +26,8 @@ function parseEx(r) {
     rest: r.rest || '',
     notes: r.notes,
     rpe: r.rpe,
-    img_data: r.img_data,
+    // Lists send a link to the photo (see services/images.js), not the photo itself.
+    img_data: req && r.img_hash ? imgLink(req, r.img_hash) : r.img_data,
     img_url: r.img_url,
     link: r.link,
     intervals: r.intervals || '[]',
@@ -91,7 +93,7 @@ router.get('/:pid', authAny, async (req, res, next) => {
       [req.params.pid]
     );
 
-    res.json(rows.rows.map(parseEx));
+    res.json(rows.rows.map(r => parseEx(r, req)));
   } catch (err) {
     next(err);
   }
@@ -164,6 +166,15 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
     const id = 'ex_' + crypto.randomUUID().slice(0, 8);
     const iid = ex.instance_id || ('i_' + crypto.randomUUID().slice(0, 8));
 
+    // The same add sent twice (double tap, or a retry after a lost answer): keep one.
+    if (ex.instance_id) {
+      const dup = await pool.query(
+        'SELECT * FROM exercises WHERE patient_id = $1 AND day_key = $2 AND instance_id = $3 LIMIT 1',
+        [req.params.pid, ex.day_key, ex.instance_id]);
+      if (dup.rows[0]) return res.json(parseEx(dup.rows[0], req));
+    }
+    const imgData = await resolveImgInput(ex.img_data);
+
     const maxOrd = await pool.query(
       'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, ex.day_key]
@@ -199,7 +210,7 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
         ex.rest || '',
         ex.notes || '',
         (ex.rpe != null && ex.rpe !== '') ? Number(ex.rpe) : 5,
-        ex.img_data || null,
+        imgData,
         ex.img_url || null,
         ex.link || null,
         ex.intervals || '[]',
@@ -216,7 +227,7 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
       [id]
     );
 
-    res.json(parseEx(inserted.rows[0]));
+    res.json(parseEx(inserted.rows[0], req));
   } catch (err) {
     next(err);
   }
@@ -229,6 +240,7 @@ router.put('/:pid/:iid', authTherapist, async (req, res, next) => {
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
     const ex = req.body;
+    const imgData = await resolveImgInput(ex.img_data);
 
     await pool.query(
       `UPDATE exercises
@@ -267,7 +279,7 @@ router.put('/:pid/:iid', authTherapist, async (req, res, next) => {
         ex.rest || '',
         ex.notes || '',
         (ex.rpe != null && ex.rpe !== '') ? Number(ex.rpe) : 5,
-        ex.img_data || null,
+        imgData,
         ex.img_url || null,
         ex.link || null,
         ex.intervals || '[]',

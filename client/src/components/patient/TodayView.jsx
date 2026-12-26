@@ -651,7 +651,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                 <td style={{ width: 60 }}>
                                   <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                                     {ex.img_data || ex.img_url ? (
-                                      <img src={ex.img_data || ex.img_url} alt={ex.name}
+                                      <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
                                         style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
                                     ) : (
                                       <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
@@ -854,7 +854,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>
                         <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                           {ex.img_data || ex.img_url ? (
-                            <img src={ex.img_data || ex.img_url} alt={ex.name}
+                            <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
                               style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
                           ) : (
                             <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
