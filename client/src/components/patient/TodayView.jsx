@@ -499,7 +499,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       <div className="p-hero">
         <div>
           <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{patient.name}</div>
-          {patient.diagnosis && <div style={{ fontSize: 13, opacity: 0.85 }}>{patient.diagnosis}</div>}
         </div>
         {totalExercises > 0 && (
           <div style={{ textAlign: 'right' }}>

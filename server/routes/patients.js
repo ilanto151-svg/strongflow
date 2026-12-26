@@ -38,8 +38,10 @@ router.get('/:id', authAny, async (req, res, next) => {
         return res.status(403).json({ error: 'Forbidden' });
       }
 
+      // A patient's phone gets only what the patient screens need: no diagnosis,
+      // medical history or the therapist's notes.
       const result = await pool.query(
-        `SELECT *
+        `SELECT id, name
          FROM patients
          WHERE id = $1`,
         [req.params.id]
