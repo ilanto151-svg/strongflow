@@ -750,4 +750,84 @@ router.post('/:pid/dismiss', authTherapist, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// PHONE REMINDERS for treatment cycles (called from index.js with the events check).
+// Each reminder rule that falls on today goes once to the therapist's phones at
+// 08:00 Israel time (TREATMENT_REMINDER_TIME / CLINIC_TIMEZONE can change it).
+// 'during_week' rules have no single day, so they stay in the plan screen only.
+// ─────────────────────────────────────────────────────────────────────────────
+const push = require('../services/push');
+
+async function checkTreatmentReminders() {
+  if (!push.enabled) return;
+  const tz = process.env.CLINIC_TIMEZONE || 'Asia/Jerusalem';
+  const now = new Date();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(now);
+  const hhmm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(now).slice(0, 5);
+  if (hhmm < (process.env.TREATMENT_REMINDER_TIME || '08:00')) return;
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS treatment_push_sent (
+      rule_id TEXT NOT NULL,
+      reminder_date TEXT NOT NULL,
+      sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (rule_id, reminder_date)
+    );
+  `);
+
+  const { rows: treatments } = await pool.query(`
+    SELECT t.*, p.name AS patient_name, p.therapist_id
+    FROM patient_treatments t JOIN patients p ON p.id = t.patient_id
+    WHERE t.is_active = true AND p.status = 'active'`);
+
+  for (const raw of treatments) {
+    const t = parseTreatment(raw);
+    if (!t.start_date) continue;
+    const { rows } = await pool.query(
+      'SELECT * FROM treatment_reminder_rules WHERE treatment_id = $1 AND is_active = true', [t.id]);
+    const rules = rows.map(parseRule).filter(r => r.trigger_type !== 'during_week');
+    if (!rules.length) continue;
+
+    const cycles = getCyclesInRange(
+      t.start_date, t.frequency_value, t.frequency_unit, t.last_treatment_date || null,
+      addDays(today, -60), addDays(today, 60),
+      t.active_block_count || 0, t.break_count || 0, t.break_unit || 'weeks',
+      t.pause_start_date || null, t.pause_end_date || null);
+
+    for (const { date: cycleDate, cycleIndex, isPaused } of cycles) {
+      if (isPaused) continue;
+      for (const rule of rules) {
+        if (!rule.repeat_each_cycle && cycleIndex > 0) continue;
+        if (applyOffset(cycleDate, rule.trigger_type, rule.offset_value, rule.offset_unit) !== today) continue;
+
+        const { rows: done } = await pool.query(
+          'SELECT 1 FROM treatment_push_sent WHERE rule_id = $1 AND reminder_date = $2', [rule.id, today]);
+        if (done.length) continue;
+
+        const timing = timingLabel(rule.trigger_type, rule.offset_value, rule.offset_unit);
+        const body = `${t.name}: ${timing}${rule.message ? ' · ' + String(rule.message).slice(0, 120) : ''}`;
+        const out = await push.sendToTherapist(raw.therapist_id, {
+          title: raw.patient_name,
+          body,
+          url: '/therapist',
+          tag: `treatment-${rule.id}-${today}`,
+        });
+        if (!out.devices) {
+          console.log('[reminders] treatment reminder due, but no phone has alerts on yet; will try again');
+          continue;
+        }
+        if (out.sent > 0) {
+          await pool.query(
+            'INSERT INTO treatment_push_sent (rule_id, reminder_date) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+            [rule.id, today]);
+          console.log('[reminders] treatment reminder sent');
+        } else {
+          console.log('[reminders] treatment reminder failed; will try again');
+        }
+      }
+    }
+  }
+}
+
 module.exports = router;
+module.exports.checkTreatmentReminders = checkTreatmentReminders;

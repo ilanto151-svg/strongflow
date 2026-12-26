@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import PatientModal from './PatientModal';
-import TreatmentSchedule from './TreatmentSchedule';
-import ClinicalEvents from './ClinicalEvents';
+import MedicalCalendar from './MedicalCalendar';
 import { ConfirmModal } from '../shared/Modal';
 import { initials } from '../../utils/calendar';
 
@@ -12,8 +11,7 @@ export default function PatientManager({ onPatientsChanged }) {
   const [showAdd,           setShowAdd]           = useState(false);
   const [editing,           setEditing]           = useState(null);
   const [deleting,          setDeleting]          = useState(null);
-  const [treatmentPatient,  setTreatmentPatient]  = useState(null);
-  const [eventsPatient,     setEventsPatient]     = useState(null);
+  const [calendarPatient,   setCalendarPatient]   = useState(null);
   const [resettingPin,      setResettingPin]      = useState(null);
 
   function load() {
@@ -111,8 +109,7 @@ export default function PatientManager({ onPatientsChanged }) {
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="icon-btn" title="Clinical Events" onClick={() => setEventsPatient(p)}>📅</button>
-                      <button className="icon-btn" title="Treatment Schedule" onClick={() => setTreatmentPatient(p)}>💊</button>
+                      <button className="icon-btn" title="Medical calendar (events and treatment cycles)" onClick={() => setCalendarPatient(p)}>🗓️</button>
                       {p.has_pin && (
                         <button className="icon-btn" title="Reset login code" onClick={() => setResettingPin(p)}>🔑</button>
                       )}
@@ -130,32 +127,8 @@ export default function PatientManager({ onPatientsChanged }) {
       {showAdd && <PatientModal onSave={addPatient} onClose={() => setShowAdd(false)} />}
       {editing  && <PatientModal initial={editing} onSave={editPatient} onClose={() => setEditing(null)} />}
 
-      {eventsPatient && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setEventsPatient(null)}>
-          <div className="modal" style={{ maxWidth: 720, width: '100%' }} onClick={e => e.stopPropagation()}>
-            <div className="modal-hd">
-              <span className="modal-title">📅 Clinical Events</span>
-              <button className="icon-btn" onClick={() => setEventsPatient(null)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <ClinicalEvents patient={eventsPatient} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {treatmentPatient && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setTreatmentPatient(null)}>
-          <div className="modal" style={{ maxWidth: 680, width: '100%' }} onClick={e => e.stopPropagation()}>
-            <div className="modal-hd">
-              <span className="modal-title">💊 Treatment Schedule</span>
-              <button className="icon-btn" onClick={() => setTreatmentPatient(null)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <TreatmentSchedule patient={treatmentPatient} />
-            </div>
-          </div>
-        </div>
+      {calendarPatient && (
+        <MedicalCalendar patient={calendarPatient} onClose={() => setCalendarPatient(null)} />
       )}
       {resettingPin && (
         <ConfirmModal

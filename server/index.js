@@ -38,9 +38,13 @@ app.use('/api/events', eventsRouter);
 // Clinical event notification scheduler
 const checkAndSendNotifications = eventsModule.checkAndSendNotifications;
 if (typeof checkAndSendNotifications === 'function') {
+  const { checkTreatmentReminders } = require('./routes/treatments');
   function runNotificationScheduler() {
     checkAndSendNotifications().catch(err => {
       console.error('[Notifications]', err);
+    });
+    checkTreatmentReminders().catch(err => {
+      console.error('[Treatment reminders]', err.message);
     });
   }
 
