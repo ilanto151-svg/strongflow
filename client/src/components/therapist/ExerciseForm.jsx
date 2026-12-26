@@ -208,17 +208,6 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
             </div>
 
             <div className="form-row">
-              <label className="form-label">Emoji Icon</label>
-              <input
-                className="form-input"
-                value={form.image || ''}
-                onChange={e => set('image', e.target.value)}
-                placeholder="e.g. 💪"
-                style={{ width: 80 }}
-              />
-            </div>
-
-            <div className="form-row">
               <label className="form-label">Description</label>
               <input
                 className="form-input"
