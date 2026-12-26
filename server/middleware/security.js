@@ -4,8 +4,8 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 // Security headers.
-// - Content-Security-Policy is OFF on purpose: the shared patient page (/s/:token)
-//   and the client build use inline scripts/styles, and a strict CSP would break them.
+// - Content-Security-Policy is OFF on purpose: the client build uses inline
+//   scripts/styles, and a strict CSP would break them.
 // - Cross-origin resource policy is relaxed because the client (Vercel) loads
 //   data from this server (Railway) on another domain.
 const securityHeaders = helmet({
