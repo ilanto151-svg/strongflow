@@ -56,16 +56,32 @@ function targetFor(type, single, types) {
   return single != null ? Number(single) : null;
 }
 
+// Last `days` days up to today, for Claude's weekly summary (all active patients).
 async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
   const n = Math.min(Math.max(parseInt(days, 10) || 7, 1), 31);
   const toKey = todayKey(now);
-  const fromKey = toKey - n + 1;
+  return buildSummary({ fromKey: toKey - n + 1, toKey, now });
+}
+
+function dateToKey(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!m) return null;
+  return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - EPOCH) / DAY_MS);
+}
+
+// Any date range. therapistId limits it to that therapist's patients;
+// withInactive also lists patients marked inactive; detail adds day-by-day rows
+// and the time of every visit (for the therapist's Insights screen).
+async function buildSummary({ fromKey, toKey, therapistId = null, withInactive = false, detail = false, now = new Date() }) {
+  const nowKey = todayKey(now);
 
   const [patientsRes, exercisesRes, reportsRes, usageRes, usageSinceRes] = await Promise.all([
     pool.query(
-      `SELECT id, name FROM patients
-       WHERE COALESCE(status, 'active') = 'active'
-       ORDER BY sort_order, name`
+      `SELECT id, name, COALESCE(status, 'active') AS status FROM patients
+       WHERE ($1::text IS NULL OR therapist_id = $1)
+         AND ($2::boolean OR COALESCE(status, 'active') = 'active')
+       ORDER BY sort_order, name`,
+      [therapistId, withInactive]
     ),
     pool.query(
       `SELECT patient_id, day_key, type, COUNT(*)::int AS n
@@ -89,7 +105,8 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
       `SELECT patient_id, action, detail, secs, at,
               to_char(at AT TIME ZONE $3, 'YYYY-MM-DD') AS local_date,
               EXTRACT(HOUR FROM at AT TIME ZONE $3)::int AS local_hour,
-              EXTRACT(DOW  FROM at AT TIME ZONE $3)::int AS local_dow
+              EXTRACT(DOW  FROM at AT TIME ZONE $3)::int AS local_dow,
+              to_char(at AT TIME ZONE $3, 'HH24:MI') AS local_time
        FROM usage_events
        WHERE (at AT TIME ZONE $3)::date BETWEEN $1::date AND $2::date
        ORDER BY at`,
@@ -157,11 +174,11 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
 
     const missed = Object.keys(planDays)
       .map(Number)
-      .filter(k => !reportedKeys.has(k) && k < toKey) // today may still be in progress
+      .filter(k => !reportedKeys.has(k) && k < nowKey) // today may still be in progress
       .sort((a, b) => a - b)
       .map(k => ({ ...keyToDate(k), exercises_planned: planDays[k].total }));
 
-    const todayPlannedNoReport = planDays[toKey] && !reportedKeys.has(toKey);
+    const todayPlannedNoReport = toKey >= nowKey && planDays[nowKey] && !reportedKeys.has(nowKey);
 
     const flagged = dayList
       .filter(d => d.flags.length)
@@ -181,6 +198,7 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
       flagged_days: flagged,
       days_with_note: dayList.filter(d => d.has_note).length,
       usage: usageFor(usage[p.id] || [], dayList.map(d => d.date)),
+      ...(detail ? { id: p.id, status: p.status, days: dayRows(planDays, dayList, usage[p.id] || [], nowKey), visits: visitsOf(usage[p.id] || []) } : {}),
     };
   });
 
@@ -197,6 +215,38 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
     usage_recorded_since: usageSinceRes.rows[0]?.since || null,
     patients,
   };
+}
+
+// One row per date that has a plan, a report or app use.
+function dayRows(planDays, dayList, usageRows, nowKey) {
+  const rows = {};
+  const row = date => (rows[date] ||= { date, planned: 0, kind: null, flags: [], opens: 0, secs: 0 });
+  Object.entries(planDays).forEach(([k, v]) => {
+    const r = row(keyToDate(Number(k)).date);
+    r.planned = v.total;
+    if (Number(k) < nowKey) r.kind = 'missed';
+  });
+  dayList.forEach(d => {
+    const r = row(d.date);
+    r.kind = d.kind === 'workout' ? 'workout' : 'checkin';
+    r.flags = d.flags;
+    r.pain = d.pain; r.fatigue = d.fatigue; r.wellbeing = d.wellbeing;
+    r.effort = d.effort; r.done = d.exercises_done;
+  });
+  usageRows.forEach(u => {
+    const r = row(u.local_date);
+    if (u.action === 'app_open' || u.action === 'app_show') r.opens += 1;
+    if (u.action === 'app_hide' && u.secs) r.secs += u.secs;
+  });
+  return Object.values(rows).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// When the app came on screen: date, time and how (icon, browser, notification, back).
+function visitsOf(usageRows) {
+  return usageRows
+    .filter(u => u.action === 'app_open' || u.action === 'app_show')
+    .slice(-300)
+    .map(u => ({ date: u.local_date, time: u.local_time, how: u.action === 'app_show' ? 'back' : (u.detail || 'browser') }));
 }
 
 function partOfDay(hour) {
@@ -280,4 +330,4 @@ function usageFor(rows, reportDates) {
   };
 }
 
-module.exports = { buildWeeklySummary, todayKey, keyToDate };
+module.exports = { buildWeeklySummary, buildSummary, dateToKey, todayKey, keyToDate };
