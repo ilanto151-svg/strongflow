@@ -246,6 +246,7 @@ function usageFor(rows, reportDates) {
     active_days: activeDays,
     days_opened_without_report: activeDays.filter(d => !reported.has(d)),
     minutes_on_screen: minutes,
+    seconds_on_screen: secs, // counted each time the app leaves the screen
     minutes_per_active_day: activeDays.length ? Math.round(minutes / activeDays.length) : 0,
     time_of_day: times,
     weekdays,
