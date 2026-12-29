@@ -492,6 +492,7 @@ export default function ExercisePlan({ patient }) {
 
   // ── Cross-patient copy ─────────────────────────────────────────────────────
   const [crossModal, setCrossModal] = useState(null);
+  const [copyMenuOpen, setCopyMenuOpen] = useState(false);
   // crossModal shape: { type: 'exercise'|'day'|'week', srcDayKey?, srcWeekOffset?, instanceId?, sourceLabel? }
 
   async function doXCopy(params) {
@@ -625,6 +626,8 @@ export default function ExercisePlan({ patient }) {
     );
   }
 
+  const daySourceLabel = `${DAYS[selectedDay.getDay()].slice(0,3)} — ${dayExercises.length} exercise${dayExercises.length !== 1 ? 's' : ''}`;
+
   const typedGroups = {};
   dayExercises.forEach(ex => {
     if (!typedGroups[ex.type]) typedGroups[ex.type] = [];
@@ -641,23 +644,37 @@ export default function ExercisePlan({ patient }) {
           </h2>
           <p style={{ fontSize: 13, color: 'var(--gray-500)' }}>{patient.name} — exercise plan</p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button className={`btn btn-ghost${calView === 'week'  ? ' active-tab' : ''}`} onClick={() => setCalView('week')}>Week</button>
-          <button className={`btn btn-ghost${calView === 'month' ? ' active-tab' : ''}`} onClick={() => setCalView('month')}>Month</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+          <div className="view-toggle" role="group" aria-label="Calendar view">
+            <button className={`view-toggle-btn${calView === 'week' ? ' active' : ''}`} aria-pressed={calView === 'week'} onClick={() => setCalView('week')}>Week</button>
+            <button className={`view-toggle-btn${calView === 'month' ? ' active' : ''}`} aria-pressed={calView === 'month'} onClick={() => setCalView('month')}>Month</button>
+          </div>
           <button className="btn btn-ghost" title="Events and treatment cycles" onClick={() => setShowCalendar(true)}>🗓️ Medical</button>
-          <button className="btn btn-ghost" onClick={() => setCopyModal({ mode: 'day', sourceLabel: `${DAYS[selectedDay.getDay()].slice(0,3)} — ${dayExercises.length} exercise${dayExercises.length !== 1 ? 's' : ''}`, srcDayKey: dayKey })}>📋 Day</button>
-          <button className="btn btn-ghost" onClick={() => setCopyModal({ mode: 'week' })}>📋 Week</button>
-          <span style={{ width: 1, background: 'var(--gray-200)', alignSelf: 'stretch', margin: '0 2px' }} />
-          <button className="btn btn-ghost" style={{ color: '#2563eb' }}
-            title="Copy this day's exercises to another patient"
-            onClick={() => setCrossModal({ type: 'day', srcDayKey: dayKey, sourceLabel: `${DAYS[selectedDay.getDay()].slice(0,3)} — ${dayExercises.length} exercise${dayExercises.length !== 1 ? 's' : ''}` })}>
-            📤 Day
-          </button>
-          <button className="btn btn-ghost" style={{ color: '#2563eb' }}
-            title="Copy this week's exercises to another patient"
-            onClick={() => setCrossModal({ type: 'week', srcWeekOffset: weekOffset })}>
-            📤 Week
-          </button>
+          <div className="copy-menu-wrap">
+            <button className="btn btn-ghost" aria-haspopup="menu" aria-expanded={copyMenuOpen}
+              onClick={() => setCopyMenuOpen(o => !o)}>📋 Copy ▾</button>
+            {copyMenuOpen && (
+              <>
+                <div className="copy-menu-backdrop" onClick={() => setCopyMenuOpen(false)} />
+                <div className="copy-menu" role="menu">
+                  <div className="copy-menu-label">For {patient.name}</div>
+                  <button role="menuitem" onClick={() => { setCopyMenuOpen(false); setCopyModal({ mode: 'day', sourceLabel: daySourceLabel, srcDayKey: dayKey }); }}>
+                    This day → another day
+                  </button>
+                  <button role="menuitem" onClick={() => { setCopyMenuOpen(false); setCopyModal({ mode: 'week' }); }}>
+                    A week → another week
+                  </button>
+                  <div className="copy-menu-label">To another patient</div>
+                  <button role="menuitem" onClick={() => { setCopyMenuOpen(false); setCrossModal({ type: 'day', srcDayKey: dayKey, sourceLabel: daySourceLabel }); }}>
+                    This day → another patient
+                  </button>
+                  <button role="menuitem" onClick={() => { setCopyMenuOpen(false); setCrossModal({ type: 'week', srcWeekOffset: weekOffset }); }}>
+                    This week → another patient
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
