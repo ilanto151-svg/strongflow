@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { track } from '../../utils/usage';
 
 // Small, dismissible tip that shows patients how to add StrongFlow to the home screen.
 // Hidden when the app is already installed (opened from the icon) or after "Not now".
@@ -34,13 +35,15 @@ export default function InstallHint() {
   if (!ios && !installEvent) return null; // nothing useful to offer on this browser
 
   function dismiss() {
+    track('install_hint', 'not_now');
     localStorage.setItem(DISMISS_KEY, '1');
     setHidden(true);
   }
 
   async function install() {
     installEvent.prompt();
-    await installEvent.userChoice.catch(() => null);
+    const choice = await installEvent.userChoice.catch(() => null);
+    track('install_hint', choice?.outcome === 'accepted' ? 'installed' : 'install_tap');
     setInstallEvent(null);
   }
 

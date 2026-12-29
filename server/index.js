@@ -31,6 +31,7 @@ app.use('/api/push',      require('./routes/push'));
 app.use('/api/rules',     require('./routes/rules'));
 app.use('/api/img',       require('./routes/images'));
 app.use('/api/summary',   require('./routes/summary'));
+app.use('/api/usage',     require('./routes/usage'));
 
 // events route + optional scheduler function
 const eventsModule = require('./routes/events');

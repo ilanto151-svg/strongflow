@@ -479,6 +479,21 @@ async function initDB() {
     ON day_plans(patient_id);
   `);
 
+  // usage_events — how patients use the app (routes/usage.js): a fixed action name,
+  // an optional fixed detail word and seconds. No free text.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS usage_events (
+      id          BIGSERIAL PRIMARY KEY,
+      patient_id  TEXT NOT NULL,
+      at          TIMESTAMPTZ NOT NULL,
+      action      TEXT NOT NULL,
+      detail      TEXT,
+      secs        INTEGER,
+      received_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_events_patient_at ON usage_events(patient_id, at);`);
+
   // Exercise photos are sent by link (services/images.js): img_hash is the photo's SHA-256,
   // kept up to date by a trigger whenever img_data changes.
   await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_hash TEXT;`);

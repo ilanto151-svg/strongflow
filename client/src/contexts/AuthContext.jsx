@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../utils/api';
 import { saveOfflineUser, loadOfflineUser, clearOfflineData, isNetworkError } from '../utils/offlineCache';
 import { dropThisDevice } from '../utils/push';
+import { flush as flushUsage, clearUsage } from '../utils/usage';
 
 const AuthCtx = createContext(null);
 
@@ -37,6 +38,8 @@ export function AuthProvider({ children }) {
   function logout() {
     // Stop "plan updated" notifications on this phone (uses the token before it is removed).
     dropThisDevice(localStorage.getItem('om_token'));
+    flushUsage();   // sends what is waiting (reads the token before it is removed)
+    clearUsage();
     localStorage.removeItem('om_token');
     clearOfflineData();
     setUser(null);

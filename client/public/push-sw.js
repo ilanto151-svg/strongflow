@@ -24,6 +24,6 @@ self.addEventListener('notificationclick', event => {
       open.postMessage({ type: 'plan-updated' }); // the open app reloads the plan
       return;
     }
-    await self.clients.openWindow(url);
+    await self.clients.openWindow(url + (url.includes('?') ? '&' : '?') + 'from=push'); // counted as "opened from a notification"
   })());
 });

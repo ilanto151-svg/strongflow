@@ -61,7 +61,7 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
   const toKey = todayKey(now);
   const fromKey = toKey - n + 1;
 
-  const [patientsRes, exercisesRes, reportsRes] = await Promise.all([
+  const [patientsRes, exercisesRes, reportsRes, usageRes, usageSinceRes] = await Promise.all([
     pool.query(
       `SELECT id, name FROM patients
        WHERE COALESCE(status, 'active') = 'active'
@@ -85,7 +85,21 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
        ORDER BY r.day_key`,
       [fromKey, toKey]
     ),
+    pool.query(
+      `SELECT patient_id, action, detail, secs, at,
+              to_char(at AT TIME ZONE $3, 'YYYY-MM-DD') AS local_date,
+              EXTRACT(HOUR FROM at AT TIME ZONE $3)::int AS local_hour,
+              EXTRACT(DOW  FROM at AT TIME ZONE $3)::int AS local_dow
+       FROM usage_events
+       WHERE (at AT TIME ZONE $3)::date BETWEEN $1::date AND $2::date
+       ORDER BY at`,
+      [keyToDate(fromKey).date, keyToDate(toKey).date, TZ]
+    ),
+    pool.query(`SELECT MIN(at) AS since FROM usage_events`),
   ]);
+
+  const usage = {};
+  usageRes.rows.forEach(r => { (usage[r.patient_id] ||= []).push(r); });
 
   // planned[pid][day] = { total, types: [...] }
   const planned = {};
@@ -166,6 +180,7 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
       today_planned_not_reported_yet: !!todayPlannedNoReport,
       flagged_days: flagged,
       days_with_note: dayList.filter(d => d.has_note).length,
+      usage: usageFor(usage[p.id] || [], dayList.map(d => d.date)),
     };
   });
 
@@ -179,7 +194,88 @@ async function buildWeeklySummary({ days = 7, now = new Date() } = {}) {
       low_wellbeing: `wellbeing <= ${LIMITS.wellbeingLow} of 10`,
       high_effort: `session effort >= ${LIMITS.effort}, or >= target + ${LIMITS.effortOverTarget}`,
     },
+    usage_recorded_since: usageSinceRes.rows[0]?.since || null,
     patients,
+  };
+}
+
+function partOfDay(hour) {
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'afternoon';
+  if (hour >= 17 && hour < 21) return 'evening';
+  return 'night';
+}
+
+// Usage for one patient over the range: rows are usage_events with Israel date/hour.
+function usageFor(rows, reportDates) {
+  const count = {};
+  const add = key => { count[key] = (count[key] || 0) + 1; };
+  const dates = new Set();
+  const times = { morning: 0, afternoon: 0, evening: 0, night: 0 };
+  const weekdays = {};
+  let secs = 0;
+  let lastSeen = null;
+  let notif = null;
+
+  rows.forEach(r => {
+    add(r.detail ? `${r.action}:${r.detail}` : r.action);
+    dates.add(r.local_date);
+    lastSeen = r.at;
+    if (r.action === 'app_hide' && r.secs) secs += r.secs;
+    if (r.action === 'notif_state') notif = r.detail;
+    if (r.action === 'app_open' || r.action === 'app_show') {
+      times[partOfDay(r.local_hour)] += 1;
+      const wd = WEEKDAYS[r.local_dow];
+      weekdays[wd] = (weekdays[wd] || 0) + 1;
+    }
+  });
+
+  const c = k => count[k] || 0;
+  const sum = (...keys) => keys.reduce((s, k) => s + c(k), 0);
+  const reported = new Set(reportDates);
+  const activeDays = [...dates].sort();
+  const minutes = Math.round(secs / 60);
+
+  return {
+    opened: rows.length > 0,
+    opens: c('app_open:installed') + c('app_open:browser') + c('app_open:push'),
+    opens_from_home_screen_icon: c('app_open:installed'),
+    opens_in_browser: c('app_open:browser'),
+    opens_from_notification: c('app_open:push') + c('push_tap'),
+    returns_to_app: c('app_show'),
+    active_days: activeDays,
+    days_opened_without_report: activeDays.filter(d => !reported.has(d)),
+    minutes_on_screen: minutes,
+    minutes_per_active_day: activeDays.length ? Math.round(minutes / activeDays.length) : 0,
+    time_of_day: times,
+    weekdays,
+    last_seen: lastSeen,
+    notifications: notif, // latest permission seen in the range, if it changed or was first seen
+    tabs: { today: c('tab:today'), plan: c('tab:plan'), progress: c('tab:progress') },
+    plan_month_view: c('plan_mode:month'),
+    other_days_opened: c('day_pick'),
+    exercises_ticked_done: c('exercise_done'),
+    exercises_unticked: c('exercise_undone'),
+    timer: {
+      started: sum('timer_start:single', 'timer_start:sets'),
+      next_exercise: c('timer_next'),
+      finished: c('timer_done'),
+      stopped_early: c('timer_stop'),
+      voice_off: c('voice:off'),
+    },
+    finish_workout: {
+      opened: sum('finish_open:workout', 'finish_open:checkin'),
+      sent: sum('finish_sent:workout', 'finish_sent:checkin'),
+      closed_without_sending: c('finish_close'),
+      send_failed: c('finish_failed'),
+    },
+    install_hint: { not_now: c('install_hint:not_now'), install_tap: c('install_hint:install_tap'), installed: c('install_hint:installed') },
+    notification_prompt: {
+      turned_on: c('notif_prompt:granted'),
+      refused: c('notif_prompt:denied'),
+      not_now: c('notif_prompt:not_now'),
+    },
+    offline_views: c('offline_view'),
   };
 }
 
