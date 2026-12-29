@@ -19,15 +19,25 @@ function writeQueue(q) {
   try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); } catch { /* storage full: skip */ }
 }
 
+function newId() {
+  try { if (crypto.randomUUID) return crypto.randomUUID(); } catch { /* older browser */ }
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
 export function track(action, detail = null, secs = null) {
   if (!enabled) return;
   const q = readQueue();
-  q.push({ a: action, d: detail, s: secs, t: new Date().toISOString() });
+  // i: a random id, so a batch that is sent twice (the answer was lost) counts once.
+  q.push({ i: newId(), a: action, d: detail, s: secs, t: new Date().toISOString() });
   writeQueue(q);
   if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flush(); }, 15000);
 }
 
-export async function flush() {
+// onHide: the app is leaving the screen, so ask the browser to finish sending
+// even if the page is frozen (keepalive). Some browsers refuse keepalive for a
+// request to another site (the API is on another host than the app); then the
+// records stay on the phone and go with the next normal send.
+export async function flush({ onHide = false } = {}) {
   if (!enabled || sending || !navigator.onLine) return;
   const token = localStorage.getItem('om_token');
   const q = readQueue();
@@ -37,7 +47,7 @@ export async function flush() {
   try {
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/usage`, {
       method: 'POST',
-      keepalive: true, // still sent when the app goes to the background
+      keepalive: onHide,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ events: batch }),
     });
@@ -69,7 +79,7 @@ function onVisibility() {
   if (document.visibilityState === 'hidden') {
     if (visibleSince) track('app_hide', null, Math.round((Date.now() - visibleSince) / 1000));
     visibleSince = null;
-    flush();
+    flush({ onHide: true });
   } else {
     visibleSince = Date.now();
     track('app_show');

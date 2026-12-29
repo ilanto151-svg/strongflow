@@ -493,6 +493,9 @@ async function initDB() {
     );
   `);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_usage_events_patient_at ON usage_events(patient_id, at);`);
+  // The phone gives each record a random id, so a batch that is sent twice is saved once.
+  await pool.query(`ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS client_id TEXT;`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_events_client ON usage_events(patient_id, client_id);`);
 
   // Exercise photos are sent by link (services/images.js): img_hash is the photo's SHA-256,
   // kept up to date by a trigger whenever img_data changes.

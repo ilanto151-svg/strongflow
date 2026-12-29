@@ -61,7 +61,8 @@ function clean(e, now) {
   const t = new Date(e.t).getTime();
   if (!Number.isFinite(t) || t < now - 14 * DAY) return null; // no time, or too old to trust
   const at = new Date(Math.min(t, now));                      // a phone clock ahead counts as now
-  return { action, detail, secs, at };
+  const clientId = /^[A-Za-z0-9-]{8,40}$/.test(String(e.i || '')) ? String(e.i) : null;
+  return { action, detail, secs, at, clientId };
 }
 
 router.post('/', limiter, authPatient, async (req, res) => {
@@ -74,13 +75,14 @@ router.post('/', limiter, authPatient, async (req, res) => {
   // One INSERT for the batch: ($1,$2,$3,$4,$5), ($6,...)
   const params = [];
   const values = rows.map((r, i) => {
-    params.push(req.user.id, r.at, r.action, r.detail, r.secs);
-    const n = i * 5;
-    return '(' + [1, 2, 3, 4, 5].map(k => '$' + (n + k)).join(', ') + ')';
+    params.push(req.user.id, r.at, r.action, r.detail, r.secs, r.clientId);
+    const n = i * 6;
+    return '(' + [1, 2, 3, 4, 5, 6].map(k => '$' + (n + k)).join(', ') + ')';
   });
   try {
     await pool.query(
-      'INSERT INTO usage_events (patient_id, at, action, detail, secs) VALUES ' + values.join(', '),
+      'INSERT INTO usage_events (patient_id, at, action, detail, secs, client_id) VALUES ' + values.join(', ') +
+        ' ON CONFLICT (patient_id, client_id) DO NOTHING',
       params
     );
     res.json({ ok: true, saved: rows.length });
