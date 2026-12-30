@@ -48,9 +48,12 @@ export default function AerobicCard({
         </button>
       </div>
 
-      {(ex.description || equipment || incline) && (
+      {(ex.description || equipment || incline || ex.distance || ex.speed || (rows.length > 0 && ex.duration)) && (
         <dl className="str-info">
           {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
+          {rows.length > 0 && ex.duration && (<><dt>Time</dt><dd dir="auto">{minutes(ex.duration)}</dd></>)}
+          {ex.distance && (<><dt>Distance</dt><dd dir="auto">{ex.distance}</dd></>)}
+          {ex.speed && (<><dt>Speed</dt><dd dir="auto">{ex.speed}</dd></>)}
           {equipment && (<><dt>Equipment</dt><dd dir="auto">{equipment}</dd></>)}
           {incline && (<><dt>Incline</dt><dd dir="auto">{incline}</dd></>)}
         </dl>

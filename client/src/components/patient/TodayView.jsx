@@ -952,16 +952,16 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   onClick={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }])}>
                                   ▶ {ex.duration}
                                 </button>
-                              : <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>⏱ {ex.duration}</span>)}
+                              : <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Time</span> {ex.duration}</span>)}
                             {restSec > 0 && (
                               <button className="timer-chip rest" title="Start rest timer"
                                 onClick={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}>
                                 ⏱ Rest {ex.rest}
                               </button>
                             )}
-                            {ex.distance  && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>📍 {ex.distance}</span>}
-                            {ex.speed     && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>💨 {ex.speed}</span>}
-                            {ex.equipment && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>🔧 {ex.equipment}</span>}
+                            {ex.distance  && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Distance</span> {ex.distance}</span>}
+                            {ex.speed     && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Speed</span> {ex.speed}</span>}
+                            {ex.equipment && <span dir="auto" style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Equipment</span> {ex.equipment}</span>}
                             {equipLabels.map(label => (
                               <span key={label} style={{
                                 fontSize: 11, background: '#f0f9ff', color: '#0369a1',
@@ -974,7 +974,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                 fontSize: 11, background: '#fafaf0', color: '#713f12',
                                 border: '1px solid #fde68a', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 600, whiteSpace: 'nowrap',
-                              }}>⛰ {aerEquip.incline}</span>
+                              }}>Incline {aerEquip.incline}</span>
                             )}
                           </div>
                         </div>
