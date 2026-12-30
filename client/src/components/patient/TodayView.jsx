@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
@@ -88,6 +88,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const weekDays  = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart); d.setDate(d.getDate() + i); return d;
   });
+
+  // Keep the chosen day in the middle of the day strip (it is wider than a phone screen)
+  const dayStripRef = useRef(null);
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    const btn = strip && strip.querySelector('.pday-tab.active');
+    if (!strip || !btn) return;
+    strip.scrollLeft = btn.offsetLeft - (strip.clientWidth - btn.offsetWidth) / 2;
+  }, [selectedDate, weekOffset]);
 
   const dayKey = dateToKey(selectedDate);
   const dayDateStr = selectedDate.toISOString().split('T')[0];
@@ -499,7 +508,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
-        <div style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2 }}>
+        <div ref={dayStripRef} style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2, position: 'relative', scrollBehavior: 'smooth' }}>
           {weekDays.map(d => {
             const k = dateToKey(d);
             const isToday = isSameDay(d, today());

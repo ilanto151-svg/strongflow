@@ -148,6 +148,10 @@ export default function PatientDashboard() {
             <span className="btm-label">{t.label}</span>
           </button>
         ))}
+        <button className="btm-tab" onClick={() => { if (window.confirm('Sign out of StrongFlow?')) logout(); }}>
+          <span className="btm-icon"><Icon name="power" size={22} /></span>
+          <span className="btm-label">Sign out</span>
+        </button>
       </nav>
     </div>
   );
