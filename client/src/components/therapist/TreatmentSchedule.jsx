@@ -141,36 +141,61 @@ function fmtDate(str) {
 }
 
 // ── Small inline form for add/edit treatment ──────────────────────────────────
+// Main fields only; the rest sits under "More options".
+const REMIND_PRESETS = {
+  none:   null,
+  on:     { trigger_type: 'on',     offset_value: 0, offset_unit: 'days' },
+  b1d:    { trigger_type: 'before', offset_value: 1, offset_unit: 'days' },
+  b2d:    { trigger_type: 'before', offset_value: 2, offset_unit: 'days' },
+  a1d:    { trigger_type: 'after',  offset_value: 1, offset_unit: 'days' },
+  a2d:    { trigger_type: 'after',  offset_value: 2, offset_unit: 'days' },
+  a1w:    { trigger_type: 'after',  offset_value: 1, offset_unit: 'weeks' },
+};
+const REMIND_LABELS = { none: 'No reminder', on: 'On the treatment day', b1d: '1 day before', b2d: '2 days before', a1d: '1 day after', a2d: '2 days after', a1w: '1 week after' };
+
 function TreatmentForm({ initial, onSave, onCancel }) {
   const [form, setForm] = useState({ ...BLANK_TREATMENT, ...initial });
   const [err, setErr] = useState('');
+  const [remind, setRemind] = useState('none');      // new treatments only; existing ones edit their reminders below
+  const [remindMsg, setRemindMsg] = useState('');
   function set(k, v) { setErr(''); setForm(f => ({ ...f, [k]: v })); }
   const hasBreak = Number(form.active_block_count) > 0;
+  const usesExtras = !!form.treatment_type || !!form.last_treatment_date || !form.is_active
+    || (form.display_mode || 'standard') !== 'standard' || hasBreak || !!form.pause_start_date;
+  const [more, setMore] = useState(usesExtras);
+
   function submit() {
     if (!form.name.trim()) return setErr('Please write the treatment name.');
     if (!form.start_date)  return setErr('Please choose the start date.');
     if (hasBreak && !(Number(form.break_count) > 0)) return setErr('The break must be at least 1.');
+    if (remind !== 'none' && !remindMsg.trim()) return setErr('Please write what the reminder should say.');
+    const reminder = remind !== 'none'
+      ? { ...REMIND_PRESETS[remind], message: remindMsg.trim(), repeat_each_cycle: true, is_active: true }
+      : null;
     onSave({
       ...form,
       active_block_count: hasBreak ? Number(form.active_block_count) : 0,
       break_count:        hasBreak ? Number(form.break_count)        : 1,
-    });
+    }, reminder);
   }
+
+  const lbl = text => <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>{text}</label>;
+
   return (
     <div style={{ background: '#f8fafc', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
+      <div style={{ marginBottom: 10 }}>
+        {lbl('Treatment *')}
+        <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Chemotherapy" />
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Treatment Name *</label>
-          <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Chemotherapy" />
+          {lbl('Start date *')}
+          <input className="form-input" type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)} />
         </div>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Type (optional)</label>
-          <input className="form-input" value={form.treatment_type} onChange={e => set('treatment_type', e.target.value)} placeholder="e.g. IV Infusion" />
-        </div>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Frequency</label>
+          {lbl('Every')}
           <div style={{ display: 'flex', gap: 6 }}>
-            <input className="form-input" type="number" min="1" value={form.frequency_value} onChange={e => set('frequency_value', +e.target.value)} style={{ width: 60 }} />
+            <input className="form-input" type="number" min="1" value={form.frequency_value} onChange={e => set('frequency_value', +e.target.value)} style={{ width: 70 }} />
             <select className="form-input" value={form.frequency_unit} onChange={e => set('frequency_unit', e.target.value)} style={{ flex: 1 }}>
               <option value="days">days</option>
               <option value="weeks">weeks</option>
@@ -179,109 +204,110 @@ function TreatmentForm({ initial, onSave, onCancel }) {
           </div>
         </div>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Start Date *</label>
-          <input className="form-input" type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)} />
-        </div>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Duration (days)</label>
+          {lbl('Lasts (days)')}
           <input className="form-input" type="number" min="1" max="365"
             value={form.duration_days || 1}
             onChange={e => set('duration_days', Math.max(1, +e.target.value))}
-            style={{ width: 80 }}
+            style={{ width: 90 }}
           />
         </div>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Last Treatment Date</label>
-          <input className="form-input" type="date" value={form.last_treatment_date || ''} onChange={e => set('last_treatment_date', e.target.value)} />
+      </div>
+
+      {!initial && (
+        <div style={{ marginBottom: 10 }}>
+          {lbl('Remind me')}
+          <select className="form-input" value={remind} onChange={e => { setErr(''); setRemind(e.target.value); }}>
+            {Object.entries(REMIND_LABELS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
+          {remind !== 'none' && (
+            <textarea className="form-input" rows={2} style={{ marginTop: 6 }} value={remindMsg}
+              onChange={e => { setErr(''); setRemindMsg(e.target.value); }}
+              placeholder="What to remind, e.g. Reduce intensity, ask about fatigue" />
+          )}
+          {remind !== 'none' && <div style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: 4 }}>Repeats with every treatment.</div>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
+      )}
+
+      <div style={{ marginBottom: 10 }}>
+        {lbl('Notes (optional)')}
+        <textarea className="form-input" rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Any clinical notes..." />
+      </div>
+
+      <button type="button" className="more-options-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>
+        {more ? '− Fewer options' : '+ More options'}
+      </button>
+
+      {more && (
+        <div className="more-options">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+            <div>
+              {lbl('Type (optional)')}
+              <input className="form-input" value={form.treatment_type} onChange={e => set('treatment_type', e.target.value)} placeholder="e.g. IV infusion" />
+            </div>
+            <div>
+              {lbl('Last treatment date')}
+              <input className="form-input" type="date" value={form.last_treatment_date || ''} onChange={e => set('last_treatment_date', e.target.value)} />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              {lbl('How it shows in the calendar')}
+              <select className="form-input" value={form.display_mode || 'standard'} onChange={e => set('display_mode', e.target.value)}>
+                <option value="standard">Full mark</option>
+                <option value="subtle">Small mark</option>
+                <option value="hidden">No mark</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ marginBottom: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, cursor: 'pointer' }}>
+              <input type="checkbox" checked={hasBreak} onChange={e => set('active_block_count', e.target.checked ? 3 : 0)} />
+              Break after a number of treatments
+            </label>
+            {hasBreak && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 13, color: 'var(--gray-600)' }}>After</span>
+                <input className="form-input" type="number" min="1" value={form.active_block_count} onChange={e => set('active_block_count', +e.target.value)} style={{ width: 70 }} />
+                <span style={{ fontSize: 13, color: 'var(--gray-600)' }}>treatments, break for</span>
+                <input className="form-input" type="number" min="1" value={form.break_count} onChange={e => set('break_count', +e.target.value)} style={{ width: 70 }} />
+                <select className="form-input" value={form.break_unit} onChange={e => set('break_unit', e.target.value)} style={{ width: 'auto' }}>
+                  <option value="days">days</option>
+                  <option value="weeks">weeks</option>
+                  <option value="months">months</option>
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginBottom: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, cursor: 'pointer' }}>
+              <input type="checkbox" checked={!!form.pause_start_date}
+                onChange={e => {
+                  if (e.target.checked) set('pause_start_date', new Date().toISOString().split('T')[0]);
+                  else { set('pause_start_date', ''); set('pause_end_date', ''); }
+                }} />
+              On hold
+            </label>
+            {form.pause_start_date && (
+              <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <div>
+                  {lbl('From *')}
+                  <input className="form-input" type="date" value={form.pause_start_date} onChange={e => set('pause_start_date', e.target.value)} />
+                </div>
+                <div>
+                  {lbl('Until (optional)')}
+                  <input className="form-input" type="date" value={form.pause_end_date || ''} onChange={e => set('pause_end_date', e.target.value)} />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, cursor: 'pointer' }}>
             <input type="checkbox" checked={form.is_active} onChange={e => set('is_active', e.target.checked)} />
             Active
           </label>
         </div>
-        <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Calendar visibility</label>
-          <select className="form-input" value={form.display_mode || 'standard'}
-            onChange={e => set('display_mode', e.target.value)}>
-            <option value="standard">Standard — full marker</option>
-            <option value="subtle">Subtle — soft indicator</option>
-            <option value="hidden">Hidden — no daily markers</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Smart hint for daily treatments */}
-      {Number(form.frequency_value) === 1 && form.frequency_unit === 'days' && (form.display_mode || 'standard') === 'standard' && (
-        <div style={{ marginBottom: 10, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '7px 12px', fontSize: 12, color: '#92400e', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-          <span>💡</span>
-          <span>Daily treatments often create visual noise. Consider switching to <strong>Subtle</strong> or <strong>Hidden</strong> visibility.</span>
-        </div>
       )}
 
-      {/* Block + rest pattern */}
-      <div style={{ marginBottom: 10, background: hasBreak ? '#eff6ff' : 'transparent', border: hasBreak ? '1px solid #bfdbfe' : '1px solid transparent', borderRadius: 8, padding: hasBreak ? '10px 12px' : '0 12px' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', fontWeight: 600, color: 'var(--gray-700)' }}>
-          <input type="checkbox" checked={hasBreak}
-            onChange={e => set('active_block_count', e.target.checked ? 3 : 0)} />
-          Enable block + rest pattern
-        </label>
-        {hasBreak && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>After</span>
-            <input className="form-input" type="number" min="1" value={form.active_block_count}
-              onChange={e => set('active_block_count', +e.target.value)}
-              style={{ width: 56, fontSize: 13 }} />
-            <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>treatments, rest for</span>
-            <input className="form-input" type="number" min="1" value={form.break_count}
-              onChange={e => set('break_count', +e.target.value)}
-              style={{ width: 56, fontSize: 13 }} />
-            <select className="form-input" value={form.break_unit}
-              onChange={e => set('break_unit', e.target.value)}
-              style={{ fontSize: 13 }}>
-              <option value="days">days</option>
-              <option value="weeks">weeks</option>
-              <option value="months">months</option>
-            </select>
-          </div>
-        )}
-      </div>
-
-      {/* Pause / hold section */}
-      <div style={{ marginBottom: 10, background: form.pause_start_date ? '#fafaf9' : 'transparent', border: form.pause_start_date ? '1px solid #d6d3d1' : '1px solid transparent', borderRadius: 8, padding: form.pause_start_date ? '10px 12px' : '0 12px' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', fontWeight: 600, color: 'var(--gray-700)' }}>
-          <input type="checkbox" checked={!!form.pause_start_date}
-            onChange={e => {
-              if (e.target.checked) set('pause_start_date', new Date().toISOString().split('T')[0]);
-              else { set('pause_start_date', ''); set('pause_end_date', ''); }
-            }} />
-          ⏸ Pause treatment (hold)
-        </label>
-        {form.pause_start_date && (
-          <div style={{ display: 'flex', gap: 10, marginTop: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Pause from *</label>
-              <input className="form-input" type="date"
-                value={form.pause_start_date}
-                onChange={e => set('pause_start_date', e.target.value)} />
-            </div>
-            <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Resume on (optional)</label>
-              <input className="form-input" type="date"
-                value={form.pause_end_date || ''}
-                onChange={e => set('pause_end_date', e.target.value)} />
-            </div>
-            <div style={{ fontSize: 11, color: '#78716c', paddingBottom: 2 }}>
-              Scheduled cycles during this window will be skipped.
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Notes</label>
-        <textarea className="form-input" rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Any clinical notes..." />
-      </div>
       {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
@@ -310,7 +336,7 @@ function RuleForm({ initial, onSave, onCancel }) {
             <option value="before">Before treatment</option>
             <option value="on">On treatment day</option>
             <option value="after">After treatment</option>
-            <option value="during_week">During treatment week</option>
+            {form.trigger_type === 'during_week' && <option value="during_week">During treatment week</option>}
           </select>
         </div>
         {needsOffset && (
@@ -328,13 +354,6 @@ function RuleForm({ initial, onSave, onCancel }) {
             </div>
           </>
         )}
-        <div>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Repeat each cycle</label>
-          <select className="form-input" value={form.repeat_each_cycle ? 'yes' : 'no'} onChange={e => set('repeat_each_cycle', e.target.value === 'yes')} style={{ fontSize: 13 }}>
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
-          </select>
-        </div>
       </div>
       <div style={{ marginBottom: 8 }}>
         <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Reminder Message *</label>
@@ -370,12 +389,13 @@ export default function TreatmentSchedule({ patient }) {
 
   useEffect(load, [patient.id]);
 
-  async function saveTreatment(form) {
+  async function saveTreatment(form, reminder) {
     if (editing) {
       await api.put(`/treatments/${patient.id}/${editing}`, form);
       setEditing(null);
     } else {
       const res = await api.post(`/treatments/${patient.id}`, form);
+      if (reminder && res.data?.id) await api.post(`/treatments/${patient.id}/${res.data.id}/rules`, reminder);
       setExpanded(res.data.id);
       setShowAdd(false);
     }
