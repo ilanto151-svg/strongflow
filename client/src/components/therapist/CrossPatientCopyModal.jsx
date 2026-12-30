@@ -81,10 +81,10 @@ export default function CrossPatientCopyModal({
   }
 
   const title = mode === 'week'
-    ? '📤 Copy Week to Another Patient'
+    ? 'Copy Week to Another Patient'
     : mode === 'day'
-      ? '📤 Copy Day to Another Patient'
-      : '📤 Copy Exercise to Another Patient';
+      ? 'Copy Day to Another Patient'
+      : 'Copy Exercise to Another Patient';
 
   const targetPatient = patients.find(p => p.id === dstPid);
   const dstDayKey     = dstWeek * 7 + dstDow;
@@ -213,7 +213,7 @@ export default function CrossPatientCopyModal({
           </div>
           {copyMode === 'replace' && (
             <div style={{ color: '#dc2626', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
-              ⚠️ Existing exercises on the target day will be deleted.
+              Existing exercises on the target day will be deleted.
             </div>
           )}
         </div>

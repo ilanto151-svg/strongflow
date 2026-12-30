@@ -80,7 +80,7 @@ export default function ExerciseCard({
                   title={rating === 'liked' ? 'Patient liked this exercise' : 'Patient disliked this exercise'}
                   style={{ fontSize: 14, cursor: 'default', lineHeight: 1 }}
                 >
-                  {rating === 'liked' ? '👍' : '👎'}
+                  <Icon name={rating === 'liked' ? 'thumbUp' : 'thumbDown'} size={15} style={{ color: rating === 'liked' ? '#16a34a' : '#dc2626' }} />
                 </span>
               )}
             </div>
@@ -241,7 +241,7 @@ export default function ExerciseCard({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  ⚠ Patient modified
+                  Patient modified
                 </span>
               )}
             </div>
@@ -380,7 +380,7 @@ export default function ExerciseCard({
             })()}
 
             {ex.notes && (
-              <p style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 10 }}>📝 {ex.notes}</p>
+              <p style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 10 }}>{ex.notes}</p>
             )}
             {ex.link && (
               <a href={ex.link} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--blue)' }}>

@@ -4,6 +4,7 @@ import { RPE } from '../../constants';
 import { targetForType } from '../../utils/rpeTargets';
 import { keyToDate, fmtDate } from '../../utils/calendar';
 import ReportGraph from './ReportGraph';
+import Icon from '../shared/Icon';
 
 export default function Reports({ patient }) {
   const [reports, setReports] = useState([]);
@@ -22,7 +23,7 @@ export default function Reports({ patient }) {
   if (!patient) {
     return (
       <div className="empty">
-        <div className="empty-icon">📊</div>
+        <div className="empty-icon"><Icon name="reports" size={36} /></div>
         <div>Select a patient to view their check-in reports.</div>
       </div>
     );
@@ -71,7 +72,7 @@ export default function Reports({ patient }) {
       ) : view === 'graph' ? (
         reports.length === 0 ? (
           <div className="empty">
-            <div className="empty-icon">📈</div>
+            <div className="empty-icon"><Icon name="insights" size={36} /></div>
             <div>No check-in reports yet. The graph will appear once the patient submits their first check-in.</div>
           </div>
         ) : (
@@ -81,7 +82,7 @@ export default function Reports({ patient }) {
       ) : (
         reports.length === 0 ? (
           <div className="empty">
-            <div className="empty-icon">📝</div>
+            <div className="empty-icon"><Icon name="note" size={36} /></div>
             <div>No check-in reports submitted yet.</div>
           </div>
         ) : (
@@ -338,7 +339,7 @@ export default function Reports({ patient }) {
                   </div>
                 )}
 
-                {r.notes && <p style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 10, borderTop: '1px solid var(--gray-100)', paddingTop: 10 }}>💬 {r.notes}</p>}
+                {r.notes && <p style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 10, borderTop: '1px solid var(--gray-100)', paddingTop: 10 }}>{r.notes}</p>}
               </div>
             );
           })

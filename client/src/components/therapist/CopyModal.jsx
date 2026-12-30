@@ -41,9 +41,9 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
     onClose();
   }
 
-  const title = mode === 'week' ? '📋 Copy Week'
-              : mode === 'day'  ? '📋 Copy Day'
-              :                   '📋 Copy Exercise';
+  const title = mode === 'week' ? 'Copy Week'
+              : mode === 'day'  ? 'Copy Day'
+              :                   'Copy Exercise';
 
   const row = (label, children) => (
     <div className="form-row">

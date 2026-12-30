@@ -1,9 +1,9 @@
 export const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
 export const TYPE_META = {
-  resistance:{ label:"Resistance", color:"#f59e0b", bg:"#fffbeb", icon:"🏋️" },
-  aerobic:   { label:"Aerobic",    color:"#3b82f6", bg:"#eff6ff", icon:"🏃" },
-  other:     { label:"Other",      color:"#8b5cf6", bg:"#f5f3ff", icon:"✨" },
+  resistance:{ label:"Resistance", color:"#f59e0b", bg:"#fffbeb", icon:"🏋️", iconName:"dumbbell" },
+  aerobic:   { label:"Aerobic",    color:"#3b82f6", bg:"#eff6ff", icon:"🏃", iconName:"activity" },
+  other:     { label:"Other",      color:"#8b5cf6", bg:"#f5f3ff", icon:"✨", iconName:"sparkle" },
 };
 
 export const LIBRARY = {

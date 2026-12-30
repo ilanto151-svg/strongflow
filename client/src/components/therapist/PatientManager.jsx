@@ -68,13 +68,13 @@ export default function PatientManager({ onPatientsChanged }) {
         <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
       ) : loadError ? (
         <div className="empty">
-          <div className="empty-icon">⚠️</div>
+          <div className="empty-icon"><Icon name="alert" size={36} /></div>
           <div>Could not load your patients. Please check your internet connection.</div>
           <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={load}>Try again</button>
         </div>
       ) : patients.length === 0 ? (
         <div className="empty">
-          <div className="empty-icon">👤</div>
+          <div className="empty-icon"><Icon name="user" size={36} /></div>
           <div>No patients yet.</div>
           <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => setShowAdd(true)}>Add First Patient</button>
         </div>
@@ -113,14 +113,14 @@ export default function PatientManager({ onPatientsChanged }) {
                       {p.status === 'active' ? '● Active' : '○ Inactive'}
                     </span>
                     <div style={{ fontSize: 11, marginTop: 4, color: p.pin_reset_requested_at ? '#b45309' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
-                      {p.pin_reset_requested_at ? '⚠ Forgot code' : p.has_pin ? '🔑 Code set' : 'No code yet'}
+                      {p.pin_reset_requested_at ? 'Forgot code' : p.has_pin ? 'Code set' : 'No code yet'}
                     </div>
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button className="icon-btn" title="Medical calendar (events and treatment cycles)" onClick={() => setCalendarPatient(p)}>🗓️</button>
+                      <button className="icon-btn" title="Medical calendar (events and treatment cycles)" onClick={() => setCalendarPatient(p)}><Icon name="medical" size={18} /></button>
                       {p.has_pin && (
-                        <button className="icon-btn" title="Reset login code" onClick={() => setResettingPin(p)}>🔑</button>
+                        <button className="icon-btn" title="Reset login code" onClick={() => setResettingPin(p)}><Icon name="key" size={18} /></button>
                       )}
                       <button className="icon-btn" onClick={() => setEditing(p)} aria-label="Edit patient" title="Edit patient"><Icon name="edit" size={17} /></button>
                       <button className="icon-btn" onClick={() => setDeleting(p)} aria-label="Delete patient" title="Delete patient"><Icon name="trash" size={17} /></button>

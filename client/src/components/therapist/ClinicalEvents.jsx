@@ -15,17 +15,17 @@ function addDateInterval(dateStr, value, unit) {
 }
 
 const CATEGORIES = [
-  { value: 'scan',       label: '🔬 Scan / Imaging' },
-  { value: 'doctor',     label: '🩺 Doctor Visit' },
-  { value: 'treatment',  label: '💉 Treatment / Infusion' },
-  { value: 'test',       label: '🧪 Blood / Lab Test' },
-  { value: 'follow_up',  label: '📋 Follow-up' },
-  { value: 'other',      label: '📅 Other' },
+  { value: 'scan',       label: 'Scan / Imaging' },
+  { value: 'doctor',     label: 'Doctor Visit' },
+  { value: 'treatment',  label: 'Treatment / Infusion' },
+  { value: 'test',       label: 'Blood / Lab Test' },
+  { value: 'follow_up',  label: 'Follow-up' },
+  { value: 'other',      label: 'Other' },
 ];
 
 const CATEGORY_ICONS = {
-  scan: '🔬', doctor: '🩺', treatment: '💉',
-  test: '🧪', follow_up: '📋', other: '📅',
+  scan: 'scan', doctor: 'stethoscope', treatment: 'syringe',
+  test: 'flask', follow_up: 'plan', other: 'calendar',
 };
 
 const PRIORITY_META = {
@@ -312,7 +312,7 @@ export default function ClinicalEvents({ patient }) {
 
       {events.length === 0 && !showAdd && (
         <div className="empty" style={{ padding: '32px 0' }}>
-          <div className="empty-icon">📅</div>
+          <div className="empty-icon"><Icon name="calendar" size={36} /></div>
           <div>No clinical events recorded yet.</div>
         </div>
       )}
@@ -321,7 +321,7 @@ export default function ClinicalEvents({ patient }) {
         const isExpanded = expanded === ev.id;
         const isEditing  = editing  === ev.id;
         const pm         = PRIORITY_META[ev.priority] || PRIORITY_META.info;
-        const icon       = CATEGORY_ICONS[ev.category] || '📅';
+        const icon       = CATEGORY_ICONS[ev.category] || 'calendar';
         const next       = nextOccurrence(ev);
 
         return (
@@ -330,7 +330,7 @@ export default function ClinicalEvents({ patient }) {
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer', background: isExpanded ? pm.bg : '#fff' }}
               onClick={() => setExpanded(isExpanded ? null : ev.id)}>
-              <span style={{ fontSize: 20 }}>{icon}</span>
+              <Icon name={icon} size={20} style={{ color: 'var(--gray-600)' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{ev.title}</span>
@@ -352,7 +352,7 @@ export default function ClinicalEvents({ patient }) {
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 <button className="icon-btn" title={ev.is_active ? 'Deactivate' : 'Activate'}
-                  onClick={e => { e.stopPropagation(); toggleActive(ev); }}>{ev.is_active ? '⏸' : '▶'}</button>
+                  onClick={e => { e.stopPropagation(); toggleActive(ev); }}><Icon name={ev.is_active ? 'pause' : 'play'} size={16} /></button>
                 <button className="icon-btn" title="Edit"
                   onClick={e => { e.stopPropagation(); setEditing(ev.id); setExpanded(ev.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
@@ -391,20 +391,20 @@ export default function ClinicalEvents({ patient }) {
                         </span>
                       )}
                       {ev.same_day_reminder_enabled && (
-                        <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>🔔 Same day</span>
+                        <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>Same day</span>
                       )}
                       {ev.post_reminder_enabled && (
                         <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>
                           Reminder {ev.post_reminder_offset_value} {ev.post_reminder_offset_unit} after
                         </span>
                       )}
-                      {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#166534', borderRadius: 6, padding: '2px 8px' }}>📌 Calendar</span>}
-                      {ev.send_push      && <span style={{ fontSize: 12, background: '#faf5ff', color: '#7c3aed', borderRadius: 6, padding: '2px 8px' }}>📱 Phone</span>}
+                      {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#166534', borderRadius: 6, padding: '2px 8px' }}>Calendar</span>}
+                      {ev.send_push      && <span style={{ fontSize: 12, background: '#faf5ff', color: '#7c3aed', borderRadius: 6, padding: '2px 8px' }}>Phone</span>}
                     </div>
 
                     {ev.notes && (
                       <div style={{ marginTop: 10, fontSize: 13, color: 'var(--gray-600)', background: '#fafafa', borderRadius: 8, padding: '8px 10px', borderLeft: `3px solid ${pm.border}` }}>
-                        📝 {ev.notes}
+                        {ev.notes}
                       </div>
                     )}
                   </>
