@@ -515,7 +515,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <button className="icon-btn" onClick={() => setWeekOffset(o => o - 1)}>◀</button>
+        <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
         <div style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2 }}>
           {weekDays.map(d => {
             const k = dateToKey(d);
@@ -533,7 +533,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             );
           })}
         </div>
-        <button className="icon-btn" onClick={() => setWeekOffset(o => o + 1)}>▶</button>
+        <button className="icon-btn nav-arrow" aria-label="Next week" onClick={() => setWeekOffset(o => o + 1)}>›</button>
       </div>
 
       {/* Progress bar */}
