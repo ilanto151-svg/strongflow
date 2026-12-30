@@ -3,9 +3,9 @@ import api from '../../utils/api';
 import { keyToDate } from '../../utils/calendar';
 
 const METRICS = [
-  { key: 'fatigue',   label: 'Fatigue',   color: '#FF6B5E', emoji: '😴' },
-  { key: 'pain',      label: 'Pain',      color: '#FFC44D', emoji: '🤕' },
-  { key: 'wellbeing', label: 'Wellbeing', color: '#B8F33A', emoji: '😊' },
+  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-red-text)', emoji: '😴' },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-amber)', emoji: '🤕' },
+  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-lime-text)', emoji: '😊' },
 ];
 
 function LineChart({ data, color, height = 120 }) {
@@ -28,7 +28,7 @@ function LineChart({ data, color, height = 120 }) {
       {/* Grid lines */}
       {[0,2,4,6,8,10].map(v => (
         <line key={v} x1={pad} y1={toY(v)} x2={w - pad} y2={toY(v)}
-          stroke="#1F1F23" strokeWidth={1} />
+          stroke="var(--c-surface-2)" strokeWidth={1} />
       ))}
       {/* Area fill */}
       <polygon points={areaPoints} fill={color} fillOpacity={0.1} />

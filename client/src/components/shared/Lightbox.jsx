@@ -26,7 +26,7 @@ export default function Lightbox({ exercise, onClose }) {
           {meta.icon} {meta.label}
         </span>
         {exercise.description && (
-          <p style={{ color: '#3A3A40', maxWidth: 360, textAlign: 'center', marginTop: 4 }}>
+          <p style={{ color: 'var(--c-line-2)', maxWidth: 360, textAlign: 'center', marginTop: 4 }}>
             {exercise.description}
           </p>
         )}

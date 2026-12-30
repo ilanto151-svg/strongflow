@@ -8,11 +8,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const KIND_STYLE = {
-  workout: { bg: '#1C2A0C', color: '#C8F56A', label: 'Trained' },
-  flagged: { bg: '#2E2309', color: '#FFC44D', label: 'Trained, high report' },
-  checkin: { bg: '#0E2A33', color: '#5BE0F7', label: 'Check-in only' },
-  missed:  { bg: '#33140F', color: '#FF8A7A', label: 'Planned, not reported' },
-  opened:  { bg: '#1F1F23', color: '#C7C7CC', label: 'Opened app only' },
+  workout: { bg: 'var(--c-lime-bg)', color: 'var(--c-lime-text)', label: 'Trained' },
+  flagged: { bg: 'var(--c-amber-bg)', color: 'var(--c-amber)', label: 'Trained, high report' },
+  checkin: { bg: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', label: 'Check-in only' },
+  missed:  { bg: 'var(--c-red-bg)', color: 'var(--c-red-text)', label: 'Planned, not reported' },
+  opened:  { bg: 'var(--c-surface-2)', color: 'var(--c-text-2)', label: 'Opened app only' },
 };
 
 const FLAG_LABEL = {
@@ -71,7 +71,7 @@ function Legend() {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11, color: 'var(--gray-500)', margin: '8px 0 0' }}>
       {Object.entries(KIND_STYLE).map(([k, s]) => (
         <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ width: 10, height: 10, borderRadius: 3, background: s.bg, border: `1px solid ${s.color}33` }} />{s.label}
+          <span style={{ width: 10, height: 10, borderRadius: 3, background: s.bg, border: `1px solid color-mix(in srgb, ${s.color} 20%, transparent)` }} />{s.label}
         </span>
       ))}
     </div>
@@ -84,8 +84,8 @@ function ActivityChart({ buckets }) {
   return (
     <div>
       <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--gray-500)', marginBottom: 6 }}>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#B8F33A', marginRight: 4 }} />Workouts</span>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#1E5A6B', marginRight: 4 }} />App opens</span>
+        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--c-lime)', marginRight: 4 }} />Workouts</span>
+        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--c-cyan-line)', marginRight: 4 }} />App opens</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 110 }} role="img"
         aria-label={`Workouts and app opens: ${buckets.map(b => `${b.label} ${b.workouts} workouts, ${b.opens} opens`).join('; ')}`}>
@@ -93,8 +93,8 @@ function ActivityChart({ buckets }) {
           <div key={b.key} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}
             title={`${b.label}: ${b.workouts} workouts, ${b.opens} opens`}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 90, width: '100%', justifyContent: 'center' }}>
-              <div style={{ width: '40%', maxWidth: 12, height: `${(b.workouts / max) * 100}%`, minHeight: b.workouts ? 3 : 0, background: '#B8F33A', borderRadius: '3px 3px 0 0' }} />
-              <div style={{ width: '40%', maxWidth: 12, height: `${(b.opens / max) * 100}%`, minHeight: b.opens ? 3 : 0, background: '#1E5A6B', borderRadius: '3px 3px 0 0' }} />
+              <div style={{ width: '40%', maxWidth: 12, height: `${(b.workouts / max) * 100}%`, minHeight: b.workouts ? 3 : 0, background: 'var(--c-lime)', borderRadius: '3px 3px 0 0' }} />
+              <div style={{ width: '40%', maxWidth: 12, height: `${(b.opens / max) * 100}%`, minHeight: b.opens ? 3 : 0, background: 'var(--c-cyan-line)', borderRadius: '3px 3px 0 0' }} />
             </div>
             <div style={{ fontSize: 10, color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>{b.short}</div>
           </div>
@@ -171,7 +171,7 @@ function PatientCalendar({ period, range, days }) {
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 11, position: 'relative',
           }}>
             <span style={{ fontWeight: 600 }}>{parseIso(k).getDate()}</span>
-            {d?.opens > 0 && <span style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, background: '#2FD3F5' }} />}
+            {d?.opens > 0 && <span style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, background: 'var(--c-cyan)' }} />}
           </div>
         );
       })}
@@ -367,7 +367,7 @@ export default function Insights() {
                   <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '3px 0' }}>
                     <span style={{ width: 110, color: 'var(--gray-500)' }}>{l}</span>
                     <div style={{ flex: 1, height: 8, background: 'var(--gray-100)', borderRadius: 4 }}>
-                      <div style={{ width: `${(totals.times[k] / timesMax) * 100}%`, height: 8, background: '#2FD3F5', borderRadius: 4 }} />
+                      <div style={{ width: `${(totals.times[k] / timesMax) * 100}%`, height: 8, background: 'var(--c-cyan)', borderRadius: 4 }} />
                     </div>
                     <span style={{ width: 24, textAlign: 'right' }}>{totals.times[k]}</span>
                   </div>
@@ -394,7 +394,7 @@ export default function Insights() {
                         {u.last_seen && ` · last seen ${fmtShort(u.active_days[u.active_days.length - 1])}`}
                       </div>
                     </div>
-                    {p.flagged_days.length > 0 && <span style={{ fontSize: 11, background: '#2E2309', color: '#FFC44D', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
+                    {p.flagged_days.length > 0 && <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber)', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
                     {!u.opened && <span style={{ fontSize: 11, background: 'var(--gray-100)', color: 'var(--gray-500)', borderRadius: 6, padding: '2px 8px' }}>no app use</span>}
                     <span className="chevron" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}>▼</span>
                   </button>

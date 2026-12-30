@@ -121,11 +121,11 @@ export default function CrossPatientCopyModal({
     >
       {/* ── Source summary (green) ── */}
       <div style={{
-        background: '#1C2A0C', border: '1px solid #3E5A14',
+        background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)',
         borderRadius: 8, padding: '8px 12px', marginBottom: 16, fontSize: 13,
       }}>
-        <div style={{ color: '#C8F56A', fontWeight: 700, marginBottom: 2 }}>Copying from</div>
-        <div style={{ color: '#C8F56A' }}>
+        <div style={{ color: 'var(--c-lime-text)', fontWeight: 700, marginBottom: 2 }}>Copying from</div>
+        <div style={{ color: 'var(--c-lime-text)' }}>
           <strong>{sourcePatient.name}</strong>
           {' — '}
           {mode === 'week' ? weekLabel(srcWeekOffset) : (sourceLabel || dayLabel(srcDayKey))}
@@ -207,17 +207,17 @@ export default function CrossPatientCopyModal({
       {/* ── Target summary (blue) — shown only once a patient is selected ── */}
       {dstPid && (
         <div style={{
-          background: '#0E2A33', border: '1px solid #1E5A6B',
+          background: 'var(--c-cyan-bg)', border: '1px solid var(--c-cyan-line)',
           borderRadius: 8, padding: '8px 12px', marginTop: 8, fontSize: 13,
         }}>
-          <div style={{ color: '#5BE0F7', fontWeight: 700, marginBottom: 2 }}>Copying to</div>
-          <div style={{ color: '#5BE0F7' }}>
+          <div style={{ color: 'var(--c-cyan-text)', fontWeight: 700, marginBottom: 2 }}>Copying to</div>
+          <div style={{ color: 'var(--c-cyan-text)' }}>
             <strong>{targetPatient?.name}</strong>
             {' — '}
             {mode === 'week' ? weekLabel(toWeek) : dayLabel(dstDayKey)}
           </div>
           {copyMode === 'replace' && (
-            <div style={{ color: '#FF6B5E', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
+            <div style={{ color: 'var(--c-red-text)', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
               Existing exercises on the target day will be deleted.
             </div>
           )}

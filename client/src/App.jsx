@@ -7,7 +7,7 @@ import UpdatePrompt from './components/shared/UpdatePrompt';
 
 function ProtectedRoute({ role, children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', color:'#A1A1A8' }}>Loading…</div>;
+  if (loading) return <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', color:'var(--c-muted)' }}>Loading…</div>;
   if (!user) return <Navigate to="/" />;
   if (user.role !== role) return <Navigate to="/" />;
   return children;

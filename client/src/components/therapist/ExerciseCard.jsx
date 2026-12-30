@@ -50,7 +50,7 @@ export default function ExerciseCard({
     <>
       <div
         className="ex-card"
-        style={selected ? { outline: '2px solid #2FD3F5', outlineOffset: 1, background: '#0E2A33' } : undefined}
+        style={selected ? { outline: '2px solid var(--c-cyan)', outlineOffset: 1, background: 'var(--c-cyan-bg)' } : undefined}
       >
         <div
           className="ex-head"
@@ -64,7 +64,7 @@ export default function ExerciseCard({
               checked={selected}
               onChange={e => { e.stopPropagation(); onToggleSelect?.(); }}
               onClick={e => e.stopPropagation()}
-              style={{ width: 15, height: 15, flexShrink: 0, cursor: 'pointer', accentColor: '#2FD3F5' }}
+              style={{ width: 15, height: 15, flexShrink: 0, cursor: 'pointer', accentColor: 'var(--c-cyan)' }}
             />
           )}
 
@@ -80,7 +80,7 @@ export default function ExerciseCard({
                   title={rating === 'liked' ? 'Patient liked this exercise' : 'Patient disliked this exercise'}
                   style={{ fontSize: 14, cursor: 'default', lineHeight: 1 }}
                 >
-                  <Icon name={rating === 'liked' ? 'thumbUp' : 'thumbDown'} size={15} style={{ color: rating === 'liked' ? '#B8F33A' : '#FF6B5E' }} />
+                  <Icon name={rating === 'liked' ? 'thumbUp' : 'thumbDown'} size={15} style={{ color: rating === 'liked' ? 'var(--c-lime)' : 'var(--c-red)' }} />
                 </span>
               )}
             </div>
@@ -110,16 +110,16 @@ export default function ExerciseCard({
               {/* Aerobic equipment badges */}
               {equipLabels.map(label => (
                 <span key={label} style={{
-                  background: '#0E2A33', color: '#5BE0F7',
-                  border: '1px solid #1E5A6B', borderRadius: 8,
+                  background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)',
+                  border: '1px solid var(--c-cyan-line)', borderRadius: 8,
                   padding: '1px 7px', fontWeight: 500, fontSize: 11,
                   whiteSpace: 'nowrap',
                 }}>{label}</span>
               ))}
               {aerEquip?.incline && (
                 <span style={{
-                  background: '#2E2309', color: '#FFC44D',
-                  border: '1px solid #6B5214', borderRadius: 8,
+                  background: 'var(--c-amber-bg)', color: 'var(--c-amber)',
+                  border: '1px solid var(--c-amber-line)', borderRadius: 8,
                   padding: '1px 7px', fontWeight: 600, fontSize: 11,
                   whiteSpace: 'nowrap',
                 }}>Incline {aerEquip.incline}</span>
@@ -130,9 +130,9 @@ export default function ExerciseCard({
                 <span
                   title="Sets / reps / weight / duration / RPE have not changed in 2+ weeks"
                   style={{
-                    background: '#2E2309',
-                    color: '#FFC44D',
-                    border: '1px solid #6B5214',
+                    background: 'var(--c-amber-bg)',
+                    color: 'var(--c-amber)',
+                    border: '1px solid var(--c-amber-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -150,9 +150,9 @@ export default function ExerciseCard({
                 <span
                   title="Same exercise has been in the plan for 2+ weeks — consider introducing a variation"
                   style={{
-                    background: '#211A38',
-                    color: '#B9A3FF',
-                    border: '1px solid #463A75',
+                    background: 'var(--c-violet-bg)',
+                    color: 'var(--c-violet-text)',
+                    border: '1px solid var(--c-violet-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -170,9 +170,9 @@ export default function ExerciseCard({
                 <span
                   title="One or more fields were auto-filled by Global Rules"
                   style={{
-                    background: '#1C2A0C',
-                    color: '#C8F56A',
-                    border: '1px solid #3E5A14',
+                    background: 'var(--c-lime-bg)',
+                    color: 'var(--c-lime-text)',
+                    border: '1px solid var(--c-lime-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -190,9 +190,9 @@ export default function ExerciseCard({
                 <span
                   title="Started from Global Rules then manually customised"
                   style={{
-                    background: '#211A38',
-                    color: '#B9A3FF',
-                    border: '1px solid #463A75',
+                    background: 'var(--c-violet-bg)',
+                    color: 'var(--c-violet-text)',
+                    border: '1px solid var(--c-violet-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -210,9 +210,9 @@ export default function ExerciseCard({
                 <span
                   title="The patient marked this exercise as done"
                   style={{
-                    background: '#1C2A0C',
-                    color: '#C8F56A',
-                    border: '1px solid #3E5A14',
+                    background: 'var(--c-lime-bg)',
+                    color: 'var(--c-lime-text)',
+                    border: '1px solid var(--c-lime-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -230,9 +230,9 @@ export default function ExerciseCard({
                 <span
                   title="Patient submitted actual sets / reps / weight for this exercise"
                   style={{
-                    background: '#2E2309',
-                    color: '#FFC44D',
-                    border: '1px solid #6B5214',
+                    background: 'var(--c-amber-bg)',
+                    color: 'var(--c-amber)',
+                    border: '1px solid var(--c-amber-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
                     fontWeight: 600,
@@ -252,9 +252,9 @@ export default function ExerciseCard({
                 {diffs.map(d => (
                   <span key={d.id} title={d.label} style={{
                     display: 'inline-flex', alignItems: 'center', gap: 4,
-                    background: diffsAcked ? '#1F1F23' : (d.type === 'removed' ? '#33140F' : d.type === 'added' ? '#1C2A0C' : '#2E2309'),
-                    color:      diffsAcked ? '#A1A1A8' : (d.type === 'removed' ? '#FF6B5E'  : d.type === 'added' ? '#B8F33A'  : '#FFC44D'),
-                    border: `1px solid ${diffsAcked ? '#2C2C31' : (d.type === 'removed' ? '#6B2A22' : d.type === 'added' ? '#3E5A14' : '#6B5214')}`,
+                    background: diffsAcked ? 'var(--c-surface-2)' : (d.type === 'removed' ? 'var(--c-red-bg)' : d.type === 'added' ? 'var(--c-lime-bg)' : 'var(--c-amber-bg)'),
+                    color:      diffsAcked ? 'var(--c-muted)' : (d.type === 'removed' ? 'var(--c-red)'  : d.type === 'added' ? 'var(--c-lime)'  : 'var(--c-amber)'),
+                    border: `1px solid ${diffsAcked ? 'var(--c-line)' : (d.type === 'removed' ? 'var(--c-red-line)' : d.type === 'added' ? 'var(--c-lime-line)' : 'var(--c-amber-line)')}`,
                     borderRadius: 8, padding: '2px 8px',
                     fontSize: 11, fontWeight: diffsAcked ? 400 : 600,
                     whiteSpace: 'nowrap', cursor: 'default',
@@ -264,7 +264,7 @@ export default function ExerciseCard({
                   </span>
                 ))}
                 {diffsAcked && (
-                  <span style={{ fontSize: 10, color: '#A1A1A8', alignSelf: 'center' }}>✓ seen</span>
+                  <span style={{ fontSize: 10, color: 'var(--c-muted)', alignSelf: 'center' }}>✓ seen</span>
                 )}
               </div>
             )}
