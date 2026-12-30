@@ -14,11 +14,12 @@ export default function StrengthCard({
   const imgSrc = ex.img_data || ex.img_url;
   const progressive = setOvr.length > 0;
   const [open, setOpen] = useState(false);
-  // The plan as numbers, each with its own small word under it: 4 sets, 4 reps, 5 weight
+  // The plan as big numbers, each with its own small word under it: 4 sets, 4 reps, 5 weight.
+  // The patient taps a number to change it to what they really did; a changed number turns amber.
   const plan = (progressive
-    ? [[setOvr.length, 'sets']]
-    : [[ex.sets, 'sets'], [ex.reps, 'reps'], [ex.weight, 'weight']]
-  ).filter(([v]) => v !== '' && v != null);
+    ? [['sets', setOvr.length, false]]
+    : [['sets', ex.sets, true], ['reps', ex.reps, true], ['weight', ex.weight, true]]
+  ).filter(([, v]) => v !== '' && v != null);
 
   return (
     <div className={`str-card${done ? ' done' : ''}`}>
@@ -35,17 +36,39 @@ export default function StrengthCard({
           )}
         </button>
 
-        <button className="str-card-info str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-          <div className="str-card-name" dir="auto">{ex.name}</div>
-          {plan.length > 0 && (
+        <div className="str-card-info">
+          <button className="str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+            <span className="str-card-name" dir="auto">{ex.name}</span>
+          </button>
+          {(plan.length > 0 || ex.equipment) && (
             <div className="str-stats">
-              {plan.map(([v, w]) => (
-                <span key={w} className="str-stat"><b dir="auto">{v}</b><small>{w}</small></span>
-              ))}
+              {plan.map(([k, planned, editable]) => {
+                if (!editable) {
+                  return <span key={k} className="str-stat"><b dir="auto">{planned}</b><small>{k}</small></span>;
+                }
+                const actual = getActual(k);
+                const changed = actual !== '' && actual != null && String(actual).trim() !== String(planned).trim();
+                const shown = actual !== '' && actual != null ? String(actual) : String(planned);
+                return (
+                  <label key={k} className={`str-stat str-stat-edit${changed ? ' changed' : ''}`}>
+                    <input className="str-stat-in" type="text" inputMode={k === 'weight' ? 'text' : 'numeric'}
+                      dir="auto" aria-label={`${k}, planned ${planned}`}
+                      value={actual ?? ''} placeholder={String(planned)}
+                      style={{ width: `${Math.max(1, shown.length) + 0.4}ch` }}
+                      onChange={e => setActual(k, e.target.value)} />
+                    <small>{k}</small>
+                  </label>
+                );
+              })}
+              {ex.equipment && (
+                <span className="str-stat str-stat-eq"><b dir="auto">{ex.equipment}</b><small>equipment</small></span>
+              )}
             </div>
           )}
-          <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
-        </button>
+          <button className="str-card-more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+            {open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
+          </button>
+        </div>
 
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
           aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>
@@ -62,10 +85,9 @@ export default function StrengthCard({
 
       {open && (
         <div className="str-card-details">
-      {(ex.description || ex.equipment) && (
+      {ex.description && (
         <dl className="str-info">
-          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
-          {ex.equipment && (<><dt>Equipment</dt><dd dir="auto">{ex.equipment}</dd></>)}
+          <dt>How to do it</dt><dd dir="auto">{ex.description}</dd>
         </dl>
       )}
 
@@ -99,22 +121,7 @@ export default function StrengthCard({
             )}
           </div>
         </div>
-      ) : (
-        <div className="str-grid str-grid-plain">
-          <span className="str-head">Sets</span>
-          <span className="str-head">Reps</span>
-          <span className="str-head">Weight</span>
-          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Sets"
-            value={getActual('sets')} placeholder={ex.sets || '—'}
-            onChange={e => setActual('sets', e.target.value)} />
-          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Reps"
-            value={getActual('reps')} placeholder={ex.reps || '—'}
-            onChange={e => setActual('reps', e.target.value)} />
-          <input className="actual-input str-input" type="text" aria-label="Weight"
-            value={getActual('weight')} placeholder={ex.weight || '—'}
-            onChange={e => setActual('weight', e.target.value)} />
-        </div>
-      )}
+      ) : null}
 
       {ex.notes && <div className="str-card-note">{ex.notes}</div>}
 

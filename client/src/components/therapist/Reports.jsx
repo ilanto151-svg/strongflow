@@ -288,7 +288,7 @@ export default function Reports({ patient }) {
                               <div key={label} style={{ background: 'var(--c-card)', border: '1px solid var(--c-cyan-bg)', borderRadius: 8, padding: '6px 12px', minWidth: 72, textAlign: 'center' }}>
                                 <div style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>{label}</div>
                                 {prescribed && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginBottom: 2 }}>Rx: {prescribed}</div>}
-                                <div style={{ fontSize: 20, fontWeight: 800, color: actual ? 'var(--c-cyan-text)' : 'var(--gray-300)' }}>{actual || '—'}</div>
+                                <div style={{ fontSize: 20, fontWeight: 800, color: !actual ? 'var(--gray-300)' : (prescribed && String(actual).trim() !== String(prescribed).trim()) ? 'var(--c-amber-text)' : 'var(--gray-900)' }}>{actual || '—'}</div>
                               </div>
                             ))}
                           </div>

@@ -1252,3 +1252,15 @@ h1,h2,h3{letter-spacing:-.01em}
 .sp-check{display:flex;gap:10px;align-items:flex-start;margin:6px 0 10px;font-size:14px;font-weight:600;color:var(--gray-900);cursor:pointer}
 .sp-check input{margin-top:3px;width:18px;height:18px;accent-color:var(--lime)}
 .sp-check small{display:block;font-weight:400;font-size:12px;color:var(--gray-500);margin-top:2px}
+
+/* Strength card: the big numbers are where the patient writes what they really did */
+.str-card-toggle{display:block;width:100%}
+.str-card-more{background:none;border:none;padding:0;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.str-stats{flex-wrap:wrap;row-gap:10px;align-items:flex-end}
+.str-stat-edit{cursor:text}
+.str-stat-in{font:800 24px/1 var(--font);color:var(--c-lime-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em;background:none;border:none;border-bottom:2px dashed var(--c-line);border-radius:0;padding:0 0 2px;margin:0;min-width:1.4ch;max-width:6ch;outline:none;-webkit-appearance:none;appearance:none}
+.str-stat-in::placeholder{color:var(--c-lime-text);opacity:1}
+.str-stat-in:focus{border-bottom-color:var(--c-lime)}
+.str-stat-edit.changed .str-stat-in{color:var(--c-amber-text);border-bottom-color:var(--c-amber)}
+.str-stat-edit.changed small{color:var(--c-amber-text)}
+.str-stat-eq b{font-size:17px;font-weight:700;color:var(--gray-900);max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
