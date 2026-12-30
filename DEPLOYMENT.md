@@ -41,3 +41,7 @@ npm run install:all
 cd server && npm run dev      # http://localhost:4000
 cd client && npm run dev      # http://localhost:5173
 ```
+
+## Automated checks
+- Every pull request runs **Checks** on GitHub: the server tests (login, a patient can't open another patient, reports, copying exercises) against an empty test database, and a build of the app screens. Merge only when it is green.
+- To run the server tests yourself: `cd server && DATABASE_URL=postgres://…/strongflow_test npm test` (the database name must contain "test"; the tests empty it first).
