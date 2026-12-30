@@ -264,7 +264,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     setActualData(next);
     saveActual(next);
     setActualDirty(true);
-    setActualSaved(false);
   }
 
   // Per-set actual helpers (for progressive sets)
@@ -280,7 +279,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     setActualData(next);
     saveActual(next);
     setActualDirty(true);
-    setActualSaved(false);
   }
   function addActualSet(instId) {
     const k = `${dayDateStr}_${instId}`;
@@ -290,7 +288,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     setActualData(next);
     saveActual(next);
     setActualDirty(true);
-    setActualSaved(false);
   }
   function removeActualSet(instId, idx) {
     const k = `${dayDateStr}_${instId}`;
@@ -300,7 +297,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     setActualData(next);
     saveActual(next);
     setActualDirty(true);
-    setActualSaved(false);
   }
 
   // Build session_data entry for any exercise (handles resistance uniform/progressive and aerobic/other)
