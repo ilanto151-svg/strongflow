@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 // One strength exercise as a card, for phones and tablets.
 // Shows the same things as the desktop table row: photo, name, sets / reps / weight
 // (editable), work and rest timers, equipment, notes, link, thumbs and the Done button.
@@ -39,50 +40,48 @@ export default function StrengthCard({
 
       {progressive ? (
         <div className="str-sets">
-          {actualSetData.map((s, i) => {
-            const planned = setOvr[i]; // undefined for added sets
-            return (
-              <div key={i} className="str-set-row">
-                <span className="str-set-label">Set {i + 1}</span>
-                <label className="str-field">
-                  <span>Reps</span>
-                  <input className="actual-input" type="text" inputMode="numeric"
+          <div className="str-grid str-grid-sets">
+            <span className="str-head">Set</span>
+            <span className="str-head">Reps</span>
+            <span className="str-head">Weight</span>
+            {actualSetData.map((s, i) => {
+              const planned = setOvr[i]; // undefined for added sets
+              return (
+                <Fragment key={i}>
+                  <span className="str-set-num">{i + 1}</span>
+                  <input className="actual-input str-input" type="text" inputMode="numeric"
+                    aria-label={`Set ${i + 1} reps`}
                     value={s.reps ?? ''} placeholder={planned?.reps || '—'}
                     onChange={e => setActualSet(i, 'reps', e.target.value)} />
-                </label>
-                <label className="str-field">
-                  <span>Weight</span>
-                  <input className="actual-input" type="text"
+                  <input className="actual-input str-input" type="text"
+                    aria-label={`Set ${i + 1} weight`}
                     value={s.weight ?? ''} placeholder={planned?.weight || '—'}
                     onChange={e => setActualSet(i, 'weight', e.target.value)} />
-                </label>
-                <button className="str-set-remove" title="Remove set" aria-label={`Remove set ${i + 1}`}
-                  onClick={() => removeActualSet(i)}>×</button>
-              </div>
-            );
-          })}
-          <button className="str-add-set" onClick={addActualSet}>+ Add set</button>
+                </Fragment>
+              );
+            })}
+          </div>
+          <div className="str-set-actions">
+            <button onClick={addActualSet}>+ Add set</button>
+            {actualSetData.length > 0 && (
+              <button onClick={() => removeActualSet(actualSetData.length - 1)}>− Remove last set</button>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="str-fields">
-          <label className="str-field">
-            <span>Sets</span>
-            <input className="actual-input" type="text" inputMode="numeric"
-              value={getActual('sets')} placeholder={ex.sets || '—'}
-              onChange={e => setActual('sets', e.target.value)} />
-          </label>
-          <label className="str-field">
-            <span>Reps</span>
-            <input className="actual-input" type="text" inputMode="numeric"
-              value={getActual('reps')} placeholder={ex.reps || '—'}
-              onChange={e => setActual('reps', e.target.value)} />
-          </label>
-          <label className="str-field">
-            <span>Weight</span>
-            <input className="actual-input" type="text"
-              value={getActual('weight')} placeholder={ex.weight || '—'}
-              onChange={e => setActual('weight', e.target.value)} />
-          </label>
+        <div className="str-grid str-grid-plain">
+          <span className="str-head">Sets</span>
+          <span className="str-head">Reps</span>
+          <span className="str-head">Weight</span>
+          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Sets"
+            value={getActual('sets')} placeholder={ex.sets || '—'}
+            onChange={e => setActual('sets', e.target.value)} />
+          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Reps"
+            value={getActual('reps')} placeholder={ex.reps || '—'}
+            onChange={e => setActual('reps', e.target.value)} />
+          <input className="actual-input str-input" type="text" aria-label="Weight"
+            value={getActual('weight')} placeholder={ex.weight || '—'}
+            onChange={e => setActual('weight', e.target.value)} />
         </div>
       )}
 

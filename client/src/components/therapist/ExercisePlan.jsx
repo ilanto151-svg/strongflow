@@ -700,11 +700,11 @@ export default function ExercisePlan({ patient }) {
         <>
           {/* Week navigation */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-            <button className="icon-btn" onClick={() => setWeekOffset(o => o - 1)}>◀</button>
+            <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--gray-700)', flex: 1, textAlign: 'center' }}>
               {weekLabel(weekOffset)}
             </span>
-            <button className="icon-btn" onClick={() => setWeekOffset(o => o + 1)}>▶</button>
+            <button className="icon-btn nav-arrow" aria-label="Next week" onClick={() => setWeekOffset(o => o + 1)}>›</button>
             {weekOffset !== currentWeekOffset() && <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={() => { setWeekOffset(currentWeekOffset()); setSelectedDay(today()); }}>Today</button>}
           </div>
 
