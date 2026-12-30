@@ -534,18 +534,19 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       </div>
 
       {/* Day summary: which day, progress once, and the therapist's target effort */}
-      <div className="p-hero today-summary">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%' }}>
+      <div className="today-head">
           <div>
             {isSameDay(selectedDate, today()) && <div className="sf-kicker">{fmtDate(selectedDate)}</div>}
             <div className="sf-title">{isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}</div>
           </div>
           {totalExercises > 0 && (
-            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
+            <div className={`today-count${pct === 100 ? ' all' : ''}`}>
               {pct === 100 ? 'All done' : `${doneCount} of ${totalExercises} done`}
             </div>
           )}
-        </div>
+      </div>
+      {(totalExercises > 0 || Object.keys(plannedByType).length > 0) && (
+      <div className="p-hero today-summary">
         {totalExercises > 0 && (
           <div className="sf-rings">
             {Object.entries(groups).map(([type, list]) => {
@@ -575,6 +576,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           </div>
         )}
       </div>
+      )}
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (

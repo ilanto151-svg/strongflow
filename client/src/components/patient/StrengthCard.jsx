@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import Icon from '../shared/Icon';
 // One strength exercise as a card, for phones and tablets.
 // Shows the same things as the desktop table row: photo, name, sets / reps / weight
@@ -13,6 +13,13 @@ export default function StrengthCard({
   const hasImg = ex.img_data || ex.img_url;
   const imgSrc = ex.img_data || ex.img_url;
   const progressive = setOvr.length > 0;
+  const [open, setOpen] = useState(false);
+  // One short line with the plan, like "3 × 10 · 5 kg · chair"
+  const plan = [
+    progressive ? `${setOvr.length} sets` : [ex.sets, ex.reps].filter(Boolean).join(' × '),
+    !progressive && ex.weight ? ex.weight : null,
+    ex.equipment || null,
+  ].filter(Boolean);
 
   return (
     <div className={`str-card${done ? ' done' : ''}`}>
@@ -28,9 +35,13 @@ export default function StrengthCard({
           )}
         </button>
 
-        <div className="str-card-info">
+        <button className="str-card-info str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           <div className="str-card-name" dir="auto">{ex.name}</div>
-        </div>
+          <div className="str-card-plan">
+            {plan.map((v, i) => <span key={i} className={i === 0 ? 'str-card-plan-main' : undefined} dir="auto">{i > 0 && ' · '}{v}</span>)}
+            <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
+          </div>
+        </button>
 
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
           aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>
@@ -38,6 +49,15 @@ export default function StrengthCard({
         </button>
       </div>
 
+      {(workChip || restChip) && (
+        <div className="str-card-meta">
+          {workChip}
+          {restChip}
+        </div>
+      )}
+
+      {open && (
+        <div className="str-card-details">
       {(ex.description || ex.equipment) && (
         <dl className="str-info">
           {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
@@ -92,13 +112,6 @@ export default function StrengthCard({
         </div>
       )}
 
-      {(workChip || restChip) && (
-        <div className="str-card-meta">
-          {workChip}
-          {restChip}
-        </div>
-      )}
-
       {ex.notes && <div className="str-card-note">{ex.notes}</div>}
 
       <div className="str-card-foot">
@@ -119,6 +132,8 @@ export default function StrengthCard({
           })}
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 }

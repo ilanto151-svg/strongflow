@@ -1103,3 +1103,24 @@ h1,h2,h3{letter-spacing:-.01em}
 .str-group{color:var(--gray-500);font-weight:700}
 .today-target{color:var(--gray-600)}
 .today-target-item strong{color:var(--gray-900)}
+
+/* ===== Compact Today like the mockup ===== */
+.today-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 2px 12px}
+.today-count{font-size:14px;font-weight:700;color:var(--gray-500);padding-bottom:4px}
+.today-count.all{background:var(--lime);color:#000;border-radius:20px;padding:5px 12px;margin-bottom:4px}
+.p-hero.today-summary{padding:14px 16px;gap:10px}
+.sf-rings{justify-content:space-around}
+.sf-rings .sf-ring-wrap{width:72px!important;height:72px!important}
+.sf-rings .sf-ring-wrap svg{width:72px;height:72px}
+.sf-ring-mid{font-size:16px}
+.sf-ring-label{font-size:12px}
+.today-target{padding-top:10px;font-size:13px}
+.str-card-toggle{background:none;border:none;padding:0;text-align:start;font-family:var(--font);cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+.str-card-plan{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin-top:3px;font-size:14px;color:var(--gray-500)}
+.str-card-plan-main{color:var(--c-lime-text);font-weight:800;font-size:15px}
+.aer-card .str-card-plan-main{color:var(--c-cyan-text)}
+.str-card-more{display:inline-flex;align-items:center;gap:2px;margin-inline-start:8px;font-size:13px;font-weight:600;color:var(--gray-400)}
+.str-card-details{margin-top:4px}
+.str-card-meta{margin-top:10px}
+.pday-tab{border:none;box-shadow:none;background:var(--card);color:var(--gray-700)}
+.pday-tab.active{color:#000;box-shadow:none}
