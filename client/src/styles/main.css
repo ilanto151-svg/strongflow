@@ -903,3 +903,19 @@ select.form-input{cursor:pointer}
 /* Short forms: rarely used fields sit under "More options" */
 .more-options-btn{display:inline-block;margin:0 0 10px;padding:6px 0;border:none;background:none;color:var(--blue);font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer}
 .more-options{background:#fff;border:1px solid var(--gray-100);border-radius:8px;padding:12px;margin-bottom:10px}
+
+/* Global Rules interval plan: warm-up once, repeating steps, cool-down once */
+.ivp{margin-top:6px}
+.ivp-title{font-size:12px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px;margin:6px 0}
+.ivp-box{border:1px solid var(--gray-200);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.ivp-box.on{border-color:#93c5fd}
+.ivp-check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--gray-800);cursor:pointer}
+.ivp-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.ivp-fields label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--gray-500)}
+.ivp-step{border-top:1px solid var(--gray-100);padding-top:8px;margin-top:8px}
+.ivp-step-hd{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gray-700)}
+.ivp-step-hd select{flex:1;max-width:180px}
+.ivp-repeat{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--gray-700)}
+.ivp-repeat input{width:70px}
+.ivp-total{font-size:13px;color:var(--gray-500);margin-top:2px}
+@media (max-width:600px){ .ivp-fields{grid-template-columns:1fr 1fr} }

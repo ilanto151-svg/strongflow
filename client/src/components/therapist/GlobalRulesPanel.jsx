@@ -87,6 +87,29 @@ function parseIntervals(str) {
   try { return JSON.parse(str); } catch { return []; }
 }
 
+// ── Interval plan: warm-up once at the start, steps that repeat, cool-down once at the end ──
+const BLANK_ONCE = { on: false, duration: '', rpe: '', speed: '', incline: '' };
+const BLANK_STEP = () => ({ id: uid(), intensity: 'Moderate', duration: '', rpe: '', speed: '', incline: '' });
+const BLANK_PLAN = () => ({ warmup: { ...BLANK_ONCE }, steps: [], repeat: 1, cooldown: { ...BLANK_ONCE } });
+
+function planHasContent(plan) {
+  return plan.warmup.on || plan.cooldown.on || plan.steps.length > 0;
+}
+
+function planToRows(plan) {
+  const row = (intensity, p) => ({
+    id: uid(), intensity, duration: p.duration || '', rpe: p.rpe || '', target_hr: '',
+    equipment: '', incline: p.incline || '', speed: p.speed || '', description: '',
+  });
+  const rows = [];
+  if (plan.warmup.on) rows.push(row('Warm-up', plan.warmup));
+  for (let r = 0; r < Math.max(1, Number(plan.repeat) || 1); r++) {
+    for (const st of plan.steps) rows.push(row(st.intensity || 'Moderate', st));
+  }
+  if (plan.cooldown.on) rows.push(row('Cool-down', plan.cooldown));
+  return rows;
+}
+
 // ── Conflict / fill computation ───────────────────────────────────────────────
 function filterByScope(exercises, level, dayKey, bodyArea, weekOffset, weekType, exerciseId) {
   return exercises.filter(ex => {
@@ -259,6 +282,69 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
   );
 }
 
+// ── Interval plan editor ──────────────────────────────────────────────────────
+function IntervalPlanEditor({ plan, onChange }) {
+  const setOnce = (which, k, v) => onChange(p => ({ ...p, [which]: { ...p[which], [k]: v } }));
+  const setStep = (id, k, v) => onChange(p => ({ ...p, steps: p.steps.map(st => st.id === id ? { ...st, [k]: v } : st) }));
+  const addStep = () => onChange(p => ({ ...p, steps: [...p.steps, BLANK_STEP()] }));
+  const delStep = id => onChange(p => ({ ...p, steps: p.steps.filter(st => st.id !== id) }));
+
+  const fields = (val, set) => (
+    <div className="ivp-fields">
+      <label>Duration<input className="form-input" value={val.duration} placeholder="e.g. 5 min" onChange={e => set('duration', e.target.value)} /></label>
+      <label>RPE<input className="form-input" type="number" min="1" max="10" value={val.rpe} placeholder="1-10" onChange={e => set('rpe', e.target.value)} /></label>
+      <label>Speed<input className="form-input" value={val.speed} placeholder="e.g. 6 km/h" onChange={e => set('speed', e.target.value)} /></label>
+      <label>Incline<input className="form-input" value={val.incline} placeholder="e.g. 2%" onChange={e => set('incline', e.target.value)} /></label>
+    </div>
+  );
+  const once = (which, title) => (
+    <div className={`ivp-box${plan[which].on ? ' on' : ''}`}>
+      <label className="ivp-check">
+        <input type="checkbox" checked={plan[which].on} onChange={e => setOnce(which, 'on', e.target.checked)} />
+        {title}
+      </label>
+      {plan[which].on && fields(plan[which], (k, v) => setOnce(which, k, v))}
+    </div>
+  );
+  const total = (plan.warmup.on ? 1 : 0) + plan.steps.length * Math.max(1, Number(plan.repeat) || 1) + (plan.cooldown.on ? 1 : 0);
+
+  return (
+    <div className="ivp">
+      <div className="ivp-title">Intervals (optional)</div>
+      {once('warmup', 'Warm-up at the start (once)')}
+
+      <div className={`ivp-box${plan.steps.length ? ' on' : ''}`}>
+        <div className="ivp-check" style={{ cursor: 'default' }}>Steps that repeat</div>
+        {plan.steps.map((st, i) => (
+          <div key={st.id} className="ivp-step">
+            <div className="ivp-step-hd">
+              <span>Step {i + 1}</span>
+              <select className="form-input" value={st.intensity} onChange={e => setStep(st.id, 'intensity', e.target.value)}>
+                {INTENSITY_OPTIONS.filter(o => o !== 'Warm-up' && o !== 'Cool-down').map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <button type="button" className="int-del-btn" aria-label={`Delete step ${i + 1}`} onClick={() => delStep(st.id)}>✕</button>
+            </div>
+            {fields(st, (k, v) => setStep(st.id, k, v))}
+          </div>
+        ))}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={addStep}>+ Add step</button>
+          {plan.steps.length > 0 && (
+            <label className="ivp-repeat">Repeat
+              <input className="form-input" type="number" min="1" max="20" value={plan.repeat}
+                onChange={e => onChange(p => ({ ...p, repeat: Math.max(1, parseInt(e.target.value) || 1) }))} />
+              times
+            </label>
+          )}
+        </div>
+      </div>
+
+      {once('cooldown', 'Cool-down at the end (once)')}
+      {total > 0 && <div className="ivp-total">{total} intervals in all</div>}
+    </div>
+  );
+}
+
 // ── Main panel ────────────────────────────────────────────────────────────────
 export default function GlobalRulesPanel({
   patient, selectedDay, dayKey, weekOffset, exercises, onApply, onClose,
@@ -273,18 +359,13 @@ export default function GlobalRulesPanel({
   const [strRule, setStrRule] = useState({ ...STR_BLANK });
   const [aerRule, setAerRule] = useState({ ...AER_BLANK });
 
-  // Interval pattern state
-  const [intervalEnabled,   setIntervalEnabled]   = useState(false);
-  const [intervalPattern,   setIntervalPattern]   = useState([]);
-  const [intervalRepeat,    setIntervalRepeat]     = useState(1);
+  // Interval plan (aerobic): warm-up once, repeating steps, cool-down once
+  const [plan, setPlan] = useState(BLANK_PLAN);
 
   const [conflictData, setConflictData] = useState(null);
 
   
-  // Build the combined rule for computation
-  const intervalExpanded = (intervalEnabled && intervalPattern.length > 0)
-    ? expandIntervals(intervalPattern, intervalRepeat)
-    : null;
+  const intervalExpanded = planHasContent(plan) ? JSON.stringify(planToRows(plan)) : null;
 
 
 
@@ -293,24 +374,22 @@ export default function GlobalRulesPanel({
     const saved = getRuleForScope(loadRules(patient.id), level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
     setStrRule({ ...STR_BLANK, sets: saved.sets || '', reps: saved.reps || '', weight: saved.weight || '', rest: saved.rest_strength ?? saved.rest ?? '' });
     setAerRule({ ...AER_BLANK, duration: saved.duration || '', rest: saved.rest_aerobic ?? saved.rest ?? '' });
-    // Restore saved interval pattern
-    // Interval patterns are no longer set here (intervals live in the exercise itself)
-    setIntervalEnabled(false);
-    setIntervalPattern([]);
-    setIntervalRepeat(1);
+    setPlan(saved.intervalPlan
+      ? { ...BLANK_PLAN(), ...saved.intervalPlan, steps: (saved.intervalPlan.steps || []).map(st => ({ ...st, id: uid() })) }
+      : BLANK_PLAN());
   }, [level, bodyArea, weekType, exerciseId, dayKey, weekOffset, patient.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Strength values go to strength exercises and aerobic values to aerobic ones,
   // so the two "Rest" fields never overwrite each other.
   const strSplit = computeAffectedSplit(exercises.filter(e => e.type === 'resistance'), strRule,
     level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
-  const aerSplit = computeAffectedSplit(exercises.filter(e => e.type !== 'resistance'), aerRule,
+  const aerSplit = computeAffectedSplit(exercises.filter(e => e.type !== 'resistance'),
+    { ...aerRule, ...(intervalExpanded ? { intervalExpanded } : {}) },
     level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
   const preview   = [...strSplit.willFill, ...aerSplit.willFill];
   const conflicts = [...strSplit.willConflict, ...aerSplit.willConflict];
 
-  const hasAnyField = Object.values({ ...strRule, ...aerRule }).some(v => v !== '') ||
-    (intervalEnabled && intervalPattern.length > 0);
+  const hasAnyField = Object.values({ ...strRule, ...aerRule }).some(v => v !== '') || planHasContent(plan);
   const scopeReady = (level !== 'dayGroup' || bodyArea) && (level !== 'exercise' || exerciseId);
   const canApply = hasAnyField && scopeReady;
 
@@ -318,19 +397,14 @@ export default function GlobalRulesPanel({
     clearRule(patient.id, level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
     setStrRule({ ...STR_BLANK });
     setAerRule({ ...AER_BLANK });
-    setIntervalEnabled(false);
-    setIntervalPattern([]);
-    setIntervalRepeat(1);
+    setPlan(BLANK_PLAN());
   }
 
   function handleApplyClick() {
     // Save to localStorage including interval pattern
     const savePayload = { sets: strRule.sets, reps: strRule.reps, weight: strRule.weight, duration: aerRule.duration,
       rest_strength: strRule.rest, rest_aerobic: aerRule.rest };
-    if (intervalEnabled && intervalPattern.length > 0) {
-      savePayload.intervalPattern = intervalPattern;
-      savePayload.intervalRepeat = intervalRepeat;
-    }
+    if (planHasContent(plan)) savePayload.intervalPlan = plan;
     persistRule(patient.id, level, dayKey, bodyArea, weekOffset, weekType, exerciseId, savePayload);
 
     if (conflicts.length > 0) {
@@ -429,6 +503,7 @@ export default function GlobalRulesPanel({
               {aerField('duration', 'Duration', 'e.g. 20 min')}
               {aerField('rest',     'Rest', 'e.g. 2 min')}
             </div>
+            <IntervalPlanEditor plan={plan} onChange={setPlan} />
 
           </>
         )}
