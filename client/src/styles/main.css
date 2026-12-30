@@ -811,10 +811,11 @@ select.form-input{cursor:pointer}
 .fw-scale-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .fw-scale-label{font-size:14px;font-weight:600;color:var(--gray-700)}
 .fw-scale-value{font-size:15px;font-weight:800;color:var(--blue);white-space:nowrap}
-.fw-scale-value.empty{font-size:13px;font-weight:600;color:var(--amber)}
+.fw-scale-value.is-empty{font-size:13px;font-weight:600;color:var(--amber)}
 .fw-scale-word{font-size:12px;font-weight:500;color:var(--gray-500);margin-left:6px}
 .fw-scale-row{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
 .fw-scale-btn{height:38px;min-width:0;padding:0;border:1px solid var(--gray-200);border-radius:8px;background:#fff;color:var(--gray-700);font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fw-scale-btn:hover{border-color:var(--blue-l)}
 .fw-scale-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .fw-missing{font-size:13px;color:#92400e;background:var(--amber-bg);border:1px solid #fde68a;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.fw-scale-ends{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--gray-500)}

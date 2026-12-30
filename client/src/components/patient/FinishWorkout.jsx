@@ -8,14 +8,14 @@ import { TYPE_META, RPE } from '../../constants';
 
 // 0-10 answer as one row of number buttons. Nothing is chosen until the patient taps,
 // so an answer the patient skipped is sent as empty, not as a made-up number.
-function Scale({ id, label, value, onChange, hint }) {
+function Scale({ id, label, value, onChange, hint, words = false, ends }) {
   const chosen = value !== '' && value != null;
   return (
     <div className="fw-scale" role="group" aria-labelledby={`${id}-label`}>
       <div className="fw-scale-head">
         <span id={`${id}-label`} className="fw-scale-label">{label}</span>
-        <span className={`fw-scale-value${chosen ? '' : ' empty'}`}>
-          {chosen ? <>{value}<span className="fw-scale-word">{RPE[value] || ''}</span></> : 'Tap a number'}
+        <span className={`fw-scale-value${chosen ? '' : ' is-empty'}`}>
+          {chosen ? <>{value}{words && <span className="fw-scale-word">{RPE[value] || ''}</span>}</> : 'Tap a number'}
         </span>
       </div>
       {hint}
@@ -27,6 +27,9 @@ function Scale({ id, label, value, onChange, hint }) {
             onClick={() => onChange(chosen && Number(value) === n ? '' : n)}>{n}</button>
         ))}
       </div>
+      {ends && (
+        <div className="fw-scale-ends"><span>0 = {ends[0]}</span><span>10 = {ends[1]}</span></div>
+      )}
     </div>
   );
 }
@@ -96,7 +99,7 @@ export default function FinishWorkout({
                 )}
                 <Scale id={`fw-rpe-${type}`}
                   label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type} effort`}
-                  value={v}
+                  value={v} words
                   onChange={val => setTypeRpe(type, val)} />
               </div>
             );
@@ -110,9 +113,9 @@ export default function FinishWorkout({
             How do you feel?
           </div>
         )}
-        <Scale id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain} />
-        <Scale id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue} />
-        <Scale id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} />
+        <Scale id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain}      ends={['no pain', 'worst pain']} />
+        <Scale id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue}   ends={['no fatigue', 'exhausted']} />
+        <Scale id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} ends={['very bad', 'very good']} />
       </div>
 
       {isWorkout && onPlanRating && (
