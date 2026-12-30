@@ -611,3 +611,4 @@ async function checkAndSendNotifications() {
 
 module.exports = router;
 module.exports.checkAndSendNotifications = checkAndSendNotifications;
+module.exports.helpers = { parseEvent, getOccurrenceDates, isOccurrenceDate, offsetDays, addDays, reminderText };

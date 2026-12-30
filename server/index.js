@@ -26,6 +26,7 @@ app.use('/api/exercises', require('./routes/exercises'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/therapist', require('./routes/therapist'));
 app.use('/api/treatments', require('./routes/treatments'));
+app.use('/api/reminders', require('./routes/todayReminders'));
 app.use('/api/ratings',   require('./routes/ratings'));
 app.use('/api/push',      require('./routes/push'));
 app.use('/api/rules',     require('./routes/rules'));

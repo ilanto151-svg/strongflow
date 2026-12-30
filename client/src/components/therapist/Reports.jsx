@@ -60,8 +60,8 @@ export default function Reports({ patient }) {
           <p style={{ fontSize: 13, color: 'var(--gray-500)' }}>{patient.name}</p>
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button className={`btn btn-ghost${view === 'graph' ? ' active-tab' : ''}`} onClick={() => setView('graph')}>📈 Graph</button>
-          <button className={`btn btn-ghost${view === 'list'  ? ' active-tab' : ''}`} onClick={() => setView('list')}>📋 List</button>
+          <button className={`btn btn-ghost${view === 'graph' ? ' active-tab' : ''}`} onClick={() => setView('graph')}>Graph</button>
+          <button className={`btn btn-ghost${view === 'list'  ? ' active-tab' : ''}`} onClick={() => setView('list')}>List</button>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export default function Reports({ patient }) {
                           borderRadius: 8, padding: '5px 11px',
                         }}>
                           <span style={{ fontSize: 10, color: '#166534', fontWeight: 700 }}>
-                            🎯 TARGET{tType ? ` · ${tType}` : ''}
+                            TARGET{tType ? ` · ${tType}` : ''}
                           </span>
                           <span style={{ fontSize: 18, fontWeight: 800, color: '#16a34a', lineHeight: 1 }}>
                             {tVal}
@@ -200,7 +200,7 @@ export default function Reports({ patient }) {
                 {hasExerciseLog && (
                   <div style={{ marginTop: 12, borderTop: '2px solid #bae6fd', paddingTop: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8', marginBottom: 10 }}>
-                      🏋️ Exercise Log — Patient's Actual Performance
+                      Exercise Log — Patient's Actual Performance
                       {doneCount > 0 && (
                         <span style={{ marginLeft: 8, fontWeight: 600, color: '#15803d' }}>· ✓ {doneCount} marked done</span>
                       )}
@@ -305,7 +305,7 @@ export default function Reports({ patient }) {
                                   background: '#f0fdf4', border: '1px solid #bbf7d0',
                                   borderRadius: 7, padding: '2px 9px',
                                 }}>
-                                  🎯 Target {ex.p_rpe} – {RPE[ex.p_rpe]}
+                                  Target {ex.p_rpe} – {RPE[ex.p_rpe]}
                                 </span>
                               )}
                               {ex.p_rpe != null && ex.actual_rpe && (

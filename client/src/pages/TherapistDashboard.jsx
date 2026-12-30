@@ -8,6 +8,7 @@ import Insights from '../components/therapist/Insights';
 import { initials } from '../utils/calendar';
 import Icon from '../components/shared/Icon';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
+import TodayReminders from '../components/therapist/TodayReminders';
 
 export default function TherapistDashboard() {
   const { user, logout } = useAuth();
@@ -140,11 +141,24 @@ export default function TherapistDashboard() {
         {/* Mobile header */}
         <div className="t-mobile-header">
           <button className="icon-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></button>
-          <span style={{ fontWeight: 700 }}>StrongFlow</span>
+          {activePatient ? (
+            <button className="t-mh-patient" onClick={() => setSidebarOpen(true)}
+              aria-label={`Patient: ${activePatient.name}. Tap to choose another patient`}>
+              <span className="pt-avatar t-mh-avatar">{initials(activePatient.name)}</span>
+              <span className="t-mh-name" dir="auto">{activePatient.name}</span>
+              <Icon name="chevronDown" size={16} />
+            </button>
+          ) : (
+            <span style={{ fontWeight: 700 }}>StrongFlow</span>
+          )}
           <button className="icon-btn" aria-label="Sign out" title="Sign out" onClick={logout}><Icon name="power" /></button>
         </div>
 
         <div className="t-content">
+          {view === 'plan' && (
+            <TodayReminders patients={patients} activePatientId={activePatient?.id}
+              onOpen={selectPatient} refreshKey={activePatient?.id} />
+          )}
           {view === 'plan'     && <ExercisePlan patient={activePatient} />}
           {view === 'patients' && <PatientManager onPatientsChanged={handlePatientsChanged} />}
           {view === 'reports'  && <Reports patient={activePatient} />}

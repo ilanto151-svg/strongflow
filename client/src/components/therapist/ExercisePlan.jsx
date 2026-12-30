@@ -872,6 +872,50 @@ export default function ExercisePlan({ patient }) {
             })}
           </div>
 
+          {/* Phones and tablets have no mouse to show the tooltips above, so the chosen day's
+              treatments, reminders and events are written out under the day strip instead */}
+          {(() => {
+            const ds   = localDateStr(selectedDay);
+            const txs  = (treatmentDates[ds] || []).filter(t => (t.display_mode || 'standard') !== 'hidden');
+            const pms  = pausedDates[ds] || [];
+            const rms  = reminderDates[ds] || [];
+            const evs  = eventWeekData.markers[ds] || [];
+            if (!txs.length && !pms.length && !rms.length && !evs.length) return null;
+            return (
+              <div className="day-info" role="note" aria-label="This day">
+                {txs.map((t, i) => (
+                  <div key={`t${i}`} className="day-info-row">
+                    <span className="day-info-k">Treatment</span>
+                    <span dir="auto">{t.name}{t.duration_days > 1 ? ` · day ${t.day_of_span} of ${t.duration_days}` : ''}{t.notes ? ` · ${t.notes}` : ''}</span>
+                  </div>
+                ))}
+                {pms.map((pm, i) => (
+                  <div key={`p${i}`} className="day-info-row">
+                    <span className="day-info-k">On hold</span>
+                    <span dir="auto">{pm.name}</span>
+                  </div>
+                ))}
+                {rms.map((r, i) => (
+                  <div key={`r${i}`} className="day-info-row">
+                    <span className="day-info-k">Reminder</span>
+                    <span dir="auto">{[r.message, r.treatment_name, r.timing].filter(Boolean).join(' · ')}</span>
+                  </div>
+                ))}
+                {evs.map((ev, i) => (
+                  <div key={`e${i}`} className="day-info-row">
+                    <span className="day-info-k" style={{ color: PRIORITY_COLORS[ev.priority] || undefined }}>Event</span>
+                    <span dir="auto">
+                      {ev.title}
+                      {ev.reminder_kind === 'before' || ev.reminder_kind === 'after' ? ` (${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind})` : ''}
+                      {ev.event_type ? ` · ${ev.event_type}` : ''}
+                      {ev.notes ? ` · ${ev.notes}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
           {/* Treatment day tooltip */}
           {treatmentTooltip && treatmentDates[treatmentTooltip.dateStr] && (
             <div style={{
@@ -889,7 +933,7 @@ export default function ExercisePlan({ patient }) {
               pointerEvents: 'none',
             }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#991b1b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                🎗️ Treatment Day
+                Treatment day
               </div>
               {treatmentDates[treatmentTooltip.dateStr].map((t, i) => {
                 const isHidden = t.display_mode === 'hidden';
@@ -935,7 +979,7 @@ export default function ExercisePlan({ patient }) {
               pointerEvents: 'none',
             }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                🔔 Reminder
+                Reminder
               </div>
               {reminderDates[reminderTooltip.dateStr].map((r, i) => (
                 <div key={i} style={{ marginBottom: i < reminderDates[reminderTooltip.dateStr].length - 1 ? 8 : 0 }}>
@@ -970,14 +1014,14 @@ export default function ExercisePlan({ patient }) {
                 const borderColor = PRIORITY_BORDER[ev.priority] || '#bfdbfe';
                 const textColor   = PRIORITY_COLORS[ev.priority] || '#1d4ed8';
                 const icon        = CATEGORY_ICONS[ev.category]  || '📅';
-                const isReminder  = ev.kind !== 'event_day';
+                const isReminder  = ev.reminder_kind === 'before' || ev.reminder_kind === 'after';
                 return (
                   <div key={i} style={{ marginBottom: i < eventWeekData.markers[eventTooltip.dateStr].length - 1 ? 10 : 0, borderLeft: `3px solid ${borderColor}`, paddingLeft: 8 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: textColor }}>
                       {icon} {ev.title}
                       {isReminder && (
                         <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 4 }}>
-                          ({ev.kind === 'before' ? `${ev.offset_value} ${ev.offset_unit} before` : `${ev.offset_value} ${ev.offset_unit} after`})
+                          ({`${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind}`})
                         </span>
                       )}
                     </div>
@@ -1004,7 +1048,7 @@ export default function ExercisePlan({ patient }) {
               <div>No exercises planned for this day.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'center' }}>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
-                <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}>⚡ Global Rules</button>
+                <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}><Icon name="bolt" size={16} /> Global Rules</button>
               </div>
             </div>
           ) : (
@@ -1044,7 +1088,7 @@ export default function ExercisePlan({ patient }) {
                     disabled={selectedIds.size === 0}
                     onClick={() => setConfirmBulkDelete(true)}
                   >
-                    🗑️ Delete selected ({selectedIds.size})
+                    <Icon name="trash" size={15} /> Delete selected ({selectedIds.size})
                   </button>
                 </div>
               ) : null}
@@ -1183,12 +1227,12 @@ export default function ExercisePlan({ patient }) {
                 )}
                 {!selectMode && (
                   <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setSelectMode(true)}>
-                    ☑ Select
+                    <Icon name="checkSquare" size={16} /> Select
                   </button>
                 )}
                 {!selectMode && (
                   <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}>
-                    ⚡ Global Rules
+                    <Icon name="bolt" size={16} /> Global Rules
                   </button>
                 )}
               </div>
@@ -1253,7 +1297,7 @@ export default function ExercisePlan({ patient }) {
 
       {/* Add exercise modal */}
       {showAdd && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setShowAdd(false)}>
+        <div className="overlay">
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-hd">
               <span className="modal-title">Add Exercise</span>

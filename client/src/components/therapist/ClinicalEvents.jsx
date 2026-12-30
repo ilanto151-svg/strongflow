@@ -56,7 +56,7 @@ const BLANK = {
   post_reminder_enabled: false,
   post_reminder_offset_value: 1,
   post_reminder_offset_unit: 'weeks',
-  send_push: false,
+  send_push: true,          // new events go to the therapist's phone unless unticked
   notification_time: '08:00',
   is_active: true,
 };
@@ -96,12 +96,13 @@ function reminderSummary(ev) {
 // ── Event form ────────────────────────────────────────────────────────────────
 function EventForm({ initial, onSave, onCancel }) {
   const [f, setF] = useState({ ...BLANK, ...initial });
-  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const [err, setErr] = useState('');
+  const set = (k, v) => { setErr(''); setF(p => ({ ...p, [k]: v })); };
 
   function submit() {
-    if (!f.title.trim()) return alert('Event title is required.');
-    if (f.event_mode === 'one_time' && !f.exact_date)  return alert('Date is required.');
-    if (f.event_mode === 'recurring' && !f.start_date) return alert('Start date is required.');
+    if (!f.title.trim()) return setErr('Please write the event title.');
+    if (f.event_mode === 'one_time' && !f.exact_date)  return setErr('Please choose the date.');
+    if (f.event_mode === 'recurring' && !f.start_date) return setErr('Please choose the start date.');
     onSave(f);
   }
 
@@ -152,7 +153,7 @@ function EventForm({ initial, onSave, onCancel }) {
 
       {/* Scheduling */}
       <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>📅 Schedule</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Schedule</div>
         <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
           {['one_time', 'recurring'].map(mode => (
             <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', fontWeight: f.event_mode === mode ? 700 : 400 }}>
@@ -191,7 +192,7 @@ function EventForm({ initial, onSave, onCancel }) {
 
       {/* Reminders */}
       <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>🔔 Reminders</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Reminders</div>
 
         <div style={{ marginBottom: 6 }}>
           {check('Pre-event reminder', 'pre_reminder_enabled')}
@@ -226,7 +227,7 @@ function EventForm({ initial, onSave, onCancel }) {
 
       {/* Calendar & notifications */}
       <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>📌 Display & Notifications</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Display & Notifications</div>
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
           <div>
             {check('Mark event date in calendar', 'mark_exact_day_in_calendar')}
@@ -262,6 +263,7 @@ function EventForm({ initial, onSave, onCancel }) {
         </label>
       </div>
 
+      {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" onClick={submit}>Save Event</button>
@@ -318,7 +320,7 @@ export default function ClinicalEvents({ patient }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>📅 Clinical Events</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Clinical Events</h3>
           <p style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: 2 }}>{patient.name}</p>
         </div>
         {!showAdd && <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={() => setShowAdd(true)}>+ Add Event</button>}
@@ -403,7 +405,7 @@ export default function ClinicalEvents({ patient }) {
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                       {ev.pre_reminder_enabled && (
                         <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>
-                          🔔 {ev.pre_reminder_offset_value} {ev.pre_reminder_offset_unit} before
+                          Reminder {ev.pre_reminder_offset_value} {ev.pre_reminder_offset_unit} before
                         </span>
                       )}
                       {ev.same_day_reminder_enabled && (
@@ -411,7 +413,7 @@ export default function ClinicalEvents({ patient }) {
                       )}
                       {ev.post_reminder_enabled && (
                         <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>
-                          🔔 {ev.post_reminder_offset_value} {ev.post_reminder_offset_unit} after
+                          Reminder {ev.post_reminder_offset_value} {ev.post_reminder_offset_unit} after
                         </span>
                       )}
                       {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#166534', borderRadius: 6, padding: '2px 8px' }}>📌 Calendar</span>}

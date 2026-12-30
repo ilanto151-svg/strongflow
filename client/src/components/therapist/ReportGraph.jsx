@@ -147,7 +147,7 @@ function MarkerTooltip({ tip }) {
       {tip.type === 'treatment' ? (
         <>
           <div style={{ fontSize: 10, fontWeight: 800, color: '#fca5a5', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
-            🎗️ Treatment Day
+            Treatment day
           </div>
           {tip.items.map((tx, i) => (
             <div key={i} style={{ marginBottom: i < tip.items.length - 1 ? 8 : 0 }}>
@@ -169,7 +169,7 @@ function MarkerTooltip({ tip }) {
       ) : (
         <>
           <div style={{ fontSize: 10, fontWeight: 800, color: '#fde68a', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
-            🔔 Reminder
+            Reminder
           </div>
           {tip.items.map((rm, i) => (
             <div key={i} style={{ marginBottom: i < tip.items.length - 1 ? 8 : 0 }}>

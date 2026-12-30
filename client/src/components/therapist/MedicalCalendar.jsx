@@ -17,16 +17,16 @@ export default function MedicalCalendar({ patient, onClose, initialTab = 'events
     </button>
   );
   return (
-    <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className="overlay">
       <div className="modal" style={{ maxWidth: 720, width: '100%' }} onClick={e => e.stopPropagation()}>
         <div className="modal-hd">
-          <span className="modal-title">🗓️ Medical calendar · {patient.name}</span>
-          <button className="icon-btn" onClick={onClose}>✕</button>
+          <span className="modal-title">Medical calendar · {patient.name}</span>
+          <button className="icon-btn" aria-label="Close" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-            {tabBtn('events', '📅 Events')}
-            {tabBtn('treatments', '💊 Treatment cycles')}
+            {tabBtn('events', 'Events')}
+            {tabBtn('treatments', 'Treatment cycles')}
           </div>
           {tab === 'events' ? <ClinicalEvents patient={patient} /> : <TreatmentSchedule patient={patient} />}
         </div>

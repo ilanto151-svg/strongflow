@@ -122,7 +122,7 @@ export default function ExerciseCard({
                   border: '1px solid #fde68a', borderRadius: 8,
                   padding: '1px 7px', fontWeight: 600, fontSize: 11,
                   whiteSpace: 'nowrap',
-                }}>⛰ {aerEquip.incline}</span>
+                }}>Incline {aerEquip.incline}</span>
               )}
 
               {/* Progression alert — amber */}
@@ -141,7 +141,7 @@ export default function ExerciseCard({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  📈 No progression
+                  No progression
                 </span>
               )}
 
@@ -161,7 +161,7 @@ export default function ExerciseCard({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  🔄 No variation
+                  No variation
                 </span>
               )}
 
@@ -181,7 +181,7 @@ export default function ExerciseCard({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  ⚡ Auto-filled
+                  Auto-filled
                 </span>
               )}
 
@@ -201,7 +201,7 @@ export default function ExerciseCard({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  ✏️ Custom
+                  Custom
                 </span>
               )}
 
@@ -384,7 +384,7 @@ export default function ExerciseCard({
             )}
             {ex.link && (
               <a href={ex.link} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--blue)' }}>
-                🔗 Reference
+                Reference link
               </a>
             )}
             {ex.img_data && (
@@ -397,7 +397,7 @@ export default function ExerciseCard({
       </div>
 
       {editing && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setEditing(false)}>
+        <div className="overlay">
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-hd">
               <span className="modal-title">Edit Exercise</span>

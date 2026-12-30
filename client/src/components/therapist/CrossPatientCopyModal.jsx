@@ -69,7 +69,7 @@ export default function CrossPatientCopyModal({
   }, [sourcePatient.id]);
 
   function handleCopy() {
-    if (!dstPid) { alert('Please select a target patient.'); return; }
+    if (!dstPid) return; // the Copy button stays off until a patient is chosen
 
     if (mode === 'week') {
       onCopy({ dst_pid: dstPid, dst_week_offset: toWeek, mode: copyMode });
