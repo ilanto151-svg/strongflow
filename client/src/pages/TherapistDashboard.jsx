@@ -5,7 +5,8 @@ import ExercisePlan from '../components/therapist/ExercisePlan';
 import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
 import Insights from '../components/therapist/Insights';
-import { initials } from '../utils/calendar';
+import { initials, currentWeekOffset } from '../utils/calendar';
+import Ring from '../components/shared/Ring';
 import Icon from '../components/shared/Icon';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
 import TodayReminders from '../components/therapist/TodayReminders';
@@ -22,6 +23,12 @@ export default function TherapistDashboard() {
   const [nameInput,       setNameInput]       = useState('');
 
   const [patientsError, setPatientsError] = useState(false);
+  // This week for each patient: days with a plan, and days the patient sent
+  const [week, setWeek] = useState({});
+  function loadWeek() {
+    api.get('/therapist/week', { params: { week_key: currentWeekOffset() * 7 } })
+      .then(r => setWeek(r.data || {})).catch(() => {});
+  }
 
   function loadPatients() {
     api.get('/patients').then(r => {
@@ -38,6 +45,7 @@ export default function TherapistDashboard() {
       setNameInput(r.data.name || '');
     }).catch(() => {});
     loadPatients();
+    loadWeek();
   }, []);
 
   function selectPatient(p) {
@@ -118,12 +126,22 @@ export default function TherapistDashboard() {
               className={`patient-list-item${activePatient?.id === p.id ? ' active' : ''}`}
               onClick={() => selectPatient(p)}
             >
-              <div className="pt-avatar">{initials(p.name)}</div>
+              {week[p.id]?.planned > 0 ? (
+                <div className="pt-ring">
+                  <Ring value={week[p.id].done} total={week[p.id].planned} size={40} stroke={5} color="var(--c-lime)"
+                    label={`${p.name}: ${week[p.id].done} of ${week[p.id].planned} workouts this week`}>
+                    <span className="pt-ring-txt">{initials(p.name)}</span>
+                  </Ring>
+                </div>
+              ) : (
+                <div className="pt-avatar">{initials(p.name)}</div>
+              )}
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.diagnosis || p.phone}</div>
               </div>
-              {p.status !== 'active' && <span className="status-badge status-inactive" style={{ marginLeft: 'auto', flexShrink: 0 }}>Inactive</span>}
+              {week[p.id]?.planned > 0 && <span className="pt-week">{week[p.id].done}/{week[p.id].planned}</span>}
+              {p.status !== 'active' && <span className="status-badge status-inactive" style={{ marginLeft: week[p.id]?.planned > 0 ? 6 : 'auto', flexShrink: 0 }}>Inactive</span>}
             </button>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SplitPhoto from '../shared/SplitPhoto';
 import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS } from '../../constants';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
@@ -129,7 +130,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
   function handleRemoveImage(e) {
     e.preventDefault();
     e.stopPropagation();
-    setForm(f => ({ ...f, img_data: '', img_url: '' }));
+    setForm(f => ({ ...f, img_data: '', img_url: '', img_split: false }));
   }
 
   function addInterval() {
@@ -303,7 +304,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                       type="checkbox"
                       checked={progressive}
                       onChange={e => toggleProgressive(e.target.checked)}
-                      style={{ width: 15, height: 15, accentColor: '#3b82f6' }}
+                      style={{ width: 15, height: 15, accentColor: 'var(--c-cyan)' }}
                     />
                     <span style={{ fontWeight: 600, color: 'var(--gray-700)' }}>
                       Progressive sets (different reps / weight per set)
@@ -313,7 +314,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
 
                 {/* Per-set table */}
                 {progressive && (form.set_overrides || []).length > 0 && (
-                  <div style={{ marginBottom: 12, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
+                  <div style={{ marginBottom: 12, background: 'var(--c-surface-2)', border: '1px solid var(--c-line)', borderRadius: 8, padding: '10px 12px' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-500)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.4 }}>
                       Per-set prescription
                     </div>
@@ -553,6 +554,21 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                     style={{ maxHeight: 120, borderRadius: 8, display: 'block', marginBottom: 4 }}
                   />
                 </div>
+              )}
+
+              {form.img_data && (
+                <label className="sp-check">
+                  <input type="checkbox" checked={!!form.img_split}
+                    onChange={e => set('img_split', e.target.checked)} />
+                  <span>
+                    Start &amp; end in one picture
+                    <small>Left half is the start, right half is the end. The patient can play them in turn.</small>
+                  </span>
+                </label>
+              )}
+              {form.img_data && form.img_split && (
+                <SplitPhoto small src={form.img_data} alt={form.name}
+                  crossOrigin={/\/api\/img\//.test(form.img_data || '') ? 'anonymous' : undefined} />
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

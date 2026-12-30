@@ -79,7 +79,7 @@ export default function PatientManager({ onPatientsChanged }) {
           <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => setShowAdd(true)}>Add First Patient</button>
         </div>
       ) : (
-        <div style={{ background: '#fff', borderRadius: 16, border: '1px solid var(--gray-200)', overflow: 'hidden', boxShadow: 'var(--shadow)' }}>
+        <div style={{ background: 'var(--c-card)', borderRadius: 16, border: '1px solid var(--gray-200)', overflow: 'hidden', boxShadow: 'var(--shadow)' }}>
           <table className="pm-table">
             <thead>
               <tr>
@@ -112,7 +112,7 @@ export default function PatientManager({ onPatientsChanged }) {
                     <span className={`status-badge ${p.status === 'active' ? 'status-active' : 'status-inactive'}`}>
                       {p.status === 'active' ? '● Active' : '○ Inactive'}
                     </span>
-                    <div style={{ fontSize: 11, marginTop: 4, color: p.pin_reset_requested_at ? '#b45309' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
+                    <div style={{ fontSize: 11, marginTop: 4, color: p.pin_reset_requested_at ? 'var(--c-amber)' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
                       {p.pin_reset_requested_at ? 'Forgot code' : p.has_pin ? 'Code set' : 'No code yet'}
                     </div>
                   </td>

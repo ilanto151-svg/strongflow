@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
+import Icon from '../components/shared/Icon';
 
 // Screen IDs: role | t-setup | t-login | t-forgot | t-reset | patient
 export default function Login() {
@@ -158,12 +159,12 @@ export default function Login() {
           <div>
             <div className="splash-prompt">Who are you?</div>
             <button className="role-card" onClick={() => { setError(''); go(isSetup ? 't-login' : 't-setup'); }}>
-              <div className="role-icon t">🩺</div>
-              <div><div className="role-title">Therapist</div><div className="role-desc">Build exercise plans and manage your patients</div></div>
+              <div className="role-icon t"><Icon name="stethoscope" size={26} /></div>
+              <div className="role-title">Therapist</div>
             </button>
             <button className="role-card" onClick={() => go('patient')}>
-              <div className="role-icon p">🌿</div>
-              <div><div className="role-title">Patient</div><div className="role-desc">View your plan and complete your daily check-in</div></div>
+              <div className="role-icon p"><Icon name="activity" size={26} /></div>
+              <div className="role-title">Patient</div>
             </button>
           </div>
         )}
@@ -199,7 +200,7 @@ export default function Login() {
                 <input className="auth-field" type={showPw?'text':'password'} placeholder="Password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key==='Enter' && handleLogin()} autoComplete="current-password" autoFocus />
                 <PwEye show={showPw} toggle={() => setShowPw(p => !p)} />
               </div>
-              <div className="auth-error" style={success ? { color:'#86efac' } : {}}>{error || success}</div>
+              <div className="auth-error" style={success ? { color:'var(--c-lime-line)' } : {}}>{error || success}</div>
               <button className="auth-btn" onClick={handleLogin} disabled={loading}>{loading ? 'Signing in…' : 'Sign In →'}</button>
               <div style={{ textAlign:'center', marginTop:4 }}>
                 <button className="auth-link" onClick={() => go('t-forgot')}>Forgot password?</button>
@@ -272,7 +273,7 @@ export default function Login() {
                 />
               )}
               <div className="phone-error">{error}</div>
-              {success && <div style={{ color:'#86efac', fontSize:13, textAlign:'center' }}>{success}</div>}
+              {success && <div style={{ color:'var(--c-lime-line)', fontSize:13, textAlign:'center' }}>{success}</div>}
               <button className="phone-login-btn" onClick={handlePin} disabled={loading}>
                 {loading ? 'Checking…' : (pinStep === 'set' ? 'Save code and sign in →' : 'Sign in →')}
               </button>

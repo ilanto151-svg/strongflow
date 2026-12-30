@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { formatSeconds } from '../../utils/duration';
 import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
+import Ring from '../shared/Ring';
 
 // Floating countdown timer for the patient screen.
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
@@ -16,6 +17,11 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const [finished, setFinished]   = useState(false);
   const [screenOn, setScreenOn]   = useState(false);
   const [voice, setVoice]         = useState(voiceOn);
+  // Big timer that fills the screen, or the small one at the bottom: the patient chooses, and the phone remembers
+  const [full, setFull] = useState(() => { try { return localStorage.getItem('sf_timer_full') === '1'; } catch { return false; } });
+  function toggleFull() {
+    setFull(f => { const n = !f; try { localStorage.setItem('sf_timer_full', n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  }
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
   const idxRef = useRef(0);
@@ -145,7 +151,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const phase = finished ? '' : step.say === 'Work' ? ' work' : step.say === 'Rest' ? ' rest' : '';
 
   return (
-    <div className={`ex-timer${finished ? ' finished' : ''}${phase}`} role="timer" aria-live="polite">
+    <div className={`ex-timer${finished ? ' finished' : ''}${phase}${full ? ' full' : ''}`} role="timer" aria-live="polite">
       <div className="ex-timer-head">
         <div style={{ minWidth: 0 }}>
           <div className="ex-timer-title">{timer.title}</div>
@@ -154,6 +160,8 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+          <button className="ex-timer-size" onClick={toggleFull}
+            aria-label={full ? 'Small timer' : 'Full screen timer'}>{full ? 'Small' : 'Full screen'}</button>
           <button className="ex-timer-close" style={{ fontSize: 18 }} onClick={toggleVoice}
             aria-label={voice ? 'Turn voice off' : 'Turn voice on'} title={voice ? 'Voice on' : 'Voice off'}>
             {voice ? '🔊' : '🔇'}
@@ -169,11 +177,17 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         </div>
       )}
 
-      <div className="ex-timer-time">
-        {finished ? (steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!") : formatSeconds(remaining / 1000)}
-      </div>
-
-      <div className="ex-timer-bar"><div style={{ width: `${pct}%` }} /></div>
+      {finished ? (
+        <div className="ex-timer-time">{steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!"}</div>
+      ) : (
+        <div className="ex-timer-ring">
+          <Ring value={100 - pct} total={100} size={full ? 280 : 180} stroke={full ? 24 : 16}
+            color={step.say === 'Rest' ? 'var(--c-cyan)' : step.say === 'Work' ? 'var(--c-red)' : 'var(--c-lime)'}
+            label={`${formatSeconds(remaining / 1000)} left`}>
+            <span className="ex-timer-time">{formatSeconds(remaining / 1000)}</span>
+          </Ring>
+        </div>
+      )}
 
       {multi && !finished && steps[idx + 1] && (
         <div className="ex-timer-next">Next: {steps[idx + 1].label} · {formatSeconds(steps[idx + 1].seconds)}</div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from '../shared/Modal';
 import { TYPE_META, RPE } from '../../constants';
+import Icon from '../shared/Icon';
 
 // One place to finish the day: effort per exercise type, how the patient feels,
 // a thumbs up/down on the plan and a note. "Send" sends it all in one report.
@@ -8,10 +9,10 @@ import { TYPE_META, RPE } from '../../constants';
 
 // 0-10 answer as one row of number buttons. Nothing is chosen until the patient taps,
 // so an answer the patient skipped is sent as empty, not as a made-up number.
-function Scale({ id, label, value, onChange, hint, words = false, ends }) {
+function Scale({ id, label, value, onChange, hint, words = false, ends, color }) {
   const chosen = value !== '' && value != null;
   return (
-    <div className="fw-scale" role="group" aria-labelledby={`${id}-label`}>
+    <div className="fw-scale" role="group" aria-labelledby={`${id}-label`} style={color ? { '--sc': color } : undefined}>
       <div className="fw-scale-head">
         <span id={`${id}-label`} className="fw-scale-label">{label}</span>
         <span className={`fw-scale-value${chosen ? '' : ' is-empty'}`}>
@@ -95,13 +96,13 @@ export default function FinishWorkout({
             return (
               <div key={type}>
                 {target != null && (
-                  <div style={{ fontSize: 12, color: '#166534', marginBottom: 2 }}>
-                    🎯 Target: {target} – {RPE[target]}
+                  <div style={{ fontSize: 12, color: 'var(--c-lime-text)', marginBottom: 2 }}>
+                    Target: {target} – {RPE[target]}
                   </div>
                 )}
                 <Scale id={`fw-rpe-${type}`}
                   label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type} effort`}
-                  value={v} words
+                  value={v} words color={TYPE_META[type]?.ring || TYPE_META[type]?.color}
                   onChange={val => setTypeRpe(type, val)} />
               </div>
             );
@@ -115,9 +116,9 @@ export default function FinishWorkout({
             How do you feel?
           </div>
         )}
-        <Scale id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain}      ends={['no pain', 'worst pain']} />
-        <Scale id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue}   ends={['no fatigue', 'exhausted']} />
-        <Scale id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} ends={['very bad', 'very good']} />
+        <Scale id="fw-pain"      label="🤕 Pain"      color="var(--c-red)"    value={pain}      onChange={setPain}      ends={['no pain', 'worst pain']} />
+        <Scale id="fw-fatigue"   label="😴 Fatigue"   color="var(--c-amber)"  value={fatigue}   onChange={setFatigue}   ends={['no fatigue', 'exhausted']} />
+        <Scale id="fw-wellbeing" label="😊 Wellbeing" color="var(--c-violet)" value={wellbeing} onChange={setWellbeing} ends={['very bad', 'very good']} />
       </div>
 
       {isWorkout && onPlanRating && (
@@ -131,12 +132,12 @@ export default function FinishWorkout({
                   onClick={() => onPlanRating(liked)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 7, flex: 1, justifyContent: 'center',
-                    background: active ? (liked ? '#dcfce7' : '#fee2e2') : 'var(--gray-100)',
-                    border: `1px solid ${active ? (liked ? '#86efac' : '#fca5a5') : 'var(--gray-200)'}`,
+                    background: active ? (liked ? 'var(--c-lime-bg)' : 'var(--c-red-bg)') : 'var(--gray-100)',
+                    border: `1px solid ${active ? (liked ? 'var(--c-lime-line)' : 'var(--c-red-line)') : 'var(--gray-200)'}`,
                     borderRadius: 10, padding: '8px 12px', cursor: 'pointer', fontSize: 18,
                   }}>
-                  {liked ? '👍' : '👎'}
-                  <span style={{ fontSize: 13, color: active ? (liked ? '#16a34a' : '#dc2626') : 'var(--gray-500)' }}>
+                  <Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} />
+                  <span style={{ fontSize: 13, color: active ? (liked ? 'var(--c-lime)' : 'var(--c-red)') : 'var(--gray-500)' }}>
                     {liked ? 'Liked it' : 'Not for me'}
                   </span>
                 </button>

@@ -30,9 +30,9 @@ const CATEGORY_ICONS = {
 };
 
 const PRIORITY_META = {
-  info:      { label: 'Info',      bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
-  caution:   { label: 'Caution',   bg: '#fffbeb', color: '#92400e', border: '#fde68a' },
-  important: { label: 'Important', bg: '#fef2f2', color: '#991b1b', border: '#fca5a5' },
+  info:      { label: 'Info',      bg: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', border: 'var(--c-cyan-line)' },
+  caution:   { label: 'Caution',   bg: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', border: 'var(--c-amber-line)' },
+  important: { label: 'Important', bg: 'var(--c-red-bg)', color: 'var(--c-red-text)', border: 'var(--c-red-line)' },
 };
 
 const BLANK = {
@@ -148,7 +148,7 @@ function EventForm({ initial, onSave, onCancel }) {
   const [more, setMore] = useState(usesExtras);
 
   return (
-    <div style={{ background: '#f8fafc', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
+    <div style={{ background: 'var(--c-surface-2)', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
 
       {row('Event *', <input className="form-input" value={f.title} onChange={e => set('title', e.target.value)} placeholder="e.g. PET-CT, Blood test, Oncology follow-up" />)}
 
@@ -328,20 +328,20 @@ export default function ClinicalEvents({ patient }) {
         const next       = nextOccurrence(ev);
 
         return (
-          <div key={ev.id} style={{ border: `1px solid ${pm.border}`, borderRadius: 12, marginBottom: 10, overflow: 'hidden', background: '#fff' }}>
+          <div key={ev.id} style={{ border: `1px solid ${pm.border}`, borderRadius: 12, marginBottom: 10, overflow: 'hidden', background: 'var(--c-card)' }}>
 
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer', background: isExpanded ? pm.bg : '#fff' }}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer', background: isExpanded ? pm.bg : 'var(--c-card)' }}
               onClick={() => setExpanded(isExpanded ? null : ev.id)}>
               <Icon name={icon} size={20} style={{ color: 'var(--gray-600)' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{ev.title}</span>
-                  {ev.event_type && <span style={{ fontSize: 11, background: '#f3f4f6', color: 'var(--gray-600)', borderRadius: 6, padding: '1px 7px' }}>{ev.event_type}</span>}
+                  {ev.event_type && <span style={{ fontSize: 11, background: 'var(--c-surface-2)', color: 'var(--gray-600)', borderRadius: 6, padding: '1px 7px' }}>{ev.event_type}</span>}
                   <span style={{ fontSize: 11, background: pm.bg, color: pm.color, border: `1px solid ${pm.border}`, borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                     {pm.label}
                   </span>
-                  <span style={{ fontSize: 11, background: ev.is_active ? '#dcfce7' : '#f3f4f6', color: ev.is_active ? '#166534' : 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                  <span style={{ fontSize: 11, background: ev.is_active ? 'var(--c-lime-bg)' : 'var(--c-surface-2)', color: ev.is_active ? 'var(--c-lime-text)' : 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                     {ev.is_active ? '● Active' : '○ Inactive'}
                   </span>
                   <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>
@@ -389,24 +389,24 @@ export default function ClinicalEvents({ patient }) {
                     {/* Reminder summary */}
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                       {ev.pre_reminder_enabled && (
-                        <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>
+                        <span style={{ fontSize: 12, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '2px 8px' }}>
                           Reminder {ev.pre_reminder_offset_value} {ev.pre_reminder_offset_unit} before
                         </span>
                       )}
                       {ev.same_day_reminder_enabled && (
-                        <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>Same day</span>
+                        <span style={{ fontSize: 12, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '2px 8px' }}>Same day</span>
                       )}
                       {ev.post_reminder_enabled && (
-                        <span style={{ fontSize: 12, background: '#eff6ff', color: '#1d4ed8', borderRadius: 6, padding: '2px 8px' }}>
+                        <span style={{ fontSize: 12, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '2px 8px' }}>
                           Reminder {ev.post_reminder_offset_value} {ev.post_reminder_offset_unit} after
                         </span>
                       )}
-                      {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: '#f0fdf4', color: '#166534', borderRadius: 6, padding: '2px 8px' }}>Calendar</span>}
-                      {ev.send_push      && <span style={{ fontSize: 12, background: '#faf5ff', color: '#7c3aed', borderRadius: 6, padding: '2px 8px' }}>Phone</span>}
+                      {ev.mark_exact_day_in_calendar && <span style={{ fontSize: 12, background: 'var(--c-lime-bg)', color: 'var(--c-lime-text)', borderRadius: 6, padding: '2px 8px' }}>Calendar</span>}
+                      {ev.send_push      && <span style={{ fontSize: 12, background: 'var(--c-violet-bg)', color: 'var(--c-violet-text)', borderRadius: 6, padding: '2px 8px' }}>Phone</span>}
                     </div>
 
                     {ev.notes && (
-                      <div style={{ marginTop: 10, fontSize: 13, color: 'var(--gray-600)', background: '#fafafa', borderRadius: 8, padding: '8px 10px', borderLeft: `3px solid ${pm.border}` }}>
+                      <div style={{ marginTop: 10, fontSize: 13, color: 'var(--gray-600)', background: 'var(--c-surface-2)', borderRadius: 8, padding: '8px 10px', borderLeft: `3px solid ${pm.border}` }}>
                         {ev.notes}
                       </div>
                     )}

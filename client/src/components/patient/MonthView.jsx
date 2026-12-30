@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TYPE_META } from '../../constants';
 import { dateToKey, today, isSameDay, fmtDate, localDateStr } from '../../utils/calendar';
+import Icon from '../shared/Icon';
 
 export default function MonthView({
   exercises,
@@ -89,21 +90,21 @@ export default function MonthView({
           // Border and background — subtle treatments use softer gray styling
           const borderColor = isSel
             ? 'var(--blue)'
-            : hasTx && !subtleOnly && isStartDay ? '#fca5a5'
-            : hasTx && !subtleOnly ? '#fecaca'
-            : hasTx && subtleOnly ? '#e7e5e4'
-            : hasRm ? '#fde68a'
-            : hasPause ? '#d6d3d1'
+            : hasTx && !subtleOnly && isStartDay ? 'var(--c-red-line)'
+            : hasTx && !subtleOnly ? 'var(--c-red-line)'
+            : hasTx && subtleOnly ? 'var(--c-line)'
+            : hasRm ? 'var(--c-amber-line)'
+            : hasPause ? 'var(--c-line-2)'
             : 'var(--gray-200)';
           const borderWidth = isSel ? 2 : (hasTx || hasRm || hasPause) ? 1.5 : 1;
           const bgColor     = isToday
             ? 'var(--blue-bg)'
-            : hasTx && !subtleOnly && isStartDay ? '#fff5f5'
-            : hasTx && !subtleOnly ? '#fff9f9'
-            : hasTx && subtleOnly ? '#fafaf9'
-            : hasRm ? '#fffdf0'
-            : hasPause ? '#fafaf9'
-            : '#fff';
+            : hasTx && !subtleOnly && isStartDay ? 'var(--c-red-bg)'
+            : hasTx && !subtleOnly ? 'var(--c-red-bg)'
+            : hasTx && subtleOnly ? 'var(--c-surface-2)'
+            : hasRm ? 'var(--c-amber-bg)'
+            : hasPause ? 'var(--c-surface-2)'
+            : 'var(--c-card)';
 
           return (
             <button key={i}
@@ -125,7 +126,7 @@ export default function MonthView({
               {types.length > 0 && (
                 <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {types.map(tp => (
-                    <span key={tp} style={{ fontSize: 11 }}>{TYPE_META[tp]?.icon}</span>
+                    <Icon key={tp} name={TYPE_META[tp]?.iconName} size={11} style={{ color: TYPE_META[tp]?.ring }} />
                   ))}
                 </div>
               )}
@@ -134,8 +135,8 @@ export default function MonthView({
               {(hasTx || hasRm || hasPause) && (
                 <div style={{ display: 'flex', gap: 3, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
                   {hasTx && !subtleOnly && isStartDay  && <span style={{ fontSize: 11, lineHeight: 1 }}>🎗️</span>}
-                  {hasTx && !subtleOnly && !isStartDay && <span style={{ width: 14, height: 3, background: '#fca5a5', borderRadius: 2, display: 'inline-block' }} />}
-                  {hasTx && subtleOnly  && <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#a8a29e', display: 'inline-block' }} />}
+                  {hasTx && !subtleOnly && !isStartDay && <span style={{ width: 14, height: 3, background: 'var(--c-red-line)', borderRadius: 2, display: 'inline-block' }} />}
+                  {hasTx && subtleOnly  && <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--c-muted)', display: 'inline-block' }} />}
                   {hasRm && <span style={{ fontSize: 11, lineHeight: 1 }}>🔔</span>}
                   {hasPause && !hasTx && <span style={{ fontSize: 11, lineHeight: 1 }}>⏸</span>}
                 </div>
@@ -147,7 +148,7 @@ export default function MonthView({
 
       {/* Selected day detail panel */}
       {selected && (
-        <div style={{ marginTop: 20, padding: 16, background: '#fff', borderRadius: 16, border: '1px solid var(--gray-200)', boxShadow: 'var(--shadow)' }}>
+        <div style={{ marginTop: 20, padding: 16, background: 'var(--c-card)', borderRadius: 16, border: '1px solid var(--gray-200)', boxShadow: 'var(--shadow)' }}>
 
           {/* Date heading */}
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>{fmtDate(selected)}</div>
@@ -155,22 +156,22 @@ export default function MonthView({
           {/* ── Pause section ── */}
           {selPm.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#78716c', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-muted)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
                 ⏸ Treatment Hold
               </div>
               {selPm.map((pm, i) => (
                 <div key={i} style={{
-                  background: '#fafaf9', border: '1px solid #d6d3d1',
+                  background: 'var(--c-surface-2)', border: '1px solid var(--c-line-2)',
                   borderRadius: 8, padding: '8px 10px',
                   marginBottom: i < selPm.length - 1 ? 6 : 0,
                 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: '#57534e' }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-muted)' }}>
                     {pm.name}
                     {pm.treatment_type && (
-                      <span style={{ fontWeight: 400, color: '#78716c', marginLeft: 6 }}>{pm.treatment_type}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--c-muted)', marginLeft: 6 }}>{pm.treatment_type}</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: '#78716c', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: 'var(--c-muted)', marginTop: 2 }}>
                     Scheduled cycle — currently on hold
                   </div>
                 </div>
@@ -181,29 +182,29 @@ export default function MonthView({
           {/* ── Treatment section ── */}
           {selTx.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#991b1b', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-red-text)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
                 🎗️ Treatment Day
               </div>
               {selTx.map((tx, i) => (
                 <div key={i} style={{
-                  background: tx.day_of_span === 1 ? '#fef2f2' : '#fff5f5',
-                  border: `1px solid ${tx.day_of_span === 1 ? '#fca5a5' : '#fecaca'}`,
+                  background: tx.day_of_span === 1 ? 'var(--c-red-bg)' : 'var(--c-red-bg)',
+                  border: `1px solid ${tx.day_of_span === 1 ? 'var(--c-red-line)' : 'var(--c-red-line)'}`,
                   borderRadius: 8, padding: '8px 10px',
                   marginBottom: i < selTx.length - 1 ? 6 : 0,
                 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: '#991b1b' }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-red-text)' }}>
                     {tx.name}
                     {tx.treatment_type && (
-                      <span style={{ fontWeight: 400, color: '#b91c1c', marginLeft: 6 }}>{tx.treatment_type}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--c-red-text)', marginLeft: 6 }}>{tx.treatment_type}</span>
                     )}
                   </div>
                   {tx.duration_days > 1 && (
-                    <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontWeight: 600 }}>
+                    <div style={{ fontSize: 11, color: 'var(--c-red-text)', marginTop: 2, fontWeight: 600 }}>
                       Day {tx.day_of_span} of {tx.duration_days}
                     </div>
                   )}
                   {tx.notes && (
-                    <div style={{ fontSize: 12, color: '#7f1d1d', marginTop: 3 }}>{tx.notes}</div>
+                    <div style={{ fontSize: 12, color: 'var(--c-red-text)', marginTop: 3 }}>{tx.notes}</div>
                   )}
                 </div>
               ))}
@@ -218,11 +219,11 @@ export default function MonthView({
               </div>
               {selTxHidden.map((tx, i) => (
                 <div key={i} style={{
-                  background: '#f8fafc', border: '1px solid #e2e8f0',
+                  background: 'var(--c-surface-2)', border: '1px solid var(--c-line)',
                   borderRadius: 8, padding: '8px 10px',
                   marginBottom: i < selTxHidden.length - 1 ? 6 : 0,
                 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: '#64748b' }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--c-muted)' }}>
                     {tx.name}
                     {tx.treatment_type && (
                       <span style={{ fontWeight: 400, color: 'var(--gray-400)', marginLeft: 6 }}>{tx.treatment_type}</span>
@@ -237,24 +238,24 @@ export default function MonthView({
           {/* ── Reminder section ── */}
           {selRm.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#92400e', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
                 🔔 Reminders
               </div>
               {selRm.map((rm, i) => (
                 <div key={i} style={{
-                  background: '#fffbeb', border: '1px solid #fde68a',
+                  background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)',
                   borderRadius: 8, padding: '8px 10px',
                   marginBottom: i < selRm.length - 1 ? 6 : 0,
                 }}>
                   {rm.message && (
-                    <div style={{ fontWeight: 600, fontSize: 13, color: '#78350f', marginBottom: 2 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 2 }}>
                       {rm.message}
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: '#92400e' }}>
+                  <div style={{ fontSize: 12, color: 'var(--c-amber-text)' }}>
                     {rm.treatment_name}
                     {rm.timing && (
-                      <span style={{ fontWeight: 400, color: '#b45309', marginLeft: 6 }}>· {rm.timing}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--c-amber-text)', marginLeft: 6 }}>· {rm.timing}</span>
                     )}
                   </div>
                 </div>
@@ -271,7 +272,7 @@ export default function MonthView({
               return (
                 <div key={ex.instance_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--gray-100)' }}>
                   <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 36, height: 36 }}>
-                    {ex.image || meta.icon}
+                    {ex.image || <Icon name={meta.iconName} size={22} />}
                   </div>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{ex.name}</div>

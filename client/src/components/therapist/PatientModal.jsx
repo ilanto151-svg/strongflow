@@ -234,7 +234,7 @@ export default function PatientModal({ initial, onSave, onClose }) {
             ) : (
               <div key={entry.id} style={{
                 border: '1px solid var(--gray-200)', borderRadius: 12, padding: '12px 14px',
-                marginBottom: 8, background: '#fff', boxShadow: 'var(--shadow)'
+                marginBottom: 8, background: 'var(--c-card)', boxShadow: 'var(--shadow)'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>{fmtDate(entry.date)}</span>

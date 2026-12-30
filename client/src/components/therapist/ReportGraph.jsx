@@ -14,9 +14,9 @@ function ChartIcon({ name, x, y, color }) {
 }
 
 const METRICS = [
-  { key: 'fatigue',   label: 'Fatigue',   color: '#ef4444', lowerIsBetter: true },
-  { key: 'pain',      label: 'Pain',      color: '#f59e0b', lowerIsBetter: true },
-  { key: 'wellbeing', label: 'Wellbeing', color: '#22c55e', lowerIsBetter: false },
+  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-red-text)', lowerIsBetter: true },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-amber-text)', lowerIsBetter: true },
+  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-lime-text)', lowerIsBetter: false },
 ];
 
 // SVG chart layout constants
@@ -147,7 +147,7 @@ function MarkerTooltip({ tip }) {
       position: 'fixed',
       top:  tip.clientY - 16,
       left: tip.clientX + 14,
-      background: '#1e293b', color: '#f8fafc',
+      background: 'var(--c-text)', color: 'var(--c-surface-2)',
       borderRadius: 10, padding: '10px 14px',
       fontSize: 12,
       pointerEvents: 'none', zIndex: 9999,
@@ -157,29 +157,29 @@ function MarkerTooltip({ tip }) {
     }}>
       {tip.type === 'treatment' ? (
         <>
-          <div style={{ fontSize: 10, fontWeight: 800, color: '#fca5a5', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--c-red-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
             Treatment day
           </div>
           {tip.items.map((tx, i) => (
             <div key={i} style={{ marginBottom: i < tip.items.length - 1 ? 8 : 0 }}>
               <div style={{ fontWeight: 700, fontSize: 13 }}>{tx.name}</div>
               {tx.treatment_type && (
-                <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 1 }}>{tx.treatment_type}</div>
+                <div style={{ color: 'var(--c-muted)', fontSize: 11, marginTop: 1 }}>{tx.treatment_type}</div>
               )}
               {tx.duration_days > 1 && (
-                <div style={{ color: '#fca5a5', fontSize: 11, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ color: 'var(--c-red-line)', fontSize: 11, fontWeight: 600, marginTop: 2 }}>
                   Day {tx.day_of_span} of {tx.duration_days}
                 </div>
               )}
               {tx.notes && (
-                <div style={{ color: '#cbd5e1', fontSize: 11, marginTop: 3, fontStyle: 'italic' }}>{tx.notes}</div>
+                <div style={{ color: 'var(--c-line-2)', fontSize: 11, marginTop: 3, fontStyle: 'italic' }}>{tx.notes}</div>
               )}
             </div>
           ))}
         </>
       ) : (
         <>
-          <div style={{ fontSize: 10, fontWeight: 800, color: '#fde68a', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
+          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--c-amber-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
             Reminder
           </div>
           {tip.items.map((rm, i) => (
@@ -187,15 +187,15 @@ function MarkerTooltip({ tip }) {
               {rm.message && (
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{rm.message}</div>
               )}
-              <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 1 }}>{rm.treatment_name}</div>
+              <div style={{ color: 'var(--c-muted)', fontSize: 11, marginTop: 1 }}>{rm.treatment_name}</div>
               {rm.timing && (
-                <div style={{ color: '#fbbf24', fontSize: 11, marginTop: 2 }}>· {rm.timing}</div>
+                <div style={{ color: 'var(--c-amber-text)', fontSize: 11, marginTop: 2 }}>· {rm.timing}</div>
               )}
             </div>
           ))}
         </>
       )}
-      <div style={{ fontSize: 10, color: '#64748b', marginTop: 7, borderTop: '1px solid #334155', paddingTop: 5 }}>
+      <div style={{ fontSize: 10, color: 'var(--c-muted)', marginTop: 7, borderTop: '1px solid var(--c-text-2)', paddingTop: 5 }}>
         {date}
       </div>
     </div>
@@ -266,8 +266,8 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           <rect key={`pause${i}`}
             x={band.x1} y={PAD_T}
             width={band.x2 - band.x1} height={PLOT_H}
-            fill="#94a3b8" fillOpacity={0.08}
-            stroke="#94a3b8" strokeWidth={0.5} strokeOpacity={0.25}
+            fill="var(--c-muted)" fillOpacity={0.08}
+            stroke="var(--c-muted)" strokeWidth={0.5} strokeOpacity={0.25}
           >
             <title>{band.name} — on hold</title>
           </rect>
@@ -276,8 +276,8 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
         {/* Y-axis grid + labels */}
         {[0, 2, 4, 6, 8, 10].map(v => (
           <g key={v}>
-            <line x1={PAD_L} y1={yOf(v)} x2={SVG_W - PAD_R} y2={yOf(v)} stroke="#f1f5f9" strokeWidth={1} />
-            <text x={PAD_L - 4} y={yOf(v) + 3.5} textAnchor="end" fontSize={8} fill="#94a3b8">{v}</text>
+            <line x1={PAD_L} y1={yOf(v)} x2={SVG_W - PAD_R} y2={yOf(v)} stroke="var(--c-surface-2)" strokeWidth={1} />
+            <text x={PAD_L - 4} y={yOf(v) + 3.5} textAnchor="end" fontSize={8} fill="var(--c-muted)">{v}</text>
           </g>
         ))}
 
@@ -290,12 +290,12 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
               onMouseLeave={() => setMarkerTip(null)}>
               <rect x={m.x - 8} y={0} width={16} height={SVG_H} fill="transparent" />
               <line x1={m.x} y1={PAD_T} x2={m.x} y2={PAD_T + PLOT_H}
-                stroke={isSubtle ? 'rgba(252,165,165,0.3)' : '#fca5a5'}
+                stroke={isSubtle ? 'rgba(252,165,165,0.3)' : 'var(--c-red-line)'}
                 strokeWidth={isSubtle ? 1 : 1.5}
                 strokeDasharray={isSubtle ? '2,5' : '4,3'} />
               {isSubtle
-                ? <circle cx={m.x} cy={PAD_T - 5} r={3} fill="none" stroke="#d6d3d1" strokeWidth={1} />
-                : <ChartIcon name="ribbon" x={m.x} y={PAD_T - 9} color="#ef4444" />
+                ? <circle cx={m.x} cy={PAD_T - 5} r={3} fill="none" stroke="var(--c-line-2)" strokeWidth={1} />
+                : <ChartIcon name="ribbon" x={m.x} y={PAD_T - 9} color="var(--c-red)" />
               }
             </g>
           );
@@ -310,8 +310,8 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
               onMouseLeave={() => setMarkerTip(null)}>
               <rect x={rx - 7} y={0} width={14} height={SVG_H} fill="transparent" />
               <line x1={rx} y1={PAD_T} x2={rx} y2={PAD_T + PLOT_H}
-                stroke="#fde68a" strokeWidth={1.5} strokeDasharray="3,3" />
-              <ChartIcon name="bell" x={rx} y={PAD_T - 9} color="#d97706" />
+                stroke="var(--c-amber-line)" strokeWidth={1.5} strokeDasharray="3,3" />
+              <ChartIcon name="bell" x={rx} y={PAD_T - 9} color="var(--c-amber)" />
             </g>
           );
         })}
@@ -340,7 +340,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
             <circle key={i}
               cx={xOf(i)} cy={yOf(pt.value)}
               r={hovered ? 5.5 : 3.5}
-              fill={hovered ? color : '#fff'} stroke={color} strokeWidth={2}
+              fill={hovered ? color : 'var(--c-card)'} stroke={color} strokeWidth={2}
               style={{ cursor: 'pointer' }}
               onMouseEnter={e => setTip({ i, clientX: e.clientX, clientY: e.clientY, date: pt.date, value: pt.value })}
               onMouseLeave={() => setTip(null)}
@@ -352,10 +352,10 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
         {period === 'week'
           ? points.map((pt, i) => (
               <g key={i}>
-                <text x={xOf(i)} y={PAD_T + PLOT_H + 13} textAnchor="middle" fontSize={9} fontWeight="600" fill="#64748b">
+                <text x={xOf(i)} y={PAD_T + PLOT_H + 13} textAnchor="middle" fontSize={9} fontWeight="600" fill="var(--c-muted)">
                   {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][pt.date.getDay()]}
                 </text>
-                <text x={xOf(i)} y={PAD_T + PLOT_H + 24} textAnchor="middle" fontSize={8} fill="#94a3b8">
+                <text x={xOf(i)} y={PAD_T + PLOT_H + 24} textAnchor="middle" fontSize={8} fill="var(--c-muted)">
                   {pt.date.getDate()}
                 </text>
               </g>
@@ -370,7 +370,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
               }
               if (!lbl) return null;
               return (
-                <text key={i} x={xOf(i)} y={PAD_T + PLOT_H + 16} textAnchor="middle" fontSize={9} fill="#94a3b8">
+                <text key={i} x={xOf(i)} y={PAD_T + PLOT_H + 16} textAnchor="middle" fontSize={9} fill="var(--c-muted)">
                   {lbl}
                 </text>
               );
@@ -384,7 +384,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           position: 'fixed',
           top:  tip.clientY - 58,
           left: tip.clientX - 32,
-          background: '#1e293b', color: '#fff',
+          background: 'rgba(28,28,30,.94)', color: '#fff',
           borderRadius: 8, padding: '6px 10px',
           fontSize: 12, fontWeight: 700,
           pointerEvents: 'none', zIndex: 9999,
@@ -392,7 +392,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           boxShadow: '0 4px 16px rgba(0,0,0,.25)',
         }}>
           <div>{tip.value} / 10</div>
-          <div style={{ fontSize: 10, fontWeight: 400, color: '#94a3b8', marginTop: 1 }}>
+          <div style={{ fontSize: 10, fontWeight: 400, color: 'var(--c-muted)', marginTop: 1 }}>
             {tip.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
           </div>
         </div>
@@ -462,11 +462,11 @@ export default function ReportGraph({ patient, reports }) {
 
       {/* Year-view: individual markers are too dense, show a summary banner instead */}
       {period === 'year' && (txCount > 0 || rmCount > 0 || pauseCount > 0) && (
-        <p style={{ fontSize: 12, color: '#78350f', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 14px', marginBottom: 16, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        <p style={{ fontSize: 12, color: 'var(--c-amber-text)', background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 8, padding: '6px 14px', marginBottom: 16, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
           {txCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ribbon" size={14} /> {txCount} treatment cycle{txCount !== 1 ? 's' : ''}</span>}
           {rmCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="bell" size={14} /> {rmCount} reminder event{rmCount !== 1 ? 's' : ''}</span>}
           {pauseCount > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="pause" size={14} /> {pauseCount} treatment hold{pauseCount !== 1 ? 's' : ''}</span>}
-          <span style={{ color: '#a16207' }}>in this period</span>
+          <span style={{ color: 'var(--c-amber-text)' }}>in this period</span>
         </p>
       )}
 
@@ -478,7 +478,7 @@ export default function ReportGraph({ patient, reports }) {
         const last     = vals.length ? vals[vals.length - 1] : null;
         const trendVal = vals.length >= 2 ? +(vals[vals.length - 1] - vals[0]).toFixed(1) : null;
         const trendGood  = trendVal === null || trendVal === 0 ? null : (m.lowerIsBetter ? trendVal < 0 : trendVal > 0);
-        const trendColor = trendGood === null ? '#94a3b8' : trendGood ? '#22c55e' : '#ef4444';
+        const trendColor = trendGood === null ? 'var(--c-muted)' : trendGood ? 'var(--c-lime)' : 'var(--c-red)';
         const trendIcon  = trendVal === null || trendVal === 0 ? '→' : trendVal > 0 ? '↑' : '↓';
 
         return (
@@ -530,7 +530,7 @@ export default function ReportGraph({ patient, reports }) {
                 {hasStandard && (
                   <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <svg width="18" height="12" style={{ flexShrink: 0 }}>
-                      <line x1="0" y1="6" x2="18" y2="6" stroke="#fca5a5" strokeWidth="1.5" strokeDasharray="4,3" />
+                      <line x1="0" y1="6" x2="18" y2="6" stroke="var(--c-red-line)" strokeWidth="1.5" strokeDasharray="4,3" />
                     </svg>
                     treatment day
                   </span>
@@ -549,7 +549,7 @@ export default function ReportGraph({ patient, reports }) {
           {rmCount > 0 && (
             <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
-                <line x1="0" y1="6" x2="18" y2="6" stroke="#fde68a" strokeWidth="1.5" strokeDasharray="3,3" />
+                <line x1="0" y1="6" x2="18" y2="6" stroke="var(--c-amber-line)" strokeWidth="1.5" strokeDasharray="3,3" />
               </svg>
               reminder day
             </span>
@@ -557,7 +557,7 @@ export default function ReportGraph({ patient, reports }) {
           {pauseCount > 0 && (
             <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
-                <rect x="0" y="1" width="18" height="10" fill="#94a3b8" fillOpacity="0.15" stroke="#94a3b8" strokeWidth="0.5" />
+                <rect x="0" y="1" width="18" height="10" fill="var(--c-muted)" fillOpacity="0.15" stroke="var(--c-muted)" strokeWidth="0.5" />
               </svg>
               treatment hold
             </span>

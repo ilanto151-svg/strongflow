@@ -30,10 +30,10 @@ export default function Reports({ patient }) {
   }
 
   function rpeColor(v) {
-    if (v <= 2) return '#22c55e';
-    if (v <= 5) return '#f59e0b';
-    if (v <= 7) return '#f97316';
-    return '#ef4444';
+    if (v <= 2) return 'var(--c-lime)';
+    if (v <= 5) return 'var(--c-amber)';
+    if (v <= 7) return 'var(--c-orange)';
+    return 'var(--c-red)';
   }
 
   // Given planned and actual RPE values, return the styling tokens for the comparison UI.
@@ -41,12 +41,12 @@ export default function Reports({ patient }) {
     if (planned == null || actual == null) return null;
     const diff = Number(actual) - Number(planned);
     if (Math.abs(diff) <= 1) {
-      return { diff, badge: '✓',          bg: '#f0fdf4', border: '#86efac', color: '#16a34a', label: 'On target' };
+      return { diff, badge: '✓',          bg: 'var(--c-lime-bg)', border: 'var(--c-lime-line)', color: 'var(--c-lime-text)', label: 'On target' };
     }
     if (diff > 1) {
-      return { diff, badge: `▲ +${diff}`, bg: '#fef2f2', border: '#fca5a5', color: '#dc2626', label: 'Overload'  };
+      return { diff, badge: `▲ +${diff}`, bg: 'var(--c-red-bg)', border: 'var(--c-red-line)', color: 'var(--c-red-text)', label: 'Overload'  };
     }
-    return   { diff, badge: `▼ ${diff}`,  bg: '#eff6ff', border: '#93c5fd', color: '#2563eb', label: 'Underload' };
+    return   { diff, badge: `▼ ${diff}`,  bg: 'var(--c-cyan-bg)', border: 'var(--c-cyan-line)', color: 'var(--c-cyan-text)', label: 'Underload' };
   }
 
   // Chart needs ascending order; list view keeps descending (newest first)
@@ -133,16 +133,16 @@ export default function Reports({ patient }) {
                       ).map(([tType, tVal]) => (
                         <div key={`t-${tType}`} style={{
                           display: 'flex', alignItems: 'center', gap: 5,
-                          background: '#f0fdf4', border: '1px solid #bbf7d0',
+                          background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)',
                           borderRadius: 8, padding: '5px 11px',
                         }}>
-                          <span style={{ fontSize: 10, color: '#166534', fontWeight: 700 }}>
+                          <span style={{ fontSize: 10, color: 'var(--c-lime-text)', fontWeight: 700 }}>
                             TARGET{tType ? ` · ${tType}` : ''}
                           </span>
-                          <span style={{ fontSize: 18, fontWeight: 800, color: '#16a34a', lineHeight: 1 }}>
+                          <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--c-lime-text)', lineHeight: 1 }}>
                             {tVal}
                           </span>
-                          <span style={{ fontSize: 10, color: '#166534' }}>{RPE[tVal]}</span>
+                          <span style={{ fontSize: 10, color: 'var(--c-lime-text)' }}>{RPE[tVal]}</span>
                         </div>
                       ))}
 
@@ -177,7 +177,7 @@ export default function Reports({ patient }) {
                             {cmp && (
                               <span style={{
                                 fontSize: 10, fontWeight: 700, color: textColor,
-                                background: textColor + '18', borderRadius: 5,
+                                background: `color-mix(in srgb, ${textColor} 10%, transparent)`, borderRadius: 5,
                                 padding: '1px 5px', marginLeft: 1,
                               }}>
                                 {cmp.badge}
@@ -199,18 +199,18 @@ export default function Reports({ patient }) {
 
                 {/* Exercise log */}
                 {hasExerciseLog && (
-                  <div style={{ marginTop: 12, borderTop: '2px solid #bae6fd', paddingTop: 12 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#1d4ed8', marginBottom: 10 }}>
+                  <div style={{ marginTop: 12, borderTop: '2px solid var(--c-cyan-line)', paddingTop: 12 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--c-cyan-text)', marginBottom: 10 }}>
                       Exercise Log — Patient's Actual Performance
                       {doneCount > 0 && (
-                        <span style={{ marginLeft: 8, fontWeight: 600, color: '#15803d' }}>· ✓ {doneCount} marked done</span>
+                        <span style={{ marginLeft: 8, fontWeight: 600, color: 'var(--c-lime-text)' }}>· ✓ {doneCount} marked done</span>
                       )}
                     </div>
                     {Object.values(sessionData).map((ex, i) => (
-                      <div key={i} style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 10, padding: '10px 14px', marginBottom: 8 }}>
+                      <div key={i} style={{ background: 'var(--c-cyan-bg)', border: '1px solid var(--c-cyan-line)', borderRadius: 10, padding: '10px 14px', marginBottom: 8 }}>
                         <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--gray-800)', marginBottom: 8 }}>
                           {ex.name}
-                          {ex.done && <span style={{ marginLeft: 8, fontSize: 11, color: '#15803d', background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 6, padding: '1px 6px' }}>✓ Done</span>}
+                          {ex.done && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--c-lime-text)', background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)', borderRadius: 6, padding: '1px 6px' }}>✓ Done</span>}
                         </div>
 
                         {ex.set_data ? (
@@ -227,11 +227,11 @@ export default function Reports({ patient }) {
                                   <div key={idx} style={{
                                     display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
                                     padding: '5px 10px', borderRadius: 7, marginBottom: 5,
-                                    background: '#fef2f2', border: '1px solid #fca5a5',
+                                    background: 'var(--c-red-bg)', border: '1px solid var(--c-red-line)',
                                   }}>
-                                    <span style={{ fontWeight: 700, fontSize: 13, color: '#dc2626' }}>Set {idx + 1}:</span>
-                                    <span style={{ fontWeight: 700, fontSize: 13, color: '#dc2626' }}>REMOVED by patient</span>
-                                    {plannedStr && <span style={{ fontSize: 12, color: '#ef4444' }}>({plannedStr} planned)</span>}
+                                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-red-text)' }}>Set {idx + 1}:</span>
+                                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-red-text)' }}>REMOVED by patient</span>
+                                    {plannedStr && <span style={{ fontSize: 12, color: 'var(--c-red-text)' }}>({plannedStr} planned)</span>}
                                   </div>
                                 );
                               }
@@ -241,11 +241,11 @@ export default function Reports({ patient }) {
                                   <div key={idx} style={{
                                     display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
                                     padding: '5px 10px', borderRadius: 7, marginBottom: 5,
-                                    background: '#f0fdf4', border: '1px solid #86efac',
+                                    background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)',
                                   }}>
-                                    <span style={{ fontWeight: 700, fontSize: 13, color: '#16a34a' }}>Set {idx + 1}:</span>
-                                    <span style={{ fontWeight: 700, fontSize: 13, color: '#16a34a' }}>ADDED by patient</span>
-                                    <span style={{ fontSize: 13, color: '#15803d' }}>— {actual.reps || '—'} reps × {actual.weight || '—'}</span>
+                                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-lime-text)' }}>Set {idx + 1}:</span>
+                                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-lime-text)' }}>ADDED by patient</span>
+                                    <span style={{ fontSize: 13, color: 'var(--c-lime-text)' }}>— {actual.reps || '—'} reps × {actual.weight || '—'}</span>
                                   </div>
                                 );
                               }
@@ -261,19 +261,19 @@ export default function Reports({ patient }) {
                                 <div key={idx} style={{
                                   display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
                                   padding: '5px 10px', borderRadius: 7, marginBottom: 5,
-                                  background: under ? '#fff7ed' : '#f0f9ff',
-                                  border: `1px solid ${under ? '#fdba74' : '#bae6fd'}`,
+                                  background: under ? 'var(--c-amber-bg)' : 'var(--c-cyan-bg)',
+                                  border: `1px solid ${under ? 'var(--c-amber-line)' : 'var(--c-cyan-line)'}`,
                                 }}>
-                                  <span style={{ fontWeight: 700, fontSize: 13, color: under ? '#c2410c' : 'var(--gray-700)' }}>
+                                  <span style={{ fontWeight: 700, fontSize: 13, color: under ? 'var(--c-amber)' : 'var(--gray-700)' }}>
                                     Set {idx + 1}:
                                   </span>
                                   <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>planned {plannedStr}</span>
                                   <span style={{ color: 'var(--gray-300)' }}>→</span>
-                                  <span style={{ fontWeight: 700, fontSize: 13, color: under ? '#c2410c' : '#1d4ed8' }}>
+                                  <span style={{ fontWeight: 700, fontSize: 13, color: under ? 'var(--c-amber)' : 'var(--c-cyan-text)' }}>
                                     actual {actualStr}
                                   </span>
                                   {under && (
-                                    <span style={{ fontSize: 11, fontWeight: 700, color: '#c2410c', background: '#ffedd5', borderRadius: 5, padding: '1px 6px' }}>
+                                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', background: 'var(--c-amber-bg)', borderRadius: 5, padding: '1px 6px' }}>
                                       ↓ below target
                                     </span>
                                   )}
@@ -285,10 +285,10 @@ export default function Reports({ patient }) {
                           /* Uniform sets — flat stat boxes */
                           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                             {[['Sets', ex.p_sets, ex.sets], ['Reps', ex.p_reps, ex.reps], ['Weight', ex.p_weight, ex.weight]].map(([label, prescribed, actual]) => (
-                              <div key={label} style={{ background: '#fff', border: '1px solid #e0f2fe', borderRadius: 8, padding: '6px 12px', minWidth: 72, textAlign: 'center' }}>
+                              <div key={label} style={{ background: 'var(--c-card)', border: '1px solid var(--c-cyan-bg)', borderRadius: 8, padding: '6px 12px', minWidth: 72, textAlign: 'center' }}>
                                 <div style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>{label}</div>
                                 {prescribed && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginBottom: 2 }}>Rx: {prescribed}</div>}
-                                <div style={{ fontSize: 20, fontWeight: 800, color: actual ? '#1d4ed8' : 'var(--gray-300)' }}>{actual || '—'}</div>
+                                <div style={{ fontSize: 20, fontWeight: 800, color: !actual ? 'var(--gray-300)' : (prescribed && String(actual).trim() !== String(prescribed).trim()) ? 'var(--c-amber-text)' : 'var(--gray-900)' }}>{actual || '—'}</div>
                               </div>
                             ))}
                           </div>
@@ -302,8 +302,8 @@ export default function Reports({ patient }) {
                               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4 }}>RPE:</span>
                               {ex.p_rpe != null && (
                                 <span style={{
-                                  fontSize: 12, fontWeight: 700, color: '#166534',
-                                  background: '#f0fdf4', border: '1px solid #bbf7d0',
+                                  fontSize: 12, fontWeight: 700, color: 'var(--c-lime-text)',
+                                  background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)',
                                   borderRadius: 7, padding: '2px 9px',
                                 }}>
                                   Target {ex.p_rpe} – {RPE[ex.p_rpe]}
@@ -322,7 +322,7 @@ export default function Reports({ patient }) {
                                 }}>
                                   Actual {ex.actual_rpe} – {RPE[ex.actual_rpe]}
                                   {cmp && (
-                                    <span style={{ fontSize: 10, fontWeight: 700, marginLeft: 5, background: cmp.color + '18', borderRadius: 4, padding: '0 4px' }}>
+                                    <span style={{ fontSize: 10, fontWeight: 700, marginLeft: 5, background: `color-mix(in srgb, ${cmp.color} 10%, transparent)`, borderRadius: 4, padding: '0 4px' }}>
                                       {cmp.badge}
                                     </span>
                                   )}

@@ -499,6 +499,8 @@ async function initDB() {
 
   // Exercise photos are sent by link (services/images.js): img_hash is the photo's SHA-256,
   // kept up to date by a trigger whenever img_data changes.
+  // True when the photo holds the start and end positions side by side (patient sees them play in turn).
+  await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_split BOOLEAN NOT NULL DEFAULT FALSE;`);
   await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_hash TEXT;`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_exercises_img_hash ON exercises(img_hash);`);
   await pool.query(`

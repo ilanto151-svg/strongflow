@@ -1,8 +1,19 @@
 // One aerobic exercise as a short card, for phones and tablets.
 // Same content as the desktop card: photo, name, how to / equipment, one Start button,
 // one calm row per interval, rest, notes, link, thumbs, Done.
+import { useState } from 'react';
 import { RPE } from '../../constants';
 import { formatSeconds } from '../../utils/duration';
+import Icon from '../shared/Icon';
+
+// Colour of an interval by its effort: hard = coral, middle = amber, easy = cyan, no RPE = violet
+export function rpeColor(rpe) {
+  const n = Number(rpe);
+  if (rpe === '' || rpe == null || Number.isNaN(n)) return 'var(--c-violet)';
+  if (n >= 6) return 'var(--c-red)';
+  if (n >= 4) return 'var(--c-amber)';
+  return 'var(--c-cyan)';
+}
 
 function sameForAll(rows, key) {
   const vals = rows.map(r => (r[key] || '').trim()).filter(Boolean);
@@ -24,6 +35,7 @@ export default function AerobicCard({
   const boxEquip = [ex.equipment, commonEquip].filter(Boolean).map(v => v.trim().toLowerCase());
   const stepByRow = Object.fromEntries(ivSteps.map(st => [st.row, st]));
   const minutes = d => (/^\d+(\.\d+)?$/.test(String(d).trim()) ? `${d} min` : d);
+  const [open, setOpen] = useState(false);
 
   return (
     <div className={`str-card aer-card${done ? ' done' : ''}`}>
@@ -31,33 +43,27 @@ export default function AerobicCard({
         <button className="p-ex-icon-btn" onClick={onOpenImage} aria-label={`Show picture of ${ex.name}`}>
           {imgSrc ? (
             <img crossOrigin={/\/api\/img\//.test(imgSrc) ? 'anonymous' : undefined} src={imgSrc} alt=""
-              className="str-card-img" />
+              className="str-card-img" style={ex.img_split ? { objectPosition: '0% 50%' } : undefined} />
           ) : (
             <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
-              {ex.image || meta.icon}
+              {ex.image || <Icon name={meta.iconName} size={22} />}
             </div>
           )}
         </button>
-        <div className="str-card-info">
+        <button className="str-card-info str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           <div className="str-card-name" dir="auto">{ex.name}</div>
-          {rows.length === 0 && ex.duration && <div className="str-card-desc">{ex.duration}</div>}
-        </div>
+          {ex.duration && (
+            <div className="str-stats">
+              <span className="str-stat"><b dir="auto">{String(ex.duration).replace(/\s*min(utes)?$/i, '')}</b><small>{/^\d+(\.\d+)?(\s*min(utes)?)?$/i.test(String(ex.duration).trim()) ? 'min' : 'time'}</small></span>
+            </div>
+          )}
+          <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
+        </button>
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
           aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>
           {done ? '✓' : ''}
         </button>
       </div>
-
-      {(ex.description || equipment || incline || ex.distance || ex.speed || (rows.length > 0 && ex.duration)) && (
-        <dl className="str-info">
-          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
-          {rows.length > 0 && ex.duration && (<><dt>Time</dt><dd dir="auto">{minutes(ex.duration)}</dd></>)}
-          {ex.distance && (<><dt>Distance</dt><dd dir="auto">{ex.distance}</dd></>)}
-          {ex.speed && (<><dt>Speed</dt><dd dir="auto">{ex.speed}</dd></>)}
-          {equipment && (<><dt>Equipment</dt><dd dir="auto">{equipment}</dd></>)}
-          {incline && (<><dt>Incline</dt><dd dir="auto">{incline}</dd></>)}
-        </dl>
-      )}
 
       {ivSteps.length > 0 ? (
         <button className="aer-start" onClick={onStartAll}>
@@ -66,6 +72,14 @@ export default function AerobicCard({
       ) : durSec ? (
         <button className="aer-start" onClick={onStartPlain}>▶ Start · {ex.duration}</button>
       ) : null}
+
+      {ivSteps.length > 1 && ivTotal > 0 && (
+        <div className="sf-ivbar" aria-hidden="true">
+          {ivSteps.map((st, k) => (
+            <span key={k} style={{ flex: st.seconds, background: rpeColor(rows[st.row]?.rpe) }} />
+          ))}
+        </div>
+      )}
 
       {rows.length > 0 && (
         <ol className="aer-rows">
@@ -82,7 +96,7 @@ export default function AerobicCard({
             const rpe = r.rpe != null && r.rpe !== '' ? `${r.rpe} ${RPE[r.rpe] || ''}`.trim() : null;
             return (
               <li key={r.id || r.i} className="aer-row">
-                <span className="aer-row-num">{r.i + 1}</span>
+                <span className="aer-row-num" style={{ background: rpeColor(r.rpe), color: '#000' }}>{r.i + 1}</span>
                 <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
                 {rpe ? <span className="aer-row-rpe"><span className="aer-k">RPE </span>{rpe}</span> : <span />}
                 {st ? (
@@ -110,11 +124,24 @@ export default function AerobicCard({
 
       {restSec > 0 && (
         <div className="str-card-meta">
-          <button className="timer-chip rest" onClick={onStartRest}>⏱ Rest {ex.rest}</button>
+          <button className="timer-chip rest" onClick={onStartRest}>Rest {ex.rest}</button>
         </div>
       )}
 
-      {ex.notes && <div className="str-card-note">📝 {ex.notes}</div>}
+      {open && (
+        <div className="str-card-details">
+      {(ex.description || equipment || incline || ex.distance || ex.speed || (rows.length > 0 && ex.duration)) && (
+        <dl className="str-info">
+          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
+          {rows.length > 0 && ex.duration && (<><dt>Time</dt><dd dir="auto">{minutes(ex.duration)}</dd></>)}
+          {ex.distance && (<><dt>Distance</dt><dd dir="auto">{ex.distance}</dd></>)}
+          {ex.speed && (<><dt>Speed</dt><dd dir="auto">{ex.speed}</dd></>)}
+          {equipment && (<><dt>Equipment</dt><dd dir="auto">{equipment}</dd></>)}
+          {incline && (<><dt>Incline</dt><dd dir="auto">{incline}</dd></>)}
+        </dl>
+      )}
+
+      {ex.notes && <div className="str-card-note">{ex.notes}</div>}
 
       <div className="str-card-foot">
         {ex.link ? <a href={ex.link} target="_blank" rel="noreferrer">🔗 Reference</a> : <span />}
@@ -125,12 +152,14 @@ export default function AerobicCard({
               <button key={liked ? 'up' : 'down'} aria-pressed={active}
                 className={`str-rate-btn${active ? (liked ? ' liked' : ' disliked') : ''}`}
                 onClick={() => onRate(liked)} title={liked ? 'Like this exercise' : 'Dislike this exercise'}>
-                {liked ? '👍' : '👎'}
+                <Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} />
               </button>
             );
           })}
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 }

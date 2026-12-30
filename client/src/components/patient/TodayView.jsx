@@ -3,6 +3,9 @@ import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
+import Ring from '../shared/Ring';
+import { weekWorkouts } from '../../utils/weekCount';
+import DayComplete from './DayComplete';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
@@ -10,6 +13,7 @@ import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
+import Icon from '../shared/Icon';
 
 const DONE_KEY   = 'om_done_ex';
 const SRPE_KEY   = 'om_session_rpe';
@@ -93,6 +97,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   // Keep the chosen day in the middle of the day strip (it is wider than a phone screen)
   const dayStripRef = useRef(null);
+  const tickedByHand = useRef(false); // set when the patient taps a Done button
   useEffect(() => {
     const strip = dayStripRef.current;
     const btn = strip && strip.querySelector('.pday-tab.active');
@@ -251,6 +256,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   function toggleDone(instId) {
+    tickedByHand.current = true;
     const k = `${dayDateStr}_${instId}`;
     const next = { ...done, [k]: !done[k] };
     track(next[k] ? 'exercise_done' : 'exercise_undone');
@@ -413,6 +419,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
+  // This week: a workout is a day that has a plan (see utils/weekCount.js)
+  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done });
+  const weekPlanned = { length: weekStat.planned };
+  const weekDone = weekStat.done;
   const isFutureDay = selectedDate > today();
   const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
@@ -432,6 +442,16 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const totalExercises = dayExercises.length;
   const doneCount = dayExercises.filter(ex => isDone(ex.instance_id)).length;
   const pct = totalExercises > 0 ? Math.round((doneCount / totalExercises) * 100) : 0;
+
+  // Celebrate once, only when the last exercise of the day is ticked here (not when the screen opens)
+  const [celebrate, setCelebrate] = useState(false);
+  const prevPct = useRef({ key: null, pct: 0 });
+  useEffect(() => {
+    const prev = prevPct.current;
+    if (tickedByHand.current && prev.key === dayDateStr && prev.pct < 100 && pct === 100 && totalExercises > 0) setCelebrate(true);
+    tickedByHand.current = false;
+    prevPct.current = { key: dayDateStr, pct };
+  }, [pct, dayDateStr, totalExercises]);
 
   function hasAny(date) { return exercises.some(e => e.day_key === dateToKey(date)); }
 
@@ -508,21 +528,22 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   return (
     <div>
+      {celebrate && <DayComplete onClose={() => setCelebrate(false)} />}
       {/* Week nav */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+      <div className="pweek-nav">
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
-        <div ref={dayStripRef} style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2, position: 'relative', scrollBehavior: 'smooth' }}>
+        <div ref={dayStripRef} className="pday-strip">
           {weekDays.map(d => {
             const k = dateToKey(d);
             const isToday = isSameDay(d, today());
             const isSelected = isSameDay(d, selectedDate);
             const hasPlan = hasAny(d);
             return (
-              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}`} onClick={() => { track('day_pick'); setSelectedDate(d); }}
-                style={{ whiteSpace: 'nowrap', position: 'relative' }}
+              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}${isToday ? ' is-today' : ''}`} onClick={() => { track('day_pick'); setSelectedDate(d); }}
+                aria-label={`${DAYS[d.getDay()]} ${d.getDate()}${isToday ? ', today' : ''}`}
               >
-                {DAYS[d.getDay()].slice(0, 3)} {d.getDate()}
-                {isToday && <span style={{ fontSize: 8 }}> •</span>}
+                <span className="pday-name">{DAYS[d.getDay()].slice(0, 3)}</span>
+                <span className="pday-num">{d.getDate()}</span>
                 {hasPlan && !isSelected && <span className="rdot" />}
               </button>
             );
@@ -532,25 +553,49 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       </div>
 
       {/* Day summary: which day, progress once, and the therapist's target effort */}
-      <div className="p-hero today-summary">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%' }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>
-            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}
+      <div className="today-head">
+          <div>
+            {isSameDay(selectedDate, today()) && <div className="sf-kicker">{fmtDate(selectedDate)}</div>}
+            <div className="sf-title">{isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}</div>
           </div>
           {totalExercises > 0 && (
-            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
-              {pct === 100 ? '🎉 All done' : `${doneCount} of ${totalExercises} done`}
+            <div className={`today-count${pct === 100 ? ' all' : ''}`}>
+              {pct === 100 ? 'All done' : `${doneCount} of ${totalExercises} done`}
             </div>
           )}
-        </div>
-        {totalExercises > 0 && (
-          <div className="today-bar" aria-hidden="true">
-            <div style={{ width: `${pct}%`, background: pct === 100 ? 'var(--green-l)' : '#fff' }} />
+      </div>
+      {(totalExercises > 0 || weekPlanned.length > 0 || Object.keys(plannedByType).length > 0) && (
+      <div className="p-hero today-summary">
+        {(totalExercises > 0 || weekPlanned.length > 0) && (
+          <div className="sf-rings">
+            {Object.entries(groups).map(([type, list]) => {
+              const done = list.filter(ex => isDone(ex.instance_id)).length;
+              const meta = TYPE_META[type] || {};
+              const name = meta.label || type;
+              return (
+                <div key={type} className="sf-ring">
+                  <Ring value={done} total={list.length} color={meta.ring || meta.color || 'var(--lime)'}
+                    label={`${name}: ${done} of ${list.length} done`}>
+                    {done}/{list.length}
+                  </Ring>
+                  <span className="sf-ring-label" style={{ color: meta.color }}>{name}</span>
+                </div>
+              );
+            })}
+            {weekPlanned.length > 0 && (
+              <div className="sf-ring">
+                <Ring value={weekDone} total={weekPlanned.length} color="var(--c-violet)"
+                  label={`${weekOffset === currentWeekOffset() ? 'This week' : 'Week'}: ${weekDone} of ${weekPlanned.length} workouts done`}>
+                  {weekDone}/{weekPlanned.length}
+                </Ring>
+                <span className="sf-ring-label" style={{ color: 'var(--c-violet-text)' }}>{weekOffset === currentWeekOffset() ? 'This week' : 'Week'}</span>
+              </div>
+            )}
           </div>
         )}
         {Object.keys(plannedByType).length > 0 && (
           <div className="today-target">
-            <span className="today-target-title">🎯 Target effort</span>
+            <span className="today-target-title">Target effort</span>
             {Object.entries(plannedByType).map(([type, rpe]) => (
               <span key={type} className="today-target-item">
                 {TYPE_META[type]?.label || type}: <strong>{rpe}</strong> {RPE[rpe]}
@@ -559,6 +604,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           </div>
         )}
       </div>
+      )}
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (
@@ -567,9 +613,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           <div>No exercises scheduled for this day.</div>
           {!isFutureDay && (
             <div style={{ marginTop: 16 }}>
-              {daySent && <div style={{ color: '#166534', fontWeight: 600, fontSize: 14, marginBottom: 8 }}>✔ Sent to your therapist</div>}
+              {daySent && <div style={{ color: 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>}
               <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => { track('finish_open', 'checkin'); setFinishMode('checkin'); }}>
-                {daySent ? '✏️ Edit how I feel' : '💬 How do you feel today?'}
+                {daySent ? 'Edit how I feel' : 'How do you feel today?'}
               </button>
             </div>
           )}
@@ -596,16 +642,16 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           return (
             <div key={type} style={{ marginBottom: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span style={{ fontSize: 16 }}>{meta.icon}</span>
-                <span style={{ fontWeight: 700, color: meta.color }}>{meta.label}</span>
+                <Icon name={meta.iconName} size={20} style={{ color: meta.ring || meta.color }} />
+                <span style={{ fontWeight: 800, fontSize: 20, color: 'var(--gray-900)' }}>{meta.label}</span>
               </div>
 
               {type === 'resistance' ? (
                 <>
                   {/* Suggestion banner — previous session values */}
                   {suggestions.length > 0 && (
-                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 14px', marginBottom: 10 }}>
-                      <div style={{ fontWeight: 700, fontSize: 13, color: '#92400e', marginBottom: 8 }}>
+                    <div style={{ background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 10, padding: '12px 14px', marginBottom: 10 }}>
+                      <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 8 }}>
                         💡 Based on your last session:
                       </div>
                       {suggestions.map(ex => {
@@ -613,15 +659,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         const parts = [prev.sets && `${prev.sets} sets`, prev.reps && `${prev.reps} reps`, prev.weight && prev.weight].filter(Boolean);
                         const dateLabel = new Date(prev.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
                         return (
-                          <div key={ex.instance_id} style={{ fontSize: 13, color: '#78350f', marginBottom: 3 }}>
+                          <div key={ex.instance_id} style={{ fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 3 }}>
                             <strong>{ex.name}:</strong> {parts.join(' × ')}
-                            <span style={{ fontSize: 11, color: '#a16207', marginLeft: 6 }}>({dateLabel})</span>
+                            <span style={{ fontSize: 11, color: 'var(--c-amber-text)', marginLeft: 6 }}>({dateLabel})</span>
                           </div>
                         );
                       })}
                       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                         <button className="btn" onClick={applySuggestions}
-                          style={{ background: '#d97706', color: '#fff', padding: '6px 16px', fontSize: 13 }}>
+                          style={{ background: 'var(--c-amber)', color: '#000', padding: '6px 16px', fontSize: 13 }}>
                           ✓ Use these
                         </button>
                         <button className="btn" onClick={dismissSuggestions}
@@ -638,9 +684,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                           <th></th>
                           <th>Exercise</th>
                           <th>Body</th>
-                          <th>Sets ✏️</th>
-                          <th>Reps ✏️</th>
-                          <th>Weight ✏️</th>
+                          <th>Sets</th>
+                          <th>Reps</th>
+                          <th>Weight</th>
                           {hasWork && <th>Work</th>}
                           <th>Rest</th>
                           <th>Equipment</th>
@@ -669,10 +715,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                                     {ex.img_data || ex.img_url ? (
                                       <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
-                                        style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
+                                        style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', objectPosition: ex.img_split ? '0% 50%' : undefined }} />
                                     ) : (
                                       <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
-                                        {ex.image || meta.icon}
+                                        {ex.image || <Icon name={meta.iconName} size={22} />}
                                       </div>
                                     )}
                                   </button>
@@ -698,12 +744,12 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                           key={liked ? 'up' : 'down'}
                                           onClick={e => { e.stopPropagation(); toggleExRating(ex.name, liked); }}
                                           style={{
-                                            background: active ? (liked ? '#dcfce7' : '#fee2e2') : 'var(--gray-100)',
-                                            border: `1px solid ${active ? (liked ? '#86efac' : '#fca5a5') : 'var(--gray-200)'}`,
+                                            background: active ? (liked ? 'var(--c-lime-bg)' : 'var(--c-red-bg)') : 'var(--gray-100)',
+                                            border: `1px solid ${active ? (liked ? 'var(--c-lime-line)' : 'var(--c-red-line)') : 'var(--gray-200)'}`,
                                             borderRadius: 6, padding: '2px 7px', cursor: 'pointer', fontSize: 13,
                                           }}
                                           title={liked ? 'Like this exercise' : 'Dislike this exercise'}
-                                        >{liked ? '👍' : '👎'}</button>
+                                        ><Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} /></button>
                                       );
                                     })}
                                   </div>
@@ -760,7 +806,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                     return (
                                       <button className="timer-chip rest" title="Start rest timer"
                                         onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec, say: 'Rest' }])}>
-                                        ⏱ {restText}
+                                        {restText}
                                       </button>
                                     );
                                   })()}
@@ -818,7 +864,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                               {ex.notes && (
                                 <tr className="resistance-extra">
                                   <td></td>
-                                  <td colSpan={span} style={{ fontSize: 13, color: 'var(--gray-500)' }}>📝 {ex.notes}</td>
+                                  <td colSpan={span} style={{ fontSize: 13, color: 'var(--gray-500)' }}>{ex.notes}</td>
                                 </tr>
                               )}
 
@@ -849,7 +895,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       const restChip = restSec
                         ? <button className="timer-chip rest" title="Start rest timer"
                             onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec, say: 'Rest' }])}>
-                            ⏱ Rest {restText}
+                            Rest {restText}
                           </button>
                         : (restText ? <span>Rest {restText}</span> : null);
                       return (
@@ -878,8 +924,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
                   {/* Changed values are sent together with "Finish workout" */}
                   {actualDirty && (
-                    <div style={{ marginTop: 10, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '10px 14px', color: '#1e40af', fontSize: 13 }}>
-                      ✏️ Your changes are saved on this phone and will be sent when you tap <strong>Finish workout</strong>.
+                    <div style={{ marginTop: 10, background: 'var(--c-cyan-bg)', border: '1px solid var(--c-cyan-line)', borderRadius: 10, padding: '10px 14px', color: 'var(--c-cyan-text)', fontSize: 13 }}>
+                      Your changes are saved on this phone and will be sent when you tap <strong>Finish workout</strong>.
                     </div>
                   )}
                 </>
@@ -933,10 +979,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                           {ex.img_data || ex.img_url ? (
                             <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
-                              style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
+                              style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', objectPosition: ex.img_split ? '0% 50%' : undefined }} />
                           ) : (
                             <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
-                              {ex.image || meta.icon}
+                              {ex.image || <Icon name={meta.iconName} size={22} />}
                             </div>
                           )}
                         </button>
@@ -958,7 +1004,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             {restSec > 0 && (
                               <button className="timer-chip rest" title="Start rest timer"
                                 onClick={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}>
-                                ⏱ Rest {ex.rest}
+                                Rest {ex.rest}
                               </button>
                             )}
                             {ex.distance  && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Distance</span> {ex.distance}</span>}
@@ -966,15 +1012,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             {ex.equipment && <span dir="auto" style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Equipment</span> {ex.equipment}</span>}
                             {equipLabels.map(label => (
                               <span key={label} style={{
-                                fontSize: 11, background: '#f0f9ff', color: '#0369a1',
-                                border: '1px solid #bae6fd', borderRadius: 8,
+                                fontSize: 11, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)',
+                                border: '1px solid var(--c-cyan-line)', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 500, whiteSpace: 'nowrap',
                               }}>{label}</span>
                             ))}
                             {aerEquip?.incline && (
                               <span style={{
-                                fontSize: 11, background: '#fafaf0', color: '#713f12',
-                                border: '1px solid #fde68a', borderRadius: 8,
+                                fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
+                                border: '1px solid var(--c-amber-line)', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 600, whiteSpace: 'nowrap',
                               }}>Incline {aerEquip.incline}</span>
                             )}
@@ -993,12 +1039,12 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   key={liked ? 'up' : 'down'}
                                   onClick={() => toggleExRating(ex.name, liked)}
                                   style={{
-                                    background: active ? (liked ? '#dcfce7' : '#fee2e2') : 'var(--gray-100)',
-                                    border: `1px solid ${active ? (liked ? '#86efac' : '#fca5a5') : 'var(--gray-200)'}`,
+                                    background: active ? (liked ? 'var(--c-lime-bg)' : 'var(--c-red-bg)') : 'var(--gray-100)',
+                                    border: `1px solid ${active ? (liked ? 'var(--c-lime-line)' : 'var(--c-red-line)') : 'var(--gray-200)'}`,
                                     borderRadius: 6, padding: '2px 6px', cursor: 'pointer', fontSize: 12,
                                   }}
                                   title={liked ? 'Like this exercise' : 'Dislike this exercise'}
-                                >{liked ? '👍' : '👎'}</button>
+                                ><Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} /></button>
                               );
                             })}
                           </div>
@@ -1051,7 +1097,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       )}
 
                       {ex.notes && (
-                        <div style={{ padding: '0 16px 12px', fontSize: 13, color: 'var(--gray-500)' }}>📝 {ex.notes}</div>
+                        <div style={{ padding: '0 16px 12px', fontSize: 13, color: 'var(--gray-500)' }}>{ex.notes}</div>
                       )}
 
                       {ex.link && (
@@ -1079,11 +1125,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
               You can finish this workout on the day.
             </div>
           ) : daySent ? (
-            <div style={{ background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 12, padding: '14px 16px', color: '#166534', textAlign: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>✔ Sent to your therapist</div>
-              <div style={{ fontSize: 13, marginBottom: 10 }}>{doneCount} of {totalExercises} exercises done</div>
+            <div style={{ background: 'var(--card)', borderRadius: 18, padding: '16px', color: 'var(--gray-900)', textAlign: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>
+              <div style={{ fontSize: 13, marginBottom: 10, color: 'var(--gray-500)' }}>{doneCount} of {totalExercises} exercises done</div>
               <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => { track('finish_open', 'workout'); setFinishMode('workout'); }}>
-                ✏️ Edit and send again
+                Edit and send again
               </button>
             </div>
           ) : (

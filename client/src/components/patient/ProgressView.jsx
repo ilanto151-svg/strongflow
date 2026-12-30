@@ -3,9 +3,9 @@ import api from '../../utils/api';
 import { keyToDate } from '../../utils/calendar';
 
 const METRICS = [
-  { key: 'fatigue',   label: 'Fatigue',   color: '#ef4444', emoji: '😴' },
-  { key: 'pain',      label: 'Pain',      color: '#f59e0b', emoji: '🤕' },
-  { key: 'wellbeing', label: 'Wellbeing', color: '#22c55e', emoji: '😊' },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-red)',    text: 'var(--c-red-text)',    emoji: '🤕' },
+  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-amber)',  text: 'var(--c-amber-text)',  emoji: '😴' },
+  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-violet)', text: 'var(--c-violet-text)', emoji: '😊' },
 ];
 
 function LineChart({ data, color, height = 120 }) {
@@ -28,12 +28,12 @@ function LineChart({ data, color, height = 120 }) {
       {/* Grid lines */}
       {[0,2,4,6,8,10].map(v => (
         <line key={v} x1={pad} y1={toY(v)} x2={w - pad} y2={toY(v)}
-          stroke="#f1f5f9" strokeWidth={1} />
+          stroke="var(--c-surface-2)" strokeWidth={1} />
       ))}
       {/* Area fill */}
       <polygon points={areaPoints} fill={color} fillOpacity={0.1} />
       {/* Line */}
-      <polyline points={points} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline className="sf-glow" style={{ color }} points={points} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       {/* Dots */}
       {data.map((v, i) => (
         <circle key={i} cx={pad + i * xStep} cy={toY(v)} r={3.5} fill={color} />
@@ -96,7 +96,7 @@ export default function ProgressView({ patient }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 700 }}>My Progress</h2>
+        <h2 className="sf-title">My Progress</h2>
         <div style={{ display: 'flex', gap: 6 }}>
           {['weekly','monthly','yearly'].map(p => (
             <button key={p} className={`btn btn-ghost${period === p ? ' active-tab' : ''}`} style={{ fontSize: 12, padding: '6px 12px' }}
@@ -119,11 +119,11 @@ export default function ProgressView({ patient }) {
                 <div style={{ display: 'flex', gap: 16 }}>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>AVG</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{avg}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: m.text }}>{avg}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>LAST</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{last}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: m.text }}>{last}</div>
                   </div>
                 </div>
               </div>

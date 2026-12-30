@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DAYS, TYPE_META } from '../../constants';
 import { dateToKey, today, isSameDay, sundayOfWeekOffset, weekLabel, fmtDate, currentWeekOffset } from '../../utils/calendar';
+import Icon from '../shared/Icon';
 
 export default function WeekView({ exercises }) {
   const [weekOffset, setWeekOffset] = useState(() => currentWeekOffset());
@@ -41,11 +42,11 @@ export default function WeekView({ exercises }) {
               <div>
                 <span style={{ fontWeight: 700 }}>{DAYS[d.getDay()]}</span>
                 <span style={{ fontSize: 13, color: 'var(--gray-500)', marginLeft: 8 }}>{d.getDate()}/{d.getMonth()+1}</span>
-                {isToday && <span style={{ marginLeft: 8, fontSize: 11, background: 'var(--green-l)', color: '#fff', borderRadius: 8, padding: '1px 7px', fontWeight: 600 }}>Today</span>}
+                {isToday && <span style={{ marginLeft: 8, fontSize: 11, background: 'var(--green-l)', color: '#000', borderRadius: 8, padding: '1px 7px', fontWeight: 600 }}>Today</span>}
               </div>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 {types.map(t => (
-                  <span key={t} style={{ fontSize: 14 }}>{TYPE_META[t]?.icon}</span>
+                  <Icon key={t} name={TYPE_META[t]?.iconName} size={14} style={{ color: TYPE_META[t]?.ring }} />
                 ))}
                 {exs.length > 0 && (
                   <span style={{ fontSize: 12, color: 'var(--gray-400)', marginLeft: 4 }}>{exs.length} ex{exs.length > 1 ? 's' : ''}</span>
@@ -62,7 +63,7 @@ export default function WeekView({ exercises }) {
                   return (
                     <div key={ex.instance_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--gray-100)' }}>
                       <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 36, height: 36 }}>
-                        {ex.image || meta.icon}
+                        {ex.image || <Icon name={meta.iconName} size={22} />}
                       </div>
                       <div>
                         <div style={{ fontWeight: 600, fontSize: 14 }}>{ex.name}</div>
