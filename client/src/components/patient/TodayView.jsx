@@ -496,19 +496,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   return (
     <div>
-      {/* Patient hero */}
-      <div className="p-hero">
-        <div>
-          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{patient.name}</div>
-        </div>
-        {totalExercises > 0 && (
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 26, fontWeight: 800 }}>{pct}%</div>
-            <div style={{ fontSize: 12, opacity: 0.8 }}>{doneCount}/{totalExercises} done</div>
-          </div>
-        )}
-      </div>
-
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
@@ -532,17 +519,34 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         <button className="icon-btn nav-arrow" aria-label="Next week" onClick={() => setWeekOffset(o => o + 1)}>›</button>
       </div>
 
-      {/* Progress bar */}
-      {totalExercises > 0 && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ height: 6, background: 'var(--gray-100)', borderRadius: 6, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? 'var(--green-l)' : 'var(--blue)', borderRadius: 6, transition: 'width .3s' }} />
+      {/* Day summary: which day, progress once, and the therapist's target effort */}
+      <div className="p-hero today-summary">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%' }}>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>
+            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
-            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)} — {pct === 100 ? '🎉 All done!' : `${doneCount} of ${totalExercises} completed`}
-          </div>
+          {totalExercises > 0 && (
+            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
+              {pct === 100 ? '🎉 All done' : `${doneCount} of ${totalExercises} done`}
+            </div>
+          )}
         </div>
-      )}
+        {totalExercises > 0 && (
+          <div className="today-bar" aria-hidden="true">
+            <div style={{ width: `${pct}%`, background: pct === 100 ? 'var(--green-l)' : '#fff' }} />
+          </div>
+        )}
+        {Object.keys(plannedByType).length > 0 && (
+          <div className="today-target">
+            <span className="today-target-title">🎯 Target effort</span>
+            {Object.entries(plannedByType).map(([type, rpe]) => (
+              <span key={type} className="today-target-item">
+                {TYPE_META[type]?.label || type}: <strong>{rpe}</strong> {RPE[rpe]}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (
@@ -1038,33 +1042,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             </div>
           );
         })
-      )}
-
-      {/* ── Therapist's planned session effort, per type ──────────────── */}
-      {Object.keys(plannedByType).length > 0 && (
-        <div style={{
-          marginTop: 20,
-          padding: '16px 18px',
-          background: '#f0fdf4',
-          border: '1px solid #bbf7d0',
-          borderRadius: 14,
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
-            🎯 Your therapist's planned session effort
-          </div>
-          {Object.entries(plannedByType).map(([type, rpe]) => (
-            <div key={type} style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#166534', minWidth: 110 }}>
-                {TYPE_META[type]?.icon} {TYPE_META[type]?.label || type}
-              </span>
-              <span style={{ fontSize: 28, fontWeight: 800, color: '#16a34a', lineHeight: 1.1 }}>{rpe}</span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#166534' }}>{RPE[rpe]}</span>
-            </div>
-          ))}
-          <div style={{ fontSize: 12, color: '#15803d', marginTop: 6 }}>
-            RPE out of 10 — aim to keep your overall effort for each part at this level
-          </div>
-        </div>
       )}
 
       {/* ── Finish workout: one place to send everything ───────────────── */}
