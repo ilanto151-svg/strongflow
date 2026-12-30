@@ -4,6 +4,7 @@ import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../cons
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import FinishWorkout from './FinishWorkout';
+import StrengthCard from './StrengthCard';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -514,7 +515,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <button className="icon-btn" onClick={() => setWeekOffset(o => o - 1)}>◀</button>
+        <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
         <div style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2 }}>
           {weekDays.map(d => {
             const k = dateToKey(d);
@@ -532,7 +533,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             );
           })}
         </div>
-        <button className="icon-btn" onClick={() => setWeekOffset(o => o + 1)}>▶</button>
+        <button className="icon-btn nav-arrow" aria-label="Next week" onClick={() => setWeekOffset(o => o + 1)}>›</button>
       </div>
 
       {/* Progress bar */}
@@ -618,7 +619,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       </div>
                     </div>
                   )}
-                  <div style={{ overflowX: 'auto' }}>
+                  <div className="res-table-wrap" style={{ overflowX: 'auto' }}>
                     <table className="resistance-table">
                       <thead>
                         <tr>
@@ -814,6 +815,53 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         })}
                       </tbody>
                     </table>
+                  </div>
+
+                  {/* Phones and tablets: one card per exercise instead of the wide table */}
+                  <div className="res-cards">
+                    {sortedExs.map((ex, index) => {
+                      const prev = sortedExs[index - 1];
+                      const newBodySection = !prev || prev.body_area !== ex.body_area;
+                      const setOvr = ex.set_overrides
+                        ? (() => { try { return JSON.parse(ex.set_overrides); } catch { return []; } })()
+                        : [];
+                      const steps = workSteps(ex, setOvr.length);
+                      const workChip = steps.length > 0 && (
+                        <button className="timer-chip" title="Start work / rest timer"
+                          onClick={() => startWorkFrom(sortedExs, ex)}>
+                          ▶ Work {steps[0].sets > 1 ? `${steps[0].sets} × ` : ''}{ex.duration}
+                        </button>
+                      );
+                      const restText = ex.rest || ex.rest_seconds;
+                      const restSec = parseDuration(restText, 'rest');
+                      const restChip = restSec
+                        ? <button className="timer-chip rest" title="Start rest timer"
+                            onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec, say: 'Rest' }])}>
+                            ⏱ Rest {restText}
+                          </button>
+                        : (restText ? <span>Rest {restText}</span> : null);
+                      return (
+                        <Fragment key={ex.instance_id}>
+                          {newBodySection && ex.body_area && (
+                            <div className="str-group">{bodyAreaLabel(ex.body_area)}</div>
+                          )}
+                          <StrengthCard
+                            ex={ex} meta={meta} done={isDone(ex.instance_id)} setOvr={setOvr}
+                            actualSetData={actualData[`${dayDateStr}_${ex.instance_id}`]?.set_data || []}
+                            workChip={workChip} restChip={restChip}
+                            getActual={field => getActual(ex.instance_id, field)}
+                            setActual={(field, val) => setActual(ex.instance_id, field, val)}
+                            setActualSet={(i, field, val) => setActualSet(ex.instance_id, i, field, val)}
+                            addActualSet={() => addActualSet(ex.instance_id)}
+                            removeActualSet={i => removeActualSet(ex.instance_id, i)}
+                            rating={getExRating(ex.name)}
+                            onRate={liked => toggleExRating(ex.name, liked)}
+                            onToggleDone={() => toggleDone(ex.instance_id)}
+                            onOpenImage={() => setLightbox(ex)}
+                          />
+                        </Fragment>
+                      );
+                    })}
                   </div>
 
                   {/* Changed values are sent together with "Finish workout" */}

@@ -721,3 +721,87 @@ input[type=range].green{accent-color:var(--green-l)}
 .ex-timer-set{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:17px;font-weight:700;color:var(--gray-700)}
 .ex-timer-phase{font-size:12px;font-weight:800;letter-spacing:.6px;padding:3px 10px;border-radius:20px;background:var(--blue);color:#fff}
 .ex-timer.rest .ex-timer-phase{background:var(--amber)}
+
+/* ===== Shared controls that had no style yet ===== */
+.form-row{margin-bottom:14px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--gray-600);margin-bottom:6px}
+.form-input{width:100%;padding:10px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:15px;font-family:var(--font);color:var(--gray-900);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.form-input:focus{border-color:var(--blue-l);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.form-input:disabled{background:var(--gray-50);color:var(--gray-500)}
+textarea.form-input{resize:vertical;line-height:1.45}
+select.form-input{cursor:pointer}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 10px;border:1px solid var(--gray-200);border-radius:10px;background:#fff;color:var(--gray-600);font-size:16px;line-height:1;cursor:pointer;font-family:var(--font);flex-shrink:0;transition:background .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{background:var(--gray-50);border-color:var(--gray-300)}
+.modal-hd .icon-btn{border-color:transparent;font-size:18px}
+.modal-hd .icon-btn:hover{background:var(--gray-100)}
+:is(.btn,.icon-btn,.check-btn,.p-ex-icon-btn,.timer-chip,.pday-tab):focus-visible{outline:3px solid rgba(59,130,246,.5);outline-offset:2px}
+
+/* Patient: Done button, exercise photo button, aerobic card */
+.check-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--gray-300);background:#fff;color:#fff;font-size:20px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.check-btn:hover{border-color:var(--green-l)}
+.check-btn.done{background:var(--green-l);border-color:var(--green-l);box-shadow:0 3px 10px rgba(16,185,129,.35)}
+.p-ex-icon-btn{background:none;border:none;padding:0;border-radius:10px;cursor:zoom-in;flex-shrink:0;line-height:0}
+.pt-card{background:#fff;border:1px solid var(--gray-200);border-radius:14px;box-shadow:var(--shadow);margin-bottom:10px;transition:background .15s,border-color .15s}
+.pt-card.done{background:var(--green-bg);border-color:#86efac}
+
+/* Patient strength exercises: table on a computer, cards on phones and tablets */
+.res-cards{display:none}
+.str-group{font-size:13px;font-weight:700;color:var(--gray-600);margin:14px 2px 8px}
+.str-group:first-child{margin-top:0}
+.str-card{background:#fff;border:1px solid var(--gray-200);border-radius:12px;box-shadow:var(--shadow);padding:10px 12px;margin-bottom:8px;transition:background .15s,border-color .15s}
+.str-card.done{background:var(--green-bg);border-color:#86efac}
+.str-card-top{display:flex;align-items:center;gap:10px}
+.str-card-img{width:40px;height:40px;border-radius:9px;object-fit:cover;font-size:20px}
+.str-card-info{flex:1;min-width:0}
+.str-card-name{font-size:15px;font-weight:700;color:var(--gray-900);line-height:1.3}
+.str-card.done .str-card-name{color:var(--gray-600)}
+.str-card-desc{font-size:13px;color:var(--gray-600);margin-top:1px;line-height:1.35}
+.str-card .check-btn{width:38px;height:38px;font-size:17px}
+/* Sets / reps / weight: column names once, then one small row per set */
+.str-grid{display:grid;gap:4px 8px;align-items:center;margin-top:8px;max-width:300px}
+.str-grid-sets{grid-template-columns:32px 1fr 1fr}
+.str-grid-plain{grid-template-columns:1fr 1fr 1fr}
+.str-head{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px}
+.str-set-num{font-size:14px;font-weight:700;color:var(--gray-600);text-align:center}
+.str-input.actual-input{width:100%;height:34px;padding:4px 6px;font-size:16px;border-radius:7px}
+.str-set-actions{display:flex;gap:14px;margin-top:6px}
+.str-set-actions button{background:none;border:none;padding:4px 0;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer;font-family:var(--font)}
+.str-set-actions button:last-child:not(:first-child){color:var(--gray-500)}
+.str-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:13px;color:var(--gray-600)}
+.str-card-note{margin-top:6px;font-size:13px;color:var(--gray-600);line-height:1.4}
+.str-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.str-card-foot a{font-size:13px;color:var(--blue)}
+.str-rate{display:flex;gap:6px}
+.str-rate-btn{width:34px;height:30px;border-radius:7px;border:1px solid var(--gray-200);background:var(--gray-100);font-size:13px;cursor:pointer}
+.str-rate-btn.liked{background:#dcfce7;border-color:#86efac}
+.str-rate-btn.disliked{background:#fee2e2;border-color:#fca5a5}
+@media (max-width:900px){
+  .res-table-wrap{display:none}
+  .res-cards{display:block}
+}
+/* iPhone zooms the page into any field with text under 16px; keep fields at 16px on phones */
+@media (max-width:600px){
+  .form-input,.actual-input{font-size:16px}
+}
+
+/* Therapist plan screen: one Copy button with a short menu */
+.copy-menu-wrap{position:relative}
+.copy-menu-backdrop{position:fixed;inset:0;z-index:40}
+.copy-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:41;min-width:250px;background:#fff;border:1px solid var(--gray-200);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px}
+.copy-menu-label{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;padding:8px 10px 4px}
+.copy-menu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:10px;font-size:14px;color:var(--gray-900);cursor:pointer;font-family:var(--font)}
+.copy-menu button:hover,.copy-menu button:focus-visible{background:var(--blue-bg);color:var(--blue);outline:none}
+.str-card-meta .timer-chip{font-size:13px;padding:6px 10px}
+.icon-btn.nav-arrow{font-size:24px;font-weight:600;color:var(--gray-700);padding:0 0 3px}
+/* Strength card: how to do it + equipment, labelled and easy to read */
+.str-info{margin:8px 0 0;padding:8px 10px;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.str-info dt{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.str-info dd{margin:0;font-size:14px;color:var(--gray-900);line-height:1.4}
+/* Therapist exercise card: action buttons never cover the name and type */
+.ex-actions{display:flex;gap:6px;flex-shrink:0}
+.ex-actions .icon-btn{min-width:36px;height:36px;padding:0 8px;font-size:15px}
+@media (max-width:600px){
+  .ex-head{flex-wrap:wrap;row-gap:8px;padding:12px 14px}
+  .ex-head .chevron{order:2}
+  .ex-actions{order:3;width:100%;justify-content:flex-start;padding-top:8px;border-top:1px solid var(--gray-100)}
+}

@@ -1,0 +1,123 @@
+import { Fragment } from 'react';
+// One strength exercise as a card, for phones and tablets.
+// Shows the same things as the desktop table row: photo, name, sets / reps / weight
+// (editable), work and rest timers, equipment, notes, link, thumbs and the Done button.
+
+export default function StrengthCard({
+  ex, meta, done, setOvr, actualSetData,
+  workChip, restChip,
+  getActual, setActual, setActualSet, addActualSet, removeActualSet,
+  rating, onRate, onToggleDone, onOpenImage,
+}) {
+  const hasImg = ex.img_data || ex.img_url;
+  const imgSrc = ex.img_data || ex.img_url;
+  const progressive = setOvr.length > 0;
+
+  return (
+    <div className={`str-card${done ? ' done' : ''}`}>
+      <div className="str-card-top">
+        <button className="p-ex-icon-btn" onClick={onOpenImage} aria-label={`Show picture of ${ex.name}`}>
+          {hasImg ? (
+            <img crossOrigin={/\/api\/img\//.test(imgSrc) ? 'anonymous' : undefined} src={imgSrc} alt=""
+              className="str-card-img" />
+          ) : (
+            <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
+              {ex.image || meta.icon}
+            </div>
+          )}
+        </button>
+
+        <div className="str-card-info">
+          <div className="str-card-name" dir="auto">{ex.name}</div>
+        </div>
+
+        <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
+          aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>
+          {done ? '✓' : ''}
+        </button>
+      </div>
+
+      {(ex.description || ex.equipment) && (
+        <dl className="str-info">
+          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
+          {ex.equipment && (<><dt>Equipment</dt><dd dir="auto">{ex.equipment}</dd></>)}
+        </dl>
+      )}
+
+      {progressive ? (
+        <div className="str-sets">
+          <div className="str-grid str-grid-sets">
+            <span className="str-head">Set</span>
+            <span className="str-head">Reps</span>
+            <span className="str-head">Weight</span>
+            {actualSetData.map((s, i) => {
+              const planned = setOvr[i]; // undefined for added sets
+              return (
+                <Fragment key={i}>
+                  <span className="str-set-num">{i + 1}</span>
+                  <input className="actual-input str-input" type="text" inputMode="numeric"
+                    aria-label={`Set ${i + 1} reps`}
+                    value={s.reps ?? ''} placeholder={planned?.reps || '—'}
+                    onChange={e => setActualSet(i, 'reps', e.target.value)} />
+                  <input className="actual-input str-input" type="text"
+                    aria-label={`Set ${i + 1} weight`}
+                    value={s.weight ?? ''} placeholder={planned?.weight || '—'}
+                    onChange={e => setActualSet(i, 'weight', e.target.value)} />
+                </Fragment>
+              );
+            })}
+          </div>
+          <div className="str-set-actions">
+            <button onClick={addActualSet}>+ Add set</button>
+            {actualSetData.length > 0 && (
+              <button onClick={() => removeActualSet(actualSetData.length - 1)}>− Remove last set</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="str-grid str-grid-plain">
+          <span className="str-head">Sets</span>
+          <span className="str-head">Reps</span>
+          <span className="str-head">Weight</span>
+          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Sets"
+            value={getActual('sets')} placeholder={ex.sets || '—'}
+            onChange={e => setActual('sets', e.target.value)} />
+          <input className="actual-input str-input" type="text" inputMode="numeric" aria-label="Reps"
+            value={getActual('reps')} placeholder={ex.reps || '—'}
+            onChange={e => setActual('reps', e.target.value)} />
+          <input className="actual-input str-input" type="text" aria-label="Weight"
+            value={getActual('weight')} placeholder={ex.weight || '—'}
+            onChange={e => setActual('weight', e.target.value)} />
+        </div>
+      )}
+
+      {(workChip || restChip) && (
+        <div className="str-card-meta">
+          {workChip}
+          {restChip}
+        </div>
+      )}
+
+      {ex.notes && <div className="str-card-note">📝 {ex.notes}</div>}
+
+      <div className="str-card-foot">
+        {ex.link
+          ? <a href={ex.link} target="_blank" rel="noreferrer">🔗 Reference</a>
+          : <span />}
+        <div className="str-rate">
+          {[true, false].map(liked => {
+            const active = rating === (liked ? 'liked' : 'disliked');
+            return (
+              <button key={liked ? 'up' : 'down'} aria-pressed={active}
+                className={`str-rate-btn${active ? (liked ? ' liked' : ' disliked') : ''}`}
+                onClick={() => onRate(liked)}
+                title={liked ? 'Like this exercise' : 'Dislike this exercise'}>
+                {liked ? '👍' : '👎'}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
