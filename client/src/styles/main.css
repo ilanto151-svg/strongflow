@@ -1124,3 +1124,24 @@ h1,h2,h3{letter-spacing:-.01em}
 .str-card-meta{margin-top:10px}
 .pday-tab{border:none;box-shadow:none;background:var(--card);color:var(--gray-700)}
 .pday-tab.active{color:#000;box-shadow:none}
+
+/* ===== The whole week fits on the phone ===== */
+.pday-strip{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-width:0}
+.pday-strip .pday-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 0;min-width:0;border-radius:14px;position:relative;white-space:nowrap}
+.pday-name{font-size:11px;font-weight:600;color:var(--gray-500)}
+.pday-num{font-size:17px;font-weight:800;color:var(--gray-900);font-variant-numeric:tabular-nums}
+.pday-tab.active .pday-name,.pday-tab.active .pday-num{color:#000}
+.pday-tab.is-today:not(.active) .pday-num{color:var(--c-lime-text)}
+.pday-strip .rdot{position:absolute;top:5px;right:6px}
+.icon-btn.nav-arrow{min-width:30px;padding:0;background:transparent}
+
+/* ===== Full screen timer (patient's choice) ===== */
+.ex-timer-size{background:var(--surface-2);border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--gray-700);font-family:var(--font);cursor:pointer}
+.ex-timer.full{top:0;bottom:0;left:0;right:0;transform:none;width:100%;max-width:none;border-radius:0;border:none;display:flex;flex-direction:column;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));z-index:1000;background:var(--bg)}
+.ex-timer.full .ex-timer-head{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:20px;right:20px}
+.ex-timer.full .ex-timer-title{font-size:19px}
+.ex-timer.full .ex-timer-ring .ex-timer-time{font-size:68px}
+.ex-timer.full .ex-timer-set{font-size:20px}
+.ex-timer.full .ex-timer-next{font-size:16px;margin-top:14px}
+.ex-timer.full .ex-timer-btns{margin-top:28px}
+.ex-timer.full .ex-timer-btns .btn{min-height:56px;font-size:17px;flex:1}

@@ -17,6 +17,11 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const [finished, setFinished]   = useState(false);
   const [screenOn, setScreenOn]   = useState(false);
   const [voice, setVoice]         = useState(voiceOn);
+  // Big timer that fills the screen, or the small one at the bottom: the patient chooses, and the phone remembers
+  const [full, setFull] = useState(() => { try { return localStorage.getItem('sf_timer_full') === '1'; } catch { return false; } });
+  function toggleFull() {
+    setFull(f => { const n = !f; try { localStorage.setItem('sf_timer_full', n ? '1' : '0'); } catch { /* ignore */ } return n; });
+  }
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
   const idxRef = useRef(0);
@@ -146,7 +151,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const phase = finished ? '' : step.say === 'Work' ? ' work' : step.say === 'Rest' ? ' rest' : '';
 
   return (
-    <div className={`ex-timer${finished ? ' finished' : ''}${phase}`} role="timer" aria-live="polite">
+    <div className={`ex-timer${finished ? ' finished' : ''}${phase}${full ? ' full' : ''}`} role="timer" aria-live="polite">
       <div className="ex-timer-head">
         <div style={{ minWidth: 0 }}>
           <div className="ex-timer-title">{timer.title}</div>
@@ -155,6 +160,8 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+          <button className="ex-timer-size" onClick={toggleFull}
+            aria-label={full ? 'Small timer' : 'Full screen timer'}>{full ? 'Small' : 'Full screen'}</button>
           <button className="ex-timer-close" style={{ fontSize: 18 }} onClick={toggleVoice}
             aria-label={voice ? 'Turn voice off' : 'Turn voice on'} title={voice ? 'Voice on' : 'Voice off'}>
             {voice ? '🔊' : '🔇'}
@@ -174,7 +181,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         <div className="ex-timer-time">{steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!"}</div>
       ) : (
         <div className="ex-timer-ring">
-          <Ring value={100 - pct} total={100} size={180} stroke={16}
+          <Ring value={100 - pct} total={100} size={full ? 280 : 180} stroke={full ? 24 : 16}
             color={step.say === 'Rest' ? 'var(--c-cyan)' : step.say === 'Work' ? 'var(--c-red)' : 'var(--c-lime)'}
             label={`${formatSeconds(remaining / 1000)} left`}>
             <span className="ex-timer-time">{formatSeconds(remaining / 1000)}</span>

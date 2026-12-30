@@ -415,6 +415,13 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
+  // This week: a workout is a day that has a plan, and it counts as done once that day was sent
+  function daySentFor(k) {
+    const r = reports.find(x => x.day_key === k);
+    return !!sentByDay[k] || !!(r && (Object.keys(r.session_rpe || {}).length > 0 || Object.keys(r.session_data || {}).length > 0));
+  }
+  const weekPlanned = weekDays.filter(d => hasAny(d));
+  const weekDone = weekPlanned.filter(d => daySentFor(dateToKey(d))).length;
   const isFutureDay = selectedDate > today();
   const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
@@ -513,18 +520,18 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
-        <div ref={dayStripRef} style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2, position: 'relative', scrollBehavior: 'smooth' }}>
+        <div ref={dayStripRef} className="pday-strip">
           {weekDays.map(d => {
             const k = dateToKey(d);
             const isToday = isSameDay(d, today());
             const isSelected = isSameDay(d, selectedDate);
             const hasPlan = hasAny(d);
             return (
-              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}`} onClick={() => { track('day_pick'); setSelectedDate(d); }}
-                style={{ whiteSpace: 'nowrap', position: 'relative' }}
+              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}${isToday ? ' is-today' : ''}`} onClick={() => { track('day_pick'); setSelectedDate(d); }}
+                aria-label={`${DAYS[d.getDay()]} ${d.getDate()}${isToday ? ', today' : ''}`}
               >
-                {DAYS[d.getDay()].slice(0, 3)} {d.getDate()}
-                {isToday && <span style={{ fontSize: 8 }}> •</span>}
+                <span className="pday-name">{DAYS[d.getDay()].slice(0, 3)}</span>
+                <span className="pday-num">{d.getDate()}</span>
                 {hasPlan && !isSelected && <span className="rdot" />}
               </button>
             );
@@ -545,9 +552,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             </div>
           )}
       </div>
-      {(totalExercises > 0 || Object.keys(plannedByType).length > 0) && (
+      {(totalExercises > 0 || weekPlanned.length > 0 || Object.keys(plannedByType).length > 0) && (
       <div className="p-hero today-summary">
-        {totalExercises > 0 && (
+        {(totalExercises > 0 || weekPlanned.length > 0) && (
           <div className="sf-rings">
             {Object.entries(groups).map(([type, list]) => {
               const done = list.filter(ex => isDone(ex.instance_id)).length;
@@ -563,6 +570,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                 </div>
               );
             })}
+            {weekPlanned.length > 0 && (
+              <div className="sf-ring">
+                <Ring value={weekDone} total={weekPlanned.length} color="var(--c-violet)"
+                  label={`${weekOffset === currentWeekOffset() ? 'This week' : 'Week'}: ${weekDone} of ${weekPlanned.length} workouts done`}>
+                  {weekDone}/{weekPlanned.length}
+                </Ring>
+                <span className="sf-ring-label" style={{ color: 'var(--c-violet-text)' }}>{weekOffset === currentWeekOffset() ? 'This week' : 'Week'}</span>
+              </div>
+            )}
           </div>
         )}
         {Object.keys(plannedByType).length > 0 && (
