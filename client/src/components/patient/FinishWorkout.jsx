@@ -95,7 +95,7 @@ export default function FinishWorkout({
             return (
               <div key={type}>
                 {target != null && (
-                  <div style={{ fontSize: 12, color: '#166534', marginBottom: 2 }}>
+                  <div style={{ fontSize: 12, color: '#C8F56A', marginBottom: 2 }}>
                     🎯 Target: {target} – {RPE[target]}
                   </div>
                 )}
@@ -131,12 +131,12 @@ export default function FinishWorkout({
                   onClick={() => onPlanRating(liked)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 7, flex: 1, justifyContent: 'center',
-                    background: active ? (liked ? '#dcfce7' : '#fee2e2') : 'var(--gray-100)',
-                    border: `1px solid ${active ? (liked ? '#86efac' : '#fca5a5') : 'var(--gray-200)'}`,
+                    background: active ? (liked ? '#1C2A0C' : '#33140F') : 'var(--gray-100)',
+                    border: `1px solid ${active ? (liked ? '#3E5A14' : '#6B2A22') : 'var(--gray-200)'}`,
                     borderRadius: 10, padding: '8px 12px', cursor: 'pointer', fontSize: 18,
                   }}>
                   {liked ? '👍' : '👎'}
-                  <span style={{ fontSize: 13, color: active ? (liked ? '#16a34a' : '#dc2626') : 'var(--gray-500)' }}>
+                  <span style={{ fontSize: 13, color: active ? (liked ? '#B8F33A' : '#FF6B5E') : 'var(--gray-500)' }}>
                     {liked ? 'Liked it' : 'Not for me'}
                   </span>
                 </button>

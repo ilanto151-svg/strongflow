@@ -22,9 +22,9 @@ const BLANK_TREATMENT = {
 };
 
 const DISPLAY_MODE_META = {
-  standard: { label: 'Standard',  desc: 'Full marker on each treatment day',        badge: '◉', color: '#166534', bg: '#dcfce7' },
-  subtle:   { label: 'Subtle',    desc: 'Soft minimal indicator, less visual noise', badge: '◎', color: '#78716c', bg: '#f5f5f4' },
-  hidden:   { label: 'Hidden',    desc: 'No daily markers in calendar or reports',   badge: '○', color: '#64748b', bg: '#f1f5f9' },
+  standard: { label: 'Standard',  desc: 'Full marker on each treatment day',        badge: '◉', color: '#C8F56A', bg: '#1C2A0C' },
+  subtle:   { label: 'Subtle',    desc: 'Soft minimal indicator, less visual noise', badge: '◎', color: '#A1A1A8', bg: '#1F1F23' },
+  hidden:   { label: 'Hidden',    desc: 'No daily markers in calendar or reports',   badge: '○', color: '#A1A1A8', bg: '#1F1F23' },
 };
 
 const BLANK_RULE = {
@@ -183,7 +183,7 @@ function TreatmentForm({ initial, onSave, onCancel }) {
   const lbl = text => <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>{text}</label>;
 
   return (
-    <div style={{ background: '#f8fafc', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
+    <div style={{ background: '#1F1F23', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
       <div style={{ marginBottom: 10 }}>
         {lbl('Treatment *')}
         <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Chemotherapy" />
@@ -329,7 +329,7 @@ function RuleForm({ initial, onSave, onCancel }) {
     onSave(form);
   }
   return (
-    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: 12, marginBottom: 8 }}>
+    <div style={{ background: '#2E2309', border: '1px solid #6B5214', borderRadius: 10, padding: 12, marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'flex-end' }}>
         <div>
           <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Timing</label>
@@ -471,7 +471,7 @@ export default function TreatmentSchedule({ patient }) {
           (!t.pause_end_date || t.pause_end_date >= todayStr);
 
         return (
-          <div key={t.id} style={{ border: '1px solid var(--gray-200)', borderRadius: 12, marginBottom: 10, overflow: 'hidden', background: '#fff' }}>
+          <div key={t.id} style={{ border: '1px solid var(--gray-200)', borderRadius: 12, marginBottom: 10, overflow: 'hidden', background: '#151517' }}>
             {/* Treatment header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer' }}
               onClick={() => setExpanded(isExpanded ? null : t.id)}>
@@ -480,18 +480,18 @@ export default function TreatmentSchedule({ patient }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{t.name}</span>
                   {t.treatment_type && (
-                    <span style={{ fontSize: 11, background: '#dbeafe', color: '#1d4ed8', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>{t.treatment_type}</span>
+                    <span style={{ fontSize: 11, background: '#0E2A33', color: '#5BE0F7', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>{t.treatment_type}</span>
                   )}
                   {isPaused ? (
-                    <span style={{ fontSize: 11, background: '#fef3c7', color: '#92400e', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, background: '#2E2309', color: '#FFC44D', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       Paused
                     </span>
                   ) : t.is_active ? (
-                    <span style={{ fontSize: 11, background: '#dcfce7', color: '#166534', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, background: '#1C2A0C', color: '#C8F56A', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       ● Active
                     </span>
                   ) : (
-                    <span style={{ fontSize: 11, background: '#f3f4f6', color: 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, background: '#1F1F23', color: 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       ○ Inactive
                     </span>
                   )}
@@ -540,7 +540,7 @@ export default function TreatmentSchedule({ patient }) {
                       <div><span style={{ color: 'var(--gray-400)' }}>Duration:</span> {t.duration_days} days per cycle</div>
                     )}
                     {t.pause_start_date && (
-                      <div style={{ width: '100%', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 6, padding: '4px 10px', color: '#92400e' }}>
+                      <div style={{ width: '100%', background: '#2E2309', border: '1px solid #6B5214', borderRadius: 6, padding: '4px 10px', color: '#FFC44D' }}>
                         Paused {fmtDate(t.pause_start_date)}
                         {t.pause_end_date ? ` → resumes ${fmtDate(t.pause_end_date)}` : ' (indefinite)'}
                       </div>
@@ -554,7 +554,7 @@ export default function TreatmentSchedule({ patient }) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-700)' }}>Reminder Rules</span>
                     {addRuleFor !== t.id && (
-                      <button className="btn" style={{ fontSize: 12, padding: '4px 12px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
+                      <button className="btn" style={{ fontSize: 12, padding: '4px 12px', background: '#2E2309', color: '#FFC44D', border: '1px solid #6B5214' }}
                         onClick={() => { setAddRuleFor(t.id); setEditingRule(null); }}>
                         + Add Rule
                       </button>
@@ -574,9 +574,9 @@ export default function TreatmentSchedule({ patient }) {
                       {editingRule?.rule.id === rule.id ? (
                         <RuleForm initial={rule} onSave={saveRule} onCancel={() => setEditingRule(null)} />
                       ) : (
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: rule.is_active ? '#f0fdf4' : '#f9fafb', border: `1px solid ${rule.is_active ? '#bbf7d0' : 'var(--gray-200)'}`, borderRadius: 8, padding: '8px 12px', marginBottom: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: rule.is_active ? '#1C2A0C' : '#1F1F23', border: `1px solid ${rule.is_active ? '#3E5A14' : 'var(--gray-200)'}`, borderRadius: 8, padding: '8px 12px', marginBottom: 6 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 2 }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#C8F56A', marginBottom: 2 }}>
                               {triggerDesc(rule)}
                             </div>
                             <div style={{ fontSize: 13, color: 'var(--gray-700)' }}>{rule.message}</div>

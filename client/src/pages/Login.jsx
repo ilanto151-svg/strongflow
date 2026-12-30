@@ -199,7 +199,7 @@ export default function Login() {
                 <input className="auth-field" type={showPw?'text':'password'} placeholder="Password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key==='Enter' && handleLogin()} autoComplete="current-password" autoFocus />
                 <PwEye show={showPw} toggle={() => setShowPw(p => !p)} />
               </div>
-              <div className="auth-error" style={success ? { color:'#86efac' } : {}}>{error || success}</div>
+              <div className="auth-error" style={success ? { color:'#3E5A14' } : {}}>{error || success}</div>
               <button className="auth-btn" onClick={handleLogin} disabled={loading}>{loading ? 'Signing in…' : 'Sign In →'}</button>
               <div style={{ textAlign:'center', marginTop:4 }}>
                 <button className="auth-link" onClick={() => go('t-forgot')}>Forgot password?</button>
@@ -272,7 +272,7 @@ export default function Login() {
                 />
               )}
               <div className="phone-error">{error}</div>
-              {success && <div style={{ color:'#86efac', fontSize:13, textAlign:'center' }}>{success}</div>}
+              {success && <div style={{ color:'#3E5A14', fontSize:13, textAlign:'center' }}>{success}</div>}
               <button className="phone-login-btn" onClick={handlePin} disabled={loading}>
                 {loading ? 'Checking…' : (pinStep === 'set' ? 'Save code and sign in →' : 'Sign in →')}
               </button>

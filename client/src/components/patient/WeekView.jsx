@@ -41,7 +41,7 @@ export default function WeekView({ exercises }) {
               <div>
                 <span style={{ fontWeight: 700 }}>{DAYS[d.getDay()]}</span>
                 <span style={{ fontSize: 13, color: 'var(--gray-500)', marginLeft: 8 }}>{d.getDate()}/{d.getMonth()+1}</span>
-                {isToday && <span style={{ marginLeft: 8, fontSize: 11, background: 'var(--green-l)', color: '#fff', borderRadius: 8, padding: '1px 7px', fontWeight: 600 }}>Today</span>}
+                {isToday && <span style={{ marginLeft: 8, fontSize: 11, background: 'var(--green-l)', color: '#000', borderRadius: 8, padding: '1px 7px', fontWeight: 600 }}>Today</span>}
               </div>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 {types.map(t => (

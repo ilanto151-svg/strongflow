@@ -303,7 +303,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                       type="checkbox"
                       checked={progressive}
                       onChange={e => toggleProgressive(e.target.checked)}
-                      style={{ width: 15, height: 15, accentColor: '#3b82f6' }}
+                      style={{ width: 15, height: 15, accentColor: '#2FD3F5' }}
                     />
                     <span style={{ fontWeight: 600, color: 'var(--gray-700)' }}>
                       Progressive sets (different reps / weight per set)
@@ -313,7 +313,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
 
                 {/* Per-set table */}
                 {progressive && (form.set_overrides || []).length > 0 && (
-                  <div style={{ marginBottom: 12, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
+                  <div style={{ marginBottom: 12, background: '#1F1F23', border: '1px solid #2C2C31', borderRadius: 8, padding: '10px 12px' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-500)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.4 }}>
                       Per-set prescription
                     </div>

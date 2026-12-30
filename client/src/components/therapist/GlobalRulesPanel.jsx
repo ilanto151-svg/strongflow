@@ -237,20 +237,20 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
         {willConflict.map(({ ex, fields, currentValues, updates }) => (
           <label key={ex.instance_id} style={{
             display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer',
-            background: choices[ex.instance_id] ? '#eff6ff' : '#f9fafb',
-            border: `1px solid ${choices[ex.instance_id] ? '#bfdbfe' : '#e5e7eb'}`,
+            background: choices[ex.instance_id] ? '#0E2A33' : '#1F1F23',
+            border: `1px solid ${choices[ex.instance_id] ? '#1E5A6B' : '#2C2C31'}`,
             borderRadius: 8, padding: '8px 10px', marginBottom: 6,
           }}>
             <input type="checkbox" checked={choices[ex.instance_id]} onChange={() => toggle(ex.instance_id)}
-              style={{ marginTop: 2, accentColor: '#3b82f6', flexShrink: 0 }} />
+              style={{ marginTop: 2, accentColor: '#2FD3F5', flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--gray-800)', marginBottom: 3 }}>{ex.name}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {fields.map(f => (
                   <div key={f} style={{ fontSize: 12 }}>
                     <span style={{ color: 'var(--gray-400)' }}>{fieldLabel(f)}: </span>
-                    <span style={{ color: '#dc2626', textDecoration: 'line-through', marginRight: 4 }}>{currentValues[f]}</span>
-                    <span style={{ color: '#16a34a' }}>→ {f === 'intervals' ? `new pattern` : updates[f]}</span>
+                    <span style={{ color: '#FF6B5E', textDecoration: 'line-through', marginRight: 4 }}>{currentValues[f]}</span>
+                    <span style={{ color: '#B8F33A' }}>→ {f === 'intervals' ? `new pattern` : updates[f]}</span>
                   </div>
                 ))}
               </div>
@@ -273,14 +273,14 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
         already {willConflict.length !== 1 ? 'have' : 'has'} other values. Replace them with the rule, or keep them? Empty fields are filled either way.
       </div>
       {willConflict.slice(0, 5).map(({ ex, fields, currentValues, updates }) => (
-        <div key={ex.instance_id} style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
+        <div key={ex.instance_id} style={{ background: '#33140F', border: '1px solid #6B2A22', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
           <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--gray-800)', marginBottom: 3 }}>{ex.name}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {fields.map(f => (
               <div key={f} style={{ fontSize: 12 }}>
                 <span style={{ color: 'var(--gray-400)' }}>{fieldLabel(f)}: </span>
-                <span style={{ color: '#dc2626', textDecoration: 'line-through', marginRight: 4 }}>{currentValues[f]}</span>
-                <span style={{ color: '#16a34a' }}>→ {f === 'intervals' ? 'new pattern' : updates[f]}</span>
+                <span style={{ color: '#FF6B5E', textDecoration: 'line-through', marginRight: 4 }}>{currentValues[f]}</span>
+                <span style={{ color: '#B8F33A' }}>→ {f === 'intervals' ? 'new pattern' : updates[f]}</span>
               </div>
             ))}
           </div>
@@ -528,25 +528,25 @@ export default function GlobalRulesPanel({
 
         {/* ── Preview ── */}
         {totalPreview > 0 && (
-          <div style={{ marginTop: 8, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '8px 12px', fontSize: 12 }}>
-            <div style={{ fontWeight: 700, color: '#166534', marginBottom: 4 }}>
+          <div style={{ marginTop: 8, background: '#1C2A0C', border: '1px solid #3E5A14', borderRadius: 8, padding: '8px 12px', fontSize: 12 }}>
+            <div style={{ fontWeight: 700, color: '#C8F56A', marginBottom: 4 }}>
               Will fill {totalPreview} exercise{totalPreview !== 1 ? 's' : ''}:
             </div>
             {preview.slice(0, 5).map(({ ex, fields }) => (
-              <div key={ex.instance_id} style={{ color: '#15803d', marginBottom: 2 }}>
+              <div key={ex.instance_id} style={{ color: '#C8F56A', marginBottom: 2 }}>
                 • {ex.name} — <span style={{ fontStyle: 'italic' }}>{fields.map(f => f === 'intervals' ? 'interval pattern' : f).join(', ')}</span>
               </div>
             ))}
-            {totalPreview > 5 && <div style={{ color: '#15803d' }}>…and {totalPreview - 5} more</div>}
+            {totalPreview > 5 && <div style={{ color: '#C8F56A' }}>…and {totalPreview - 5} more</div>}
           </div>
         )}
 
         {conflictCount > 0 && (
-          <div style={{ marginTop: 8, background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 8, padding: '8px 12px', fontSize: 12 }}>
-            <div style={{ fontWeight: 700, color: '#991b1b', marginBottom: 2 }}>
+          <div style={{ marginTop: 8, background: '#33140F', border: '1px solid #6B2A22', borderRadius: 8, padding: '8px 12px', fontSize: 12 }}>
+            <div style={{ fontWeight: 700, color: '#FF8A7A', marginBottom: 2 }}>
               {conflictCount} exercise{conflictCount !== 1 ? 's already have' : ' already has'} other values
             </div>
-            <div style={{ color: '#b91c1c' }}>After Apply you choose: replace them or keep them.</div>
+            <div style={{ color: '#FF8A7A' }}>After Apply you choose: replace them or keep them.</div>
           </div>
         )}
 
