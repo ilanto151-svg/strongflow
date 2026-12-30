@@ -4,6 +4,7 @@ import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../cons
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
+import DayComplete from './DayComplete';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
@@ -95,6 +96,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   // Keep the chosen day in the middle of the day strip (it is wider than a phone screen)
   const dayStripRef = useRef(null);
+  const tickedByHand = useRef(false); // set when the patient taps a Done button
   useEffect(() => {
     const strip = dayStripRef.current;
     const btn = strip && strip.querySelector('.pday-tab.active');
@@ -253,6 +255,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   function toggleDone(instId) {
+    tickedByHand.current = true;
     const k = `${dayDateStr}_${instId}`;
     const next = { ...done, [k]: !done[k] };
     track(next[k] ? 'exercise_done' : 'exercise_undone');
@@ -442,6 +445,16 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const doneCount = dayExercises.filter(ex => isDone(ex.instance_id)).length;
   const pct = totalExercises > 0 ? Math.round((doneCount / totalExercises) * 100) : 0;
 
+  // Celebrate once, only when the last exercise of the day is ticked here (not when the screen opens)
+  const [celebrate, setCelebrate] = useState(false);
+  const prevPct = useRef({ key: null, pct: 0 });
+  useEffect(() => {
+    const prev = prevPct.current;
+    if (tickedByHand.current && prev.key === dayDateStr && prev.pct < 100 && pct === 100 && totalExercises > 0) setCelebrate(true);
+    tickedByHand.current = false;
+    prevPct.current = { key: dayDateStr, pct };
+  }, [pct, dayDateStr, totalExercises]);
+
   function hasAny(date) { return exercises.some(e => e.day_key === dateToKey(date)); }
 
   // Same-calendar-week Sunday (used to gate suggestions to current week only)
@@ -517,6 +530,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   return (
     <div>
+      {celebrate && <DayComplete onClose={() => setCelebrate(false)} />}
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>

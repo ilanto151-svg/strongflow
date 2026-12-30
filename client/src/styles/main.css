@@ -97,7 +97,7 @@ textarea.input{resize:vertical}
 .badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;text-transform:capitalize}
 
 /* Splash */
-#screen-login{color-scheme:dark;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#000000 0%,#000000 50%,#000000 100%);position:relative;overflow:hidden}
+#screen-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#000000 0%,#000000 50%,#000000 100%);position:relative;overflow:hidden}
 #screen-login::before{content:'';position:absolute;top:-150px;right:-150px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.15) 0%,transparent 70%)}
 #screen-login::after{content:'';position:absolute;bottom:-100px;left:-100px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(16,185,129,.1) 0%,transparent 70%)}
 .splash-card{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:48px;width:500px;max-width:95vw;box-shadow:0 40px 80px rgba(0,0,0,.5);position:relative;z-index:1;display:flex;flex-direction:column;gap:24px}
@@ -1145,3 +1145,39 @@ h1,h2,h3{letter-spacing:-.01em}
 .ex-timer.full .ex-timer-next{font-size:16px;margin-top:14px}
 .ex-timer.full .ex-timer-btns{margin-top:28px}
 .ex-timer.full .ex-timer-btns .btn{min-height:56px;font-size:17px;flex:1}
+
+/* ===== Sign-in screen in the new look (light or dark with the phone) ===== */
+#screen-login{background:var(--bg)}
+#screen-login::before,#screen-login::after{display:none}
+.splash-card{background:var(--card);backdrop-filter:none;border:none;box-shadow:none;border-radius:28px}
+.splash-logo{box-shadow:none}
+.splash-title{color:var(--gray-900);font-size:34px;font-weight:800;letter-spacing:-.02em}
+.splash-sub,.splash-prompt{color:var(--gray-500)}
+.splash-prompt{font-weight:600}
+.role-card{background:var(--surface-2);border:none;border-radius:20px}
+.role-card:hover{background:var(--line);border-color:transparent;transform:none}
+.role-icon{border-radius:16px;color:#000}
+.role-icon.t{background:var(--cyan);box-shadow:0 0 16px color-mix(in srgb,var(--cyan) var(--ring-glow),transparent)}
+.role-icon.p{background:var(--lime);box-shadow:0 0 16px color-mix(in srgb,var(--lime) var(--ring-glow),transparent)}
+.role-title{color:var(--gray-900);font-size:17px}
+.role-desc{color:var(--gray-500)}
+.phone-prefix,.phone-field,.auth-field{background:var(--surface-2);border:1px solid transparent;color:var(--gray-900)}
+.phone-field::placeholder,.auth-field::placeholder{color:var(--gray-400)}
+.phone-field:focus,.auth-field:focus{border-color:var(--lime);background:var(--surface-2)}
+.auth-link,.pw-eye,.back-btn{color:var(--gray-500)}
+.auth-link:hover,.pw-eye:hover,.back-btn:hover{color:var(--gray-900)}
+.auth-error,.phone-error{color:var(--c-red-text)}
+.auth-success{color:var(--c-lime-text)}
+
+/* ===== Day complete celebration ===== */
+.sf-celebrate{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:sf-fade .25s ease-out;cursor:pointer}
+.sf-celebrate-rings{position:relative;width:200px;height:200px;animation:sf-pop .6s cubic-bezier(.2,1.4,.4,1)}
+.sf-celebrate-rings svg{position:absolute;inset:0}
+.sf-celebrate-title{font-size:30px;font-weight:800;color:var(--gray-900);letter-spacing:-.02em;animation:sf-rise .5s .15s both}
+.sf-celebrate-sub{font-size:15px;color:var(--gray-500);animation:sf-rise .5s .25s both}
+.sf-spark{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;animation:sf-burst .9s ease-out forwards}
+@keyframes sf-fade{from{opacity:0}to{opacity:1}}
+@keyframes sf-pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes sf-rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sf-burst{0%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(0);opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-130px);opacity:0}}
+@media (prefers-reduced-motion: reduce){.sf-celebrate,.sf-celebrate-rings,.sf-celebrate-title,.sf-celebrate-sub,.sf-spark{animation:none}}
