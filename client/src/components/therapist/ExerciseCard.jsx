@@ -269,7 +269,7 @@ export default function ExerciseCard({
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+          <div className="ex-actions">
             <button
               className="icon-btn"
               title="Copy exercise (same patient)"
@@ -282,8 +282,8 @@ export default function ExerciseCard({
                 onClick={e => { e.stopPropagation(); onCrossPatientCopy(ex); }}
               >📤</button>
             )}
-            <button className="icon-btn" onClick={e => { e.stopPropagation(); setEditing(true); }}>✏️</button>
-            <button className="icon-btn" onClick={e => { e.stopPropagation(); setConfirming(true); }}>🗑️</button>
+            <button className="icon-btn" title="Edit exercise" aria-label="Edit exercise" onClick={e => { e.stopPropagation(); setEditing(true); }}>✏️</button>
+            <button className="icon-btn" title="Delete exercise" aria-label="Delete exercise" onClick={e => { e.stopPropagation(); setConfirming(true); }}>🗑️</button>
           </div>
 
           {!selectMode && <span className={`chevron${open ? ' open' : ''}`}>▼</span>}
