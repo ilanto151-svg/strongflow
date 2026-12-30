@@ -9,6 +9,7 @@ import NotificationPrompt from '../components/patient/NotificationPrompt';
 import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
 import ExerciseTimer from '../components/patient/ExerciseTimer';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
+import { startUsage, track } from '../utils/usage';
 
 const TABS = [
   { id: 'today',    label: 'Today',     icon: '🏃' },
@@ -68,11 +69,26 @@ export default function PatientDashboard() {
         setExercises(saved.exercises || []);
         setReports(saved.reports || []);
         setOfflineSince(saved.savedAt);
+        track('offline_view');
       })
       .finally(() => setLoading(false));
   }, [user]);
 
   useEffect(load, [load]);
+  useEffect(() => (user?.patientId ? startUsage() : undefined), [user?.patientId]);
+
+  function openTab(id) {
+    if (id !== tab) track('tab', id);
+    setTab(id);
+  }
+  function startTimer(t) {
+    track('timer_start', t?.queue ? 'sets' : 'single');
+    setTimer(t);
+  }
+  function nextTimer(t) {
+    track('timer_next');
+    setTimer(t);
+  }
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: 'var(--gray-500)' }}>
@@ -96,7 +112,7 @@ export default function PatientDashboard() {
           <img src="/logo.png" alt="StrongFlow" style={{ height: 36, width: 36, borderRadius: 8, objectFit: 'cover' }} onError={e => { e.target.style.display='none'; }} /> StrongFlow
         </div>
         {TABS.map(t => (
-          <button key={t.id} className={`p-nav-btn${tab === t.id ? ' active' : ''}`} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={`p-nav-btn${tab === t.id ? ' active' : ''}`} onClick={() => openTab(t.id)}>
             {t.icon} {t.label}
           </button>
         ))}
@@ -115,18 +131,18 @@ export default function PatientDashboard() {
         <PlanUpdatedBanner onPlanUpdated={load} />
         <InstallHint />
         <NotificationPrompt />
-        {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} onStartTimer={setTimer} />}
+        {tab === 'today'    && <TodayView    patient={patient} exercises={exercises} reports={reports} reload={load} onStartTimer={startTimer} />}
         {tab === 'plan'     && <PlanView     exercises={exercises} />}
         {tab === 'progress' && <ProgressView patient={patient} />}
         {timer && <div style={{ height: 230 }} aria-hidden="true" />}
       </div>
 
-      {timer && <ExerciseTimer key={timer.id} timer={timer} onClose={() => setTimer(null)} onNext={setTimer} />}
+      {timer && <ExerciseTimer key={timer.id} timer={timer} onClose={() => setTimer(null)} onNext={nextTimer} />}
 
       {/* Mobile bottom nav */}
       <nav className="btm-nav">
         {TABS.map(t => (
-          <button key={t.id} className={`btm-tab${tab === t.id ? ' active' : ''}`} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={`btm-tab${tab === t.id ? ' active' : ''}`} onClick={() => openTab(t.id)}>
             <span className="btm-icon">{t.icon}</span>
             <span className="btm-label">{t.label}</span>
           </button>

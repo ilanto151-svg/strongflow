@@ -7,6 +7,7 @@ import FinishWorkout from './FinishWorkout';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
+import { track } from '../../utils/usage';
 
 const DONE_KEY   = 'om_done_ex';
 const SRPE_KEY   = 'om_session_rpe';
@@ -240,6 +241,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   function toggleDone(instId) {
     const k = `${dayDateStr}_${instId}`;
     const next = { ...done, [k]: !done[k] };
+    track(next[k] ? 'exercise_done' : 'exercise_undone');
     setDone(next);
     saveDone(next);
   }
@@ -391,8 +393,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       }
       setActualDirty(false);
       setSentByDay(prev => ({ ...prev, [dayKey]: { fatigue, pain, wellbeing, notes } }));
+      track('finish_sent', finishMode === 'workout' ? 'workout' : 'checkin');
       setFinishMode(null);
     } catch (e) {
+      track('finish_failed');
       alert('Could not send. Please check your internet and try again.\n' + (e.response?.data?.error || e.message));
     } finally {
       setSavingReport(false);
@@ -518,7 +522,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             const isSelected = isSameDay(d, selectedDate);
             const hasPlan = hasAny(d);
             return (
-              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}`} onClick={() => setSelectedDate(d)}
+              <button key={k} className={`pday-tab${isSelected ? ' active' : ''}`} onClick={() => { track('day_pick'); setSelectedDate(d); }}
                 style={{ whiteSpace: 'nowrap', position: 'relative' }}
               >
                 {DAYS[d.getDay()].slice(0, 3)} {d.getDate()}
@@ -551,7 +555,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           {!isFutureDay && (
             <div style={{ marginTop: 16 }}>
               {daySent && <div style={{ color: '#166534', fontWeight: 600, fontSize: 14, marginBottom: 8 }}>✔ Sent to your therapist</div>}
-              <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => setFinishMode('checkin')}>
+              <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => { track('finish_open', 'checkin'); setFinishMode('checkin'); }}>
                 {daySent ? '✏️ Edit how I feel' : '💬 How do you feel today?'}
               </button>
             </div>
@@ -1030,13 +1034,13 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             <div style={{ background: '#ecfdf5', border: '1px solid #86efac', borderRadius: 12, padding: '14px 16px', color: '#166534', textAlign: 'center' }}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>✔ Sent to your therapist</div>
               <div style={{ fontSize: 13, marginBottom: 10 }}>{doneCount} of {totalExercises} exercises done</div>
-              <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setFinishMode('workout')}>
+              <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => { track('finish_open', 'workout'); setFinishMode('workout'); }}>
                 ✏️ Edit and send again
               </button>
             </div>
           ) : (
             <button className="btn btn-primary" style={{ width: '100%', padding: 14, fontSize: 16 }}
-              onClick={() => setFinishMode('workout')}>
+              onClick={() => { track('finish_open', 'workout'); setFinishMode('workout'); }}>
               🏁 Finish workout
             </button>
           )}
@@ -1058,7 +1062,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           initial={dayInitial}
           saving={savingReport}
           onSend={finishDay}
-          onClose={() => setFinishMode(null)}
+          onClose={() => { track('finish_close'); setFinishMode(null); }}
         />
       )}
 

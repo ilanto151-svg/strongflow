@@ -25,6 +25,16 @@ The app on Vercel needs `VITE_API_URL` (the Railway server address).
 - Check a file: `BACKUP_PASSWORD=… node server/scripts/restore-backup.js --check <file.enc>`
 - Restore into a new, empty database: `BACKUP_PASSWORD=… DATABASE_URL=… node server/scripts/restore-backup.js <file.enc>` (it refuses a database that already has data).
 
+## Weekly summary (read only)
+- `GET /api/summary/week?key=<SUMMARY_KEY>&days=7`: last 7 days (Israel time) per active patient: planned days, workouts, missed planned days, days with high pain / fatigue / effort or low wellbeing. No notes text, phone or diagnosis. Only SELECT queries; nothing about patients goes to the log.
+- `SUMMARY_KEY` (Railway variable, 32+ characters, separate for test and production). Not set = the route answers 404.
+- A key works once per server start and only in the first 60 minutes after it. Claude sets a fresh random key (the server restarts, about a minute), asks once, then sets another random key without a restart.
+- Limited to 5 calls per 10 minutes.
+
+## Usage records (patients)
+- The patient app records how it is used (`client/src/utils/usage.js`) and sends it to `POST /api/usage` (patient sign-in only). Table `usage_events`: patient id, time, a fixed action name (list in `server/routes/usage.js`), an optional fixed detail word and, for leaving the screen, seconds on screen. No free text and nothing the patient typed; unknown actions or words are dropped. Nothing about the records goes to the log.
+- Records wait on the phone (also offline) and go in batches of up to 50. The weekly summary adds per patient: opens, active days, minutes on screen, time of day, tabs, timer, Finish workout opened vs sent, ticks, home-screen icon and notifications.
+
 ## Local development
 ```
 npm run install:all
