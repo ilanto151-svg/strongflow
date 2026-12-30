@@ -28,8 +28,7 @@ export default function StrengthCard({
         </button>
 
         <div className="str-card-info">
-          <div className="str-card-name">{ex.name}</div>
-          {ex.description && <div className="str-card-desc">{ex.description}</div>}
+          <div className="str-card-name" dir="auto">{ex.name}</div>
         </div>
 
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
@@ -37,6 +36,13 @@ export default function StrengthCard({
           {done ? '✓' : ''}
         </button>
       </div>
+
+      {(ex.description || ex.equipment) && (
+        <dl className="str-info">
+          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
+          {ex.equipment && (<><dt>Equipment</dt><dd dir="auto">{ex.equipment}</dd></>)}
+        </dl>
+      )}
 
       {progressive ? (
         <div className="str-sets">
@@ -85,11 +91,10 @@ export default function StrengthCard({
         </div>
       )}
 
-      {(workChip || restChip || ex.equipment) && (
+      {(workChip || restChip) && (
         <div className="str-card-meta">
           {workChip}
           {restChip}
-          {ex.equipment && <span>🔧 {ex.equipment}</span>}
         </div>
       )}
 

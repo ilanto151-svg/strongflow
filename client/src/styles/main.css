@@ -793,3 +793,7 @@ select.form-input{cursor:pointer}
 .copy-menu button:hover,.copy-menu button:focus-visible{background:var(--blue-bg);color:var(--blue);outline:none}
 .str-card-meta .timer-chip{font-size:13px;padding:6px 10px}
 .icon-btn.nav-arrow{font-size:24px;font-weight:600;color:var(--gray-700);padding:0 0 3px}
+/* Strength card: how to do it + equipment, labelled and easy to read */
+.str-info{margin:8px 0 0;padding:8px 10px;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.str-info dt{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.str-info dd{margin:0;font-size:14px;color:var(--gray-900);line-height:1.4}
