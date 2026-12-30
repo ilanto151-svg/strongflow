@@ -125,7 +125,7 @@ export default function MonthView({
               {types.length > 0 && (
                 <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {types.map(tp => (
-                    <span key={tp} style={{ fontSize: 10 }}>{TYPE_META[tp]?.icon}</span>
+                    <span key={tp} style={{ fontSize: 11 }}>{TYPE_META[tp]?.icon}</span>
                   ))}
                 </div>
               )}
@@ -136,8 +136,8 @@ export default function MonthView({
                   {hasTx && !subtleOnly && isStartDay  && <span style={{ fontSize: 11, lineHeight: 1 }}>🎗️</span>}
                   {hasTx && !subtleOnly && !isStartDay && <span style={{ width: 14, height: 3, background: '#fca5a5', borderRadius: 2, display: 'inline-block' }} />}
                   {hasTx && subtleOnly  && <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#a8a29e', display: 'inline-block' }} />}
-                  {hasRm && <span style={{ fontSize: 10, lineHeight: 1 }}>🔔</span>}
-                  {hasPause && !hasTx && <span style={{ fontSize: 10, lineHeight: 1 }}>⏸</span>}
+                  {hasRm && <span style={{ fontSize: 11, lineHeight: 1 }}>🔔</span>}
+                  {hasPause && !hasTx && <span style={{ fontSize: 11, lineHeight: 1 }}>⏸</span>}
                 </div>
               )}
             </button>
@@ -213,7 +213,7 @@ export default function MonthView({
           {/* ── Hidden (background) treatments section ── */}
           {selTxHidden.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
                 ○ Background Treatments
               </div>
               {selTxHidden.map((tx, i) => (
@@ -225,10 +225,10 @@ export default function MonthView({
                   <div style={{ fontWeight: 600, fontSize: 13, color: '#64748b' }}>
                     {tx.name}
                     {tx.treatment_type && (
-                      <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: 6 }}>{tx.treatment_type}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--gray-400)', marginLeft: 6 }}>{tx.treatment_type}</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>Hidden from calendar markers</div>
+                  <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>Hidden from calendar markers</div>
                 </div>
               ))}
             </div>
