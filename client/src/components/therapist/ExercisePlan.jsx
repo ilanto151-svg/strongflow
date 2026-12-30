@@ -906,7 +906,7 @@ export default function ExercisePlan({ patient }) {
                     <span className="day-info-k" style={{ color: PRIORITY_COLORS[ev.priority] || undefined }}>Event</span>
                     <span dir="auto">
                       {ev.title}
-                      {ev.kind !== 'event_day' ? ` (${ev.offset_value} ${ev.offset_unit} ${ev.kind === 'before' ? 'before' : 'after'})` : ''}
+                      {ev.reminder_kind === 'before' || ev.reminder_kind === 'after' ? ` (${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind})` : ''}
                       {ev.event_type ? ` · ${ev.event_type}` : ''}
                       {ev.notes ? ` · ${ev.notes}` : ''}
                     </span>
@@ -1014,14 +1014,14 @@ export default function ExercisePlan({ patient }) {
                 const borderColor = PRIORITY_BORDER[ev.priority] || '#bfdbfe';
                 const textColor   = PRIORITY_COLORS[ev.priority] || '#1d4ed8';
                 const icon        = CATEGORY_ICONS[ev.category]  || '📅';
-                const isReminder  = ev.kind !== 'event_day';
+                const isReminder  = ev.reminder_kind === 'before' || ev.reminder_kind === 'after';
                 return (
                   <div key={i} style={{ marginBottom: i < eventWeekData.markers[eventTooltip.dateStr].length - 1 ? 10 : 0, borderLeft: `3px solid ${borderColor}`, paddingLeft: 8 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: textColor }}>
                       {icon} {ev.title}
                       {isReminder && (
                         <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 4 }}>
-                          ({ev.kind === 'before' ? `${ev.offset_value} ${ev.offset_unit} before` : `${ev.offset_value} ${ev.offset_unit} after`})
+                          ({`${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind}`})
                         </span>
                       )}
                     </div>
