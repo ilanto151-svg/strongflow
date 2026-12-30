@@ -4,6 +4,7 @@ import api from '../utils/api';
 import ExercisePlan from '../components/therapist/ExercisePlan';
 import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
+import Insights from '../components/therapist/Insights';
 import { initials } from '../utils/calendar';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
 
@@ -12,7 +13,7 @@ export default function TherapistDashboard() {
 
   const [patients,     setPatients]     = useState([]);
   const [activePatient, setActivePatient] = useState(null);
-  const [view,          setView]          = useState('plan'); // plan | patients | reports
+  const [view,          setView]          = useState('plan'); // plan | patients | reports | insights
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
   const [tname,           setTname]           = useState('');
   const [editingName,     setEditingName]     = useState(false);
@@ -58,6 +59,7 @@ export default function TherapistDashboard() {
     { id: 'plan',     label: '📋 Exercise Plans' },
     { id: 'patients', label: '👥 Manage Patients' },
     { id: 'reports',  label: '📊 Reports' },
+    { id: 'insights', label: '📈 Insights' },
   ];
 
   return (
@@ -145,6 +147,7 @@ export default function TherapistDashboard() {
           {view === 'plan'     && <ExercisePlan patient={activePatient} />}
           {view === 'patients' && <PatientManager onPatientsChanged={handlePatientsChanged} />}
           {view === 'reports'  && <Reports patient={activePatient} />}
+          {view === 'insights' && <Insights />}
         </div>
       </main>
     </div>

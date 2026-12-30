@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { formatSeconds } from '../../utils/duration';
 import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
+import { track } from '../../utils/usage';
 
 // Floating countdown timer for the patient screen.
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
@@ -73,6 +74,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         setRemaining(0);
         setRunning(false);
         setFinished(true);
+        track('timer_done');
         beep(3, 880);
         speak('Done');
         vibrate([400, 150, 400, 150, 400]);
@@ -119,12 +121,13 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   }
   function toggleVoice() {
     const on = !voice;
+    track('voice', on ? 'on' : 'off');
     setVoice(on);
     setVoiceOn(on);
     if (on) speak('Voice on');
     else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   }
-  function close() { release(); onClose(); }
+  function close() { if (!finished) track('timer_stop'); release(); onClose(); }
   function nextExercise() {
     const [next, ...rest] = timer.queue || [];
     if (!next || !onNext) return;

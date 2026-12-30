@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import WeekView from './WeekView';
 import MonthView from './MonthView';
+import { track } from '../../utils/usage';
 
 // One "Plan" tab for the patient: the week or the whole month.
 export default function PlanView({ exercises }) {
@@ -9,7 +10,7 @@ export default function PlanView({ exercises }) {
     <button
       className={`btn ${mode === id ? 'btn-primary' : 'btn-ghost'}`}
       style={{ flex: 1, fontSize: 14 }}
-      onClick={() => setMode(id)}
+      onClick={() => { if (id !== mode) track('plan_mode', id); setMode(id); }}
       aria-pressed={mode === id}
     >
       {label}

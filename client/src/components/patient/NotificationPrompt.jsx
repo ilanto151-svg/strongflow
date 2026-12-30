@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isPushSupported, getPublicKey, subscribeThisDevice } from '../../utils/push';
+import { track } from '../../utils/usage';
 
 // Asks the patient once to allow notifications, with a short explanation first.
 // On iPhone this only appears in the app opened from the home-screen icon (Safari has no push otherwise).
@@ -27,6 +28,7 @@ export default function NotificationPrompt() {
     setBusy(true);
     try {
       const result = await Notification.requestPermission();
+      track('notif_prompt', result);
       if (result === 'granted') await subscribeThisDevice(localStorage.getItem('om_token'));
     } catch { /* ignore */ }
     localStorage.setItem(DISMISS_KEY, '1'); // ask only once
@@ -34,6 +36,7 @@ export default function NotificationPrompt() {
   }
 
   function notNow() {
+    track('notif_prompt', 'not_now');
     localStorage.setItem(DISMISS_KEY, '1');
     setShow(false);
   }
