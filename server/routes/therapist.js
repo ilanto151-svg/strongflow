@@ -54,4 +54,30 @@ router.get('/insights', authTherapist, asyncHandler(async (req, res) => {
   res.json(summary);
 }));
 
+// GET /therapist/week?week_key=<day_key of that Sunday>
+// For the small weekly ring next to each patient: days with a plan that week,
+// and how many of them the patient sent something for. Read only.
+router.get('/week', authTherapist, asyncHandler(async (req, res) => {
+  const start = Number(req.query.week_key);
+  if (!Number.isInteger(start)) return res.status(400).json({ error: 'week_key required' });
+  const { rows } = await pool.query(
+    `SELECT e.patient_id,
+            COUNT(DISTINCT e.day_key)::int AS planned,
+            COUNT(DISTINCT CASE WHEN r.id IS NOT NULL AND (
+                r.fatigue IS NOT NULL OR r.pain IS NOT NULL OR r.wellbeing IS NOT NULL
+                OR COALESCE(r.notes, '') <> ''
+                OR COALESCE(r.session_rpe, '{}') NOT IN ('{}', 'null', '')
+                OR COALESCE(r.session_data, '{}') NOT IN ('{}', 'null', '')
+              ) THEN e.day_key END)::int AS done
+       FROM exercises e
+       JOIN patients p ON p.id = e.patient_id AND p.therapist_id = $1
+       LEFT JOIN reports r ON r.patient_id = e.patient_id AND r.day_key = e.day_key
+      WHERE e.day_key BETWEEN $2 AND $2 + 6
+      GROUP BY e.patient_id`,
+    [req.user.id, start]
+  );
+  res.set('Cache-Control', 'no-store');
+  res.json(Object.fromEntries(rows.map(r => [r.patient_id, { planned: r.planned, done: r.done }])));
+}));
+
 module.exports = router;

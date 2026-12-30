@@ -1190,3 +1190,30 @@ h1,h2,h3{letter-spacing:-.01em}
 .role-card .role-title{margin-bottom:0;font-size:19px}
 /* week days a little lower, away from the top edge of the phone */
 .pweek-nav{display:flex;align-items:center;gap:8px;margin:calc(14px + env(safe-area-inset-top,0px)) 0 14px}
+
+/* ===== Weekly ring next to each patient ===== */
+.pt-ring{flex-shrink:0;width:40px;height:40px}
+.pt-ring .sf-ring-mid{font-size:12px}
+.pt-ring-txt{font-size:12px;font-weight:800;color:var(--gray-900)}
+.pt-week{margin-left:auto;flex-shrink:0;font-size:13px;font-weight:800;color:var(--c-lime-text);font-variant-numeric:tabular-nums}
+
+/* ===== Big numbers in the exercise, like the mockup ===== */
+.str-card-plan-main{font-size:20px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.str-input.actual-input{font-size:22px;font-weight:800;color:var(--c-lime-text);height:46px;font-variant-numeric:tabular-nums}
+.str-input.actual-input::placeholder{color:var(--c-lime-text);opacity:.55}
+.aer-row-dur,.aer-row-rpe{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ===== Soft motions ===== */
+.check-btn{transition:background .2s,border-color .2s,transform .15s}
+.check-btn:active{transform:scale(.9)}
+.check-btn.done{animation:sf-check-pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sf-check-pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.str-card-details{animation:sf-open .25s ease-out}
+@keyframes sf-open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.str-card-more svg{transition:transform .2s}
+.pday-tab,.btn,.timer-chip,.str-rate-btn{transition:background .2s,color .2s,transform .12s}
+.btn:active,.timer-chip:active,.str-rate-btn:active,.pday-tab:active{transform:scale(.96)}
+@media (prefers-reduced-motion: reduce){
+  .check-btn.done,.str-card-details{animation:none}
+  .check-btn:active,.btn:active,.timer-chip:active,.str-rate-btn:active,.pday-tab:active{transform:none}
+}
