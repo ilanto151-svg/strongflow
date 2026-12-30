@@ -6,6 +6,7 @@ import { dateToKey, keyToDate, sundayOfWeekOffset, weekLabel, fmtDate, isSameDay
 import ExerciseCard from './ExerciseCard';
 import ExerciseForm from './ExerciseForm';
 import CopyModal from './CopyModal';
+import CopySelectedModal from './CopySelectedModal';
 import CrossPatientCopyModal from './CrossPatientCopyModal';
 import MonthView from '../patient/MonthView';
 import { ConfirmModal } from '../shared/Modal';
@@ -444,6 +445,15 @@ export default function ExercisePlan({ patient }) {
   const [selectMode,        setSelectMode]        = useState(false);
   const [selectedIds,       setSelectedIds]       = useState(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [copySelectedOpen,  setCopySelectedOpen]  = useState(false);
+
+  async function copySelectedExercises({ dst_pid, dst_day_key, mode }) {
+    await api.post(`/exercises/${patient.id}/copy-selected`, {
+      instance_ids: [...selectedIds], dst_pid, dst_day_key, mode,
+    });
+    if (dst_pid === patient.id) load();
+    exitSelectMode();
+  }
 
   // Clear selection whenever the viewed day changes
   useEffect(() => {
@@ -1079,6 +1089,14 @@ export default function ExercisePlan({ patient }) {
                     Cancel
                   </button>
                   <button
+                    className="btn btn-primary"
+                    style={{ fontSize: 12, padding: '5px 12px' }}
+                    disabled={selectedIds.size === 0}
+                    onClick={() => setCopySelectedOpen(true)}
+                  >
+                    <Icon name="copy" size={15} /> Copy selected ({selectedIds.size})
+                  </button>
+                  <button
                     className="btn"
                     style={{
                       fontSize: 12, background: selectedIds.size === 0 ? 'var(--gray-200)' : '#ef4444',
@@ -1334,6 +1352,17 @@ export default function ExercisePlan({ patient }) {
           instanceId={crossModal.instanceId}
           onCopy={doXCopy}
           onClose={() => setCrossModal(null)}
+        />
+      )}
+
+      {/* Copy the ticked exercises */}
+      {copySelectedOpen && (
+        <CopySelectedModal
+          patient={patient}
+          srcDayKey={dayKey}
+          count={selectedIds.size}
+          onCopy={copySelectedExercises}
+          onClose={() => setCopySelectedOpen(false)}
         />
       )}
 

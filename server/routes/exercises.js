@@ -388,6 +388,47 @@ async function maxOrdForDay(pid, dayKey) {
   return ((r.rows[0] && r.rows[0].m) || 0) + 1;
 }
 
+// Copy chosen exercises (from one day) to a day of this patient or another patient
+router.post('/:pid/copy-selected', authTherapist, async (req, res, next) => {
+  try {
+    const srcOk = await canAccessTherapist(req.user.id, req.params.pid);
+    if (!srcOk) return res.status(403).json({ error: 'Forbidden' });
+
+    const { instance_ids, dst_day_key, mode } = req.body;
+    const dstPid = req.body.dst_pid || req.params.pid;
+    if (!Array.isArray(instance_ids) || instance_ids.length === 0 || instance_ids.length > 100)
+      return res.status(400).json({ error: 'Choose at least one exercise' });
+    if (dst_day_key == null || !Number.isInteger(Number(dst_day_key)))
+      return res.status(400).json({ error: 'dst_day_key required' });
+    const dstKey = Number(dst_day_key);
+
+    if (dstPid !== req.params.pid) {
+      const dstOk = await canAccessTherapist(req.user.id, dstPid);
+      if (!dstOk) return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const { rows } = await pool.query(
+      'SELECT * FROM exercises WHERE patient_id = $1 AND instance_id = ANY($2) ORDER BY day_key, sort_order',
+      [req.params.pid, instance_ids]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Exercises not found' });
+
+    if (dstPid === req.params.pid && rows.some(r => r.day_key === dstKey))
+      return res.status(400).json({ error: 'Pick another day to copy to' });
+
+    if (mode === 'replace') {
+      await pool.query('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [dstPid, dstKey]);
+    }
+
+    let ord = await maxOrdForDay(dstPid, dstKey);
+    for (const ex of rows) await insertExercise(dstPid, dstKey, ex, ord++);
+
+    res.json({ copied: rows.length });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Copy week
 router.post('/:pid/copy', authTherapist, async (req, res, next) => {
   try {
