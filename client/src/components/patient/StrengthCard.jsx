@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import Icon from '../shared/Icon';
 // One strength exercise as a card, for phones and tablets.
 // Shows the same things as the desktop table row: photo, name, sets / reps / weight
 // (editable), work and rest timers, equipment, notes, link, thumbs and the Done button.
@@ -22,7 +23,7 @@ export default function StrengthCard({
               className="str-card-img" />
           ) : (
             <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
-              {ex.image || meta.icon}
+              {ex.image || <Icon name={meta.iconName} size={22} />}
             </div>
           )}
         </button>
@@ -98,7 +99,7 @@ export default function StrengthCard({
         </div>
       )}
 
-      {ex.notes && <div className="str-card-note">📝 {ex.notes}</div>}
+      {ex.notes && <div className="str-card-note">{ex.notes}</div>}
 
       <div className="str-card-foot">
         {ex.link
@@ -112,7 +113,7 @@ export default function StrengthCard({
                 className={`str-rate-btn${active ? (liked ? ' liked' : ' disliked') : ''}`}
                 onClick={() => onRate(liked)}
                 title={liked ? 'Like this exercise' : 'Dislike this exercise'}>
-                {liked ? '👍' : '👎'}
+                <Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} />
               </button>
             );
           })}

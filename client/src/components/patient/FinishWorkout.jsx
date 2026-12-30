@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from '../shared/Modal';
 import { TYPE_META, RPE } from '../../constants';
+import Icon from '../shared/Icon';
 
 // One place to finish the day: effort per exercise type, how the patient feels,
 // a thumbs up/down on the plan and a note. "Send" sends it all in one report.
@@ -96,7 +97,7 @@ export default function FinishWorkout({
               <div key={type}>
                 {target != null && (
                   <div style={{ fontSize: 12, color: 'var(--c-lime-text)', marginBottom: 2 }}>
-                    🎯 Target: {target} – {RPE[target]}
+                    Target: {target} – {RPE[target]}
                   </div>
                 )}
                 <Scale id={`fw-rpe-${type}`}
@@ -135,7 +136,7 @@ export default function FinishWorkout({
                     border: `1px solid ${active ? (liked ? 'var(--c-lime-line)' : 'var(--c-red-line)') : 'var(--gray-200)'}`,
                     borderRadius: 10, padding: '8px 12px', cursor: 'pointer', fontSize: 18,
                   }}>
-                  {liked ? '👍' : '👎'}
+                  <Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} />
                   <span style={{ fontSize: 13, color: active ? (liked ? 'var(--c-lime)' : 'var(--c-red)') : 'var(--gray-500)' }}>
                     {liked ? 'Liked it' : 'Not for me'}
                   </span>

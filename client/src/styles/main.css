@@ -1089,3 +1089,17 @@ h1,h2,h3{letter-spacing:-.01em}
 .week-nav-btn{background:var(--card);color:var(--gray-700)}
 .stat-box{background:var(--surface-2)}
 .btn-ghost{border:none}
+
+/* ===== Patient Today like the light mockup ===== */
+.p-hero,.p-hero.today-summary{color:var(--gray-900)}
+.str-card,.str-card.done{background:var(--card);border:none}
+.str-card.done .str-card-name{color:var(--gray-900)}
+.str-input.actual-input,.actual-input{background:var(--surface-2);border:1px solid transparent}
+.timer-chip,.timer-chip.rest{background:var(--surface-2);border:none;color:var(--gray-900);font-weight:700}
+.timer-chip:hover{background:var(--line)}
+.str-rate-btn{border:none;background:var(--surface-2);color:var(--gray-600);display:inline-flex;align-items:center;justify-content:center}
+.str-rate-btn.liked{background:var(--lime);color:#000}
+.str-rate-btn.disliked{background:var(--c-red);color:#000}
+.str-group{color:var(--gray-500);font-weight:700}
+.today-target{color:var(--gray-600)}
+.today-target-item strong{color:var(--gray-900)}

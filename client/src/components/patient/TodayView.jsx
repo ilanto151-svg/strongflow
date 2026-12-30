@@ -11,6 +11,7 @@ import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
+import Icon from '../shared/Icon';
 
 const DONE_KEY   = 'om_done_ex';
 const SRPE_KEY   = 'om_session_rpe';
@@ -541,7 +542,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           </div>
           {totalExercises > 0 && (
             <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
-              {pct === 100 ? '🎉 All done' : `${doneCount} of ${totalExercises} done`}
+              {pct === 100 ? 'All done' : `${doneCount} of ${totalExercises} done`}
             </div>
           )}
         </div>
@@ -565,7 +566,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         )}
         {Object.keys(plannedByType).length > 0 && (
           <div className="today-target">
-            <span className="today-target-title">🎯 Target effort</span>
+            <span className="today-target-title">Target effort</span>
             {Object.entries(plannedByType).map(([type, rpe]) => (
               <span key={type} className="today-target-item">
                 {TYPE_META[type]?.label || type}: <strong>{rpe}</strong> {RPE[rpe]}
@@ -582,9 +583,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           <div>No exercises scheduled for this day.</div>
           {!isFutureDay && (
             <div style={{ marginTop: 16 }}>
-              {daySent && <div style={{ color: 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}>✔ Sent to your therapist</div>}
+              {daySent && <div style={{ color: 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>}
               <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => { track('finish_open', 'checkin'); setFinishMode('checkin'); }}>
-                {daySent ? '✏️ Edit how I feel' : '💬 How do you feel today?'}
+                {daySent ? 'Edit how I feel' : 'How do you feel today?'}
               </button>
             </div>
           )}
@@ -611,8 +612,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           return (
             <div key={type} style={{ marginBottom: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span style={{ fontSize: 16 }}>{meta.icon}</span>
-                <span style={{ fontWeight: 700, color: meta.color }}>{meta.label}</span>
+                <Icon name={meta.iconName} size={20} style={{ color: meta.ring || meta.color }} />
+                <span style={{ fontWeight: 800, fontSize: 20, color: 'var(--gray-900)' }}>{meta.label}</span>
               </div>
 
               {type === 'resistance' ? (
@@ -653,9 +654,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                           <th></th>
                           <th>Exercise</th>
                           <th>Body</th>
-                          <th>Sets ✏️</th>
-                          <th>Reps ✏️</th>
-                          <th>Weight ✏️</th>
+                          <th>Sets</th>
+                          <th>Reps</th>
+                          <th>Weight</th>
                           {hasWork && <th>Work</th>}
                           <th>Rest</th>
                           <th>Equipment</th>
@@ -687,7 +688,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                         style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
                                     ) : (
                                       <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
-                                        {ex.image || meta.icon}
+                                        {ex.image || <Icon name={meta.iconName} size={22} />}
                                       </div>
                                     )}
                                   </button>
@@ -718,7 +719,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                             borderRadius: 6, padding: '2px 7px', cursor: 'pointer', fontSize: 13,
                                           }}
                                           title={liked ? 'Like this exercise' : 'Dislike this exercise'}
-                                        >{liked ? '👍' : '👎'}</button>
+                                        ><Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} /></button>
                                       );
                                     })}
                                   </div>
@@ -775,7 +776,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                     return (
                                       <button className="timer-chip rest" title="Start rest timer"
                                         onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec, say: 'Rest' }])}>
-                                        ⏱ {restText}
+                                        {restText}
                                       </button>
                                     );
                                   })()}
@@ -833,7 +834,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                               {ex.notes && (
                                 <tr className="resistance-extra">
                                   <td></td>
-                                  <td colSpan={span} style={{ fontSize: 13, color: 'var(--gray-500)' }}>📝 {ex.notes}</td>
+                                  <td colSpan={span} style={{ fontSize: 13, color: 'var(--gray-500)' }}>{ex.notes}</td>
                                 </tr>
                               )}
 
@@ -864,7 +865,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       const restChip = restSec
                         ? <button className="timer-chip rest" title="Start rest timer"
                             onClick={() => startTimer(ex.name, [{ label: 'Rest between sets', seconds: restSec, say: 'Rest' }])}>
-                            ⏱ Rest {restText}
+                            Rest {restText}
                           </button>
                         : (restText ? <span>Rest {restText}</span> : null);
                       return (
@@ -894,7 +895,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                   {/* Changed values are sent together with "Finish workout" */}
                   {actualDirty && (
                     <div style={{ marginTop: 10, background: 'var(--c-cyan-bg)', border: '1px solid var(--c-cyan-line)', borderRadius: 10, padding: '10px 14px', color: 'var(--c-cyan-text)', fontSize: 13 }}>
-                      ✏️ Your changes are saved on this phone and will be sent when you tap <strong>Finish workout</strong>.
+                      Your changes are saved on this phone and will be sent when you tap <strong>Finish workout</strong>.
                     </div>
                   )}
                 </>
@@ -951,7 +952,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                               style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
                           ) : (
                             <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
-                              {ex.image || meta.icon}
+                              {ex.image || <Icon name={meta.iconName} size={22} />}
                             </div>
                           )}
                         </button>
@@ -973,7 +974,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             {restSec > 0 && (
                               <button className="timer-chip rest" title="Start rest timer"
                                 onClick={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}>
-                                ⏱ Rest {ex.rest}
+                                Rest {ex.rest}
                               </button>
                             )}
                             {ex.distance  && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Distance</span> {ex.distance}</span>}
@@ -1013,7 +1014,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                     borderRadius: 6, padding: '2px 6px', cursor: 'pointer', fontSize: 12,
                                   }}
                                   title={liked ? 'Like this exercise' : 'Dislike this exercise'}
-                                >{liked ? '👍' : '👎'}</button>
+                                ><Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} /></button>
                               );
                             })}
                           </div>
@@ -1066,7 +1067,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       )}
 
                       {ex.notes && (
-                        <div style={{ padding: '0 16px 12px', fontSize: 13, color: 'var(--gray-500)' }}>📝 {ex.notes}</div>
+                        <div style={{ padding: '0 16px 12px', fontSize: 13, color: 'var(--gray-500)' }}>{ex.notes}</div>
                       )}
 
                       {ex.link && (
@@ -1094,11 +1095,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
               You can finish this workout on the day.
             </div>
           ) : daySent ? (
-            <div style={{ background: 'var(--c-lime-bg)', border: '1px solid var(--c-lime-line)', borderRadius: 12, padding: '14px 16px', color: 'var(--c-lime-text)', textAlign: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>✔ Sent to your therapist</div>
-              <div style={{ fontSize: 13, marginBottom: 10 }}>{doneCount} of {totalExercises} exercises done</div>
+            <div style={{ background: 'var(--card)', borderRadius: 18, padding: '16px', color: 'var(--gray-900)', textAlign: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>
+              <div style={{ fontSize: 13, marginBottom: 10, color: 'var(--gray-500)' }}>{doneCount} of {totalExercises} exercises done</div>
               <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => { track('finish_open', 'workout'); setFinishMode('workout'); }}>
-                ✏️ Edit and send again
+                Edit and send again
               </button>
             </div>
           ) : (

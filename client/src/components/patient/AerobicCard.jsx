@@ -3,6 +3,7 @@
 // one calm row per interval, rest, notes, link, thumbs, Done.
 import { RPE } from '../../constants';
 import { formatSeconds } from '../../utils/duration';
+import Icon from '../shared/Icon';
 
 // Colour of an interval by its effort: hard = coral, middle = amber, easy = cyan, no RPE = violet
 export function rpeColor(rpe) {
@@ -43,7 +44,7 @@ export default function AerobicCard({
               className="str-card-img" />
           ) : (
             <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
-              {ex.image || meta.icon}
+              {ex.image || <Icon name={meta.iconName} size={22} />}
             </div>
           )}
         </button>
@@ -127,11 +128,11 @@ export default function AerobicCard({
 
       {restSec > 0 && (
         <div className="str-card-meta">
-          <button className="timer-chip rest" onClick={onStartRest}>⏱ Rest {ex.rest}</button>
+          <button className="timer-chip rest" onClick={onStartRest}>Rest {ex.rest}</button>
         </div>
       )}
 
-      {ex.notes && <div className="str-card-note">📝 {ex.notes}</div>}
+      {ex.notes && <div className="str-card-note">{ex.notes}</div>}
 
       <div className="str-card-foot">
         {ex.link ? <a href={ex.link} target="_blank" rel="noreferrer">🔗 Reference</a> : <span />}
@@ -142,7 +143,7 @@ export default function AerobicCard({
               <button key={liked ? 'up' : 'down'} aria-pressed={active}
                 className={`str-rate-btn${active ? (liked ? ' liked' : ' disliked') : ''}`}
                 onClick={() => onRate(liked)} title={liked ? 'Like this exercise' : 'Dislike this exercise'}>
-                {liked ? '👍' : '👎'}
+                <Icon name={liked ? 'thumbUp' : 'thumbDown'} size={17} />
               </button>
             );
           })}

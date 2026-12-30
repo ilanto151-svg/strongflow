@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TYPE_META } from '../../constants';
 import { dateToKey, today, isSameDay, fmtDate, localDateStr } from '../../utils/calendar';
+import Icon from '../shared/Icon';
 
 export default function MonthView({
   exercises,
@@ -125,7 +126,7 @@ export default function MonthView({
               {types.length > 0 && (
                 <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {types.map(tp => (
-                    <span key={tp} style={{ fontSize: 11 }}>{TYPE_META[tp]?.icon}</span>
+                    <Icon key={tp} name={TYPE_META[tp]?.iconName} size={11} style={{ color: TYPE_META[tp]?.ring }} />
                   ))}
                 </div>
               )}
@@ -271,7 +272,7 @@ export default function MonthView({
               return (
                 <div key={ex.instance_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--gray-100)' }}>
                   <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 36, height: 36 }}>
-                    {ex.image || meta.icon}
+                    {ex.image || <Icon name={meta.iconName} size={22} />}
                   </div>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{ex.name}</div>
