@@ -422,7 +422,7 @@ export default function TreatmentSchedule({ patient }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>💊 Treatment Schedule</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Treatment Schedule</h3>
           <p style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: 2 }}>{patient.name}</p>
         </div>
         {!showAdd && <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={() => setShowAdd(true)}>+ Add Treatment</button>}
@@ -529,7 +529,7 @@ export default function TreatmentSchedule({ patient }) {
                 {/* Reminder rules */}
                 <div style={{ marginTop: isEditing ? 12 : 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-700)' }}>🔔 Reminder Rules</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-700)' }}>Reminder Rules</span>
                     {addRuleFor !== t.id && (
                       <button className="btn" style={{ fontSize: 12, padding: '4px 12px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}
                         onClick={() => { setAddRuleFor(t.id); setEditingRule(null); }}>
@@ -554,7 +554,7 @@ export default function TreatmentSchedule({ patient }) {
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: rule.is_active ? '#f0fdf4' : '#f9fafb', border: `1px solid ${rule.is_active ? '#bbf7d0' : 'var(--gray-200)'}`, borderRadius: 8, padding: '8px 12px', marginBottom: 6 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 2 }}>
-                              🔔 {triggerDesc(rule)}
+                              {triggerDesc(rule)}
                             </div>
                             <div style={{ fontSize: 13, color: 'var(--gray-700)' }}>{rule.message}</div>
                             <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>

@@ -933,7 +933,7 @@ export default function ExercisePlan({ patient }) {
               pointerEvents: 'none',
             }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#991b1b', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                🎗️ Treatment Day
+                Treatment day
               </div>
               {treatmentDates[treatmentTooltip.dateStr].map((t, i) => {
                 const isHidden = t.display_mode === 'hidden';
@@ -979,7 +979,7 @@ export default function ExercisePlan({ patient }) {
               pointerEvents: 'none',
             }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                🔔 Reminder
+                Reminder
               </div>
               {reminderDates[reminderTooltip.dateStr].map((r, i) => (
                 <div key={i} style={{ marginBottom: i < reminderDates[reminderTooltip.dateStr].length - 1 ? 8 : 0 }}>
@@ -1048,7 +1048,7 @@ export default function ExercisePlan({ patient }) {
               <div>No exercises planned for this day.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'center' }}>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
-                <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}>⚡ Global Rules</button>
+                <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}><Icon name="bolt" size={16} /> Global Rules</button>
               </div>
             </div>
           ) : (
@@ -1088,7 +1088,7 @@ export default function ExercisePlan({ patient }) {
                     disabled={selectedIds.size === 0}
                     onClick={() => setConfirmBulkDelete(true)}
                   >
-                    🗑️ Delete selected ({selectedIds.size})
+                    <Icon name="trash" size={15} /> Delete selected ({selectedIds.size})
                   </button>
                 </div>
               ) : null}
@@ -1227,12 +1227,12 @@ export default function ExercisePlan({ patient }) {
                 )}
                 {!selectMode && (
                   <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setSelectMode(true)}>
-                    ☑ Select
+                    <Icon name="checkSquare" size={16} /> Select
                   </button>
                 )}
                 {!selectMode && (
                   <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}>
-                    ⚡ Global Rules
+                    <Icon name="bolt" size={16} /> Global Rules
                   </button>
                 )}
               </div>

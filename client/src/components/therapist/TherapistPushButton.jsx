@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon';
 import { useEffect, useState } from 'react';
 import { isPushSupported, subscribeThisDevice, getPublicKey } from '../../utils/push';
 
@@ -43,19 +44,19 @@ export default function TherapistPushButton() {
   }
 
   const label = {
-    checking: '🔔 …',
-    on: '🔔 Alerts on this phone: on',
-    off: '🔕 Turn on alerts on this phone',
-    busy: '🔔 Turning on…',
-    blocked: '🔕 Alerts blocked in phone settings',
-    unsupported: '🔕 Alerts need the app on the home screen',
+    checking: '…',
+    on: 'Alerts on this phone: on',
+    off: 'Turn on alerts on this phone',
+    busy: 'Turning on…',
+    blocked: 'Alerts blocked in phone settings',
+    unsupported: 'Alerts need the app on the home screen',
   }[state];
 
   return (
     <button className="sidebar-name-btn" style={{ fontSize: 12, opacity: 0.8 }}
       onClick={state === 'off' ? turnOn : undefined}
       title="Get a notification on this phone when a patient forgets their code">
-      {label}
+      <Icon name={state === 'on' || state === 'busy' || state === 'checking' ? 'bell' : 'bellOff'} size={15} style={{ marginRight: 6 }} />{label}
     </button>
   );
 }

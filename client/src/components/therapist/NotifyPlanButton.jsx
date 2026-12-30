@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon';
 import { useEffect, useState } from 'react';
 import api from '../../utils/api';
 
@@ -35,7 +36,7 @@ export default function NotifyPlanButton({ patient }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
       <button className="btn btn-primary" onClick={notify} disabled={busy}>
-        🔔 {busy ? 'Sending…' : 'Notify patient: plan updated'}
+        <Icon name="bell" size={16} /> {busy ? 'Sending…' : 'Notify patient: plan updated'}
       </button>
       <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>
         {result || (devices === null ? '' : devices > 0

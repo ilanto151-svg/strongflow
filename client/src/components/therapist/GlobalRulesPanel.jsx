@@ -221,7 +221,7 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
   }
 
   return (
-    <Modal title="⚠️ Conflicting values" onClose={onClose} size="modal-sm"
+    <Modal title="Conflicting values" onClose={onClose} size="modal-sm"
       footer={<>
         <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={onKeepExisting}>Keep existing</button>
         <button className="btn btn-ghost" onClick={() => setChoosing(true)}>Choose one by one</button>
@@ -515,7 +515,7 @@ export default function GlobalRulesPanel({
   return (
     <>
       <Modal
-        title="⚡ Global Rules"
+        title="Global Rules"
         onClose={onClose}
         size="modal-sm"
         footer={<>
@@ -560,7 +560,7 @@ export default function GlobalRulesPanel({
           <div className="form-row">
             <label className="form-label">Exercise type</label>
             <div style={{ display: 'flex', gap: 6 }}>
-              {[['resistance', '🏋️ Strength'], ['aerobic', '🏃 Aerobic']].map(([val, lbl]) => (
+              {[['resistance', 'Strength'], ['aerobic', 'Aerobic']].map(([val, lbl]) => (
                 <button key={val}
                   className={`day-tab${weekType === val ? ' active' : ''}`}
                   style={{ fontSize: 12, padding: '5px 10px' }}
@@ -593,7 +593,7 @@ export default function GlobalRulesPanel({
         {showStrength && (
           <>
             <div style={{ margin: '12px 0 6px', fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
-              🏋️ Strength exercises
+              Strength exercises
             </div>
             <div className="ex-grid" style={{ marginBottom: 8 }}>
               {strField('sets',   'Sets')}
@@ -608,7 +608,7 @@ export default function GlobalRulesPanel({
         {showAerobic && (
           <>
             <div style={{ marginBottom: 6, fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
-              🏃 Aerobic / Other exercises
+              Aerobic / Other exercises
             </div>
             <div className="ex-grid" style={{ marginBottom: 10 }}>
               {aerField('duration', 'Duration', 'e.g. 20 min')}
@@ -636,7 +636,7 @@ export default function GlobalRulesPanel({
                   style={{ accentColor: '#3b82f6', width: 14, height: 14 }}
                 />
                 <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--gray-700)' }}>
-                  🔄 Interval pattern
+                  Interval pattern
                 </span>
                 {!intervalEnabled && (
                   <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>

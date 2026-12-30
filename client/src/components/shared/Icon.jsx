@@ -17,6 +17,11 @@ const PATHS = {
   menu:     <><path d="M4 7h16M4 12h16M4 17h16" /></>,
   power:    <><path d="M12 3.5v8" /><path d="M7 6.5a7 7 0 1010 0" /></>,
   chevronDown: <><path d="M6 9.5l6 6 6-6" /></>,
+  bolt:     <><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" /></>,
+  bell:     <><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z" /><path d="M10 20.5a2 2 0 004 0" /></>,
+  bellOff:  <><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15z" /><path d="M10 20.5a2 2 0 004 0M4 4l16 16" /></>,
+  checkSquare: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></>,
+  pill:     <><rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)" /><path d="M9.5 9.5l5 5" /></>,
 };
 
 export default function Icon({ name, size = 18, style, title }) {
