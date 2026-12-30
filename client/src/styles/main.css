@@ -833,7 +833,7 @@ select.form-input{cursor:pointer}
 .aer-card{display:none}
 .aer-start{display:block;width:100%;margin-top:10px;padding:10px 12px;border:1px solid #bfdbfe;border-radius:10px;background:var(--blue-bg);color:var(--blue);font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .aer-rows{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.aer-row{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:8px 10px;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:8px}
+.aer-row{display:grid;grid-template-columns:22px 1fr auto;align-items:start;gap:8px;padding:10px;background:var(--gray-50);border:1px solid var(--gray-100);border-radius:8px}
 .aer-row-num{font-size:13px;font-weight:700;color:var(--gray-500);text-align:center}
 .aer-row-title{font-size:14px;font-weight:700;color:var(--gray-900)}
 .aer-row-sub{font-size:12px;color:var(--gray-600);margin-top:1px}
@@ -843,3 +843,9 @@ select.form-input{cursor:pointer}
   .aer-card{display:block}
   .aer-desktop{display:none}
 }
+.aer-row-title{font-size:15px}
+.aer-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.aer-chip{display:inline-flex;align-items:baseline;gap:4px;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid var(--gray-200);font-size:14px;font-weight:600;color:var(--gray-900);line-height:1.3}
+.aer-chip-k{font-size:12px;font-weight:600;color:var(--gray-500)}
+.aer-row-note{margin-top:6px;font-size:14px;color:var(--gray-700);line-height:1.4}
+.aer-row-num{padding-top:2px}

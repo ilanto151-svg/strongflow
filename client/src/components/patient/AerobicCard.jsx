@@ -19,7 +19,8 @@ export default function AerobicCard({
   // Intervals that hold anything at all; a row with every field empty is left out
   const rows = intervals
     .map((r, i) => ({ ...r, i }))
-    .filter(r => ['intensity', 'duration', 'rpe', 'target_hr', 'equipment', 'incline', 'speed', 'description']
+    // A name alone (like an untouched "Cool-down") with no time or detail is treated as empty
+    .filter(r => ['duration', 'rpe', 'target_hr', 'equipment', 'incline', 'speed', 'description']
       .some(k => r[k] != null && String(r[k]).trim() !== ''));
   const commonEquip = rows.length > 1 ? sameForAll(rows, 'equipment') : (rows[0]?.equipment || null);
   const equipment = [ex.equipment, commonEquip, ...equipLabels].filter(Boolean)
@@ -71,19 +72,25 @@ export default function AerobicCard({
           {rows.map(r => {
             const st = stepByRow[r.i];
             const details = [
-              r.rpe != null && r.rpe !== '' ? `RPE ${r.rpe} ${RPE[r.rpe] || ''}`.trim() : null,
-              r.target_hr ? `HR ${r.target_hr}` : null,
-              r.speed ? `Speed ${r.speed}` : null,
-              r.incline ? `Incline ${r.incline}` : null,
-              r.equipment && !commonEquip ? r.equipment : null,
+              r.rpe != null && r.rpe !== '' ? ['RPE', `${r.rpe} ${RPE[r.rpe] || ''}`.trim()] : null,
+              r.target_hr ? ['Heart rate', r.target_hr] : null,
+              r.speed ? ['Speed', r.speed] : null,
+              r.incline ? ['Incline', r.incline] : null,
+              r.equipment && !commonEquip ? ['Equipment', r.equipment] : null,
             ].filter(Boolean);
             return (
               <li key={r.id || r.i} className="aer-row">
                 <span className="aer-row-num">{r.i + 1}</span>
                 <div className="aer-row-main">
                   <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
-                  {details.length > 0 && <div className="aer-row-sub">{details.join(' · ')}</div>}
-                  {r.description && <div className="aer-row-sub" dir="auto">{r.description}</div>}
+                  {details.length > 0 && (
+                    <div className="aer-chips">
+                      {details.map(([k, v]) => (
+                        <span key={k} className="aer-chip"><span className="aer-chip-k">{k}</span> <span dir="auto">{v}</span></span>
+                      ))}
+                    </div>
+                  )}
+                  {r.description && <div className="aer-row-note" dir="auto">📝 {r.description}</div>}
                 </div>
                 {st ? (
                   <button className="timer-chip" title="Start from this interval" onClick={() => onStartFrom(r.i)}>
