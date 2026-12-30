@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Icon from '../shared/Icon';
 import api from '../../utils/api';
 
 // Get today's date in local timezone (not UTC) to avoid off-by-one in UTC- timezones
@@ -369,9 +370,9 @@ export default function ClinicalEvents({ patient }) {
                 <button className="icon-btn" title={ev.is_active ? 'Deactivate' : 'Activate'}
                   onClick={e => { e.stopPropagation(); toggleActive(ev); }}>{ev.is_active ? '⏸' : '▶'}</button>
                 <button className="icon-btn" title="Edit"
-                  onClick={e => { e.stopPropagation(); setEditing(ev.id); setExpanded(ev.id); }}>✏️</button>
+                  onClick={e => { e.stopPropagation(); setEditing(ev.id); setExpanded(ev.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
-                  onClick={e => { e.stopPropagation(); deleteEvent(ev.id); }}>🗑️</button>
+                  onClick={e => { e.stopPropagation(); deleteEvent(ev.id); }}><Icon name="trash" size={16} /></button>
               </div>
               <span style={{ color: 'var(--gray-400)', fontSize: 12, transition: 'transform .2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>▼</span>
             </div>

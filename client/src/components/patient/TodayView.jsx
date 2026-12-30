@@ -1,10 +1,11 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import api from '../../utils/api';
 import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
+import AerobicCard from './AerobicCard';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -88,6 +89,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const weekDays  = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart); d.setDate(d.getDate() + i); return d;
   });
+
+  // Keep the chosen day in the middle of the day strip (it is wider than a phone screen)
+  const dayStripRef = useRef(null);
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    const btn = strip && strip.querySelector('.pday-tab.active');
+    if (!strip || !btn) return;
+    strip.scrollLeft = btn.offsetLeft - (strip.clientWidth - btn.offsetWidth) / 2;
+  }, [selectedDate, weekOffset]);
 
   const dayKey = dateToKey(selectedDate);
   const dayDateStr = selectedDate.toISOString().split('T')[0];
@@ -402,7 +412,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
   const isFutureDay = selectedDate > today();
-  const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || Object.keys(dayReport.session_rpe || {}).length > 0));
+  const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
     fatigue: dayReport.fatigue ?? undefined,
     pain: dayReport.pain ?? undefined,
@@ -496,23 +506,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   return (
     <div>
-      {/* Patient hero */}
-      <div className="p-hero">
-        <div>
-          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{patient.name}</div>
-        </div>
-        {totalExercises > 0 && (
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 26, fontWeight: 800 }}>{pct}%</div>
-            <div style={{ fontSize: 12, opacity: 0.8 }}>{doneCount}/{totalExercises} done</div>
-          </div>
-        )}
-      </div>
-
       {/* Week nav */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
-        <div style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2 }}>
+        <div ref={dayStripRef} style={{ flex: 1, display: 'flex', gap: 6, overflow: 'auto', paddingBottom: 2, position: 'relative', scrollBehavior: 'smooth' }}>
           {weekDays.map(d => {
             const k = dateToKey(d);
             const isToday = isSameDay(d, today());
@@ -532,17 +529,34 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         <button className="icon-btn nav-arrow" aria-label="Next week" onClick={() => setWeekOffset(o => o + 1)}>›</button>
       </div>
 
-      {/* Progress bar */}
-      {totalExercises > 0 && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ height: 6, background: 'var(--gray-100)', borderRadius: 6, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? 'var(--green-l)' : 'var(--blue)', borderRadius: 6, transition: 'width .3s' }} />
+      {/* Day summary: which day, progress once, and the therapist's target effort */}
+      <div className="p-hero today-summary">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%' }}>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>
+            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
-            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)} — {pct === 100 ? '🎉 All done!' : `${doneCount} of ${totalExercises} completed`}
-          </div>
+          {totalExercises > 0 && (
+            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
+              {pct === 100 ? '🎉 All done' : `${doneCount} of ${totalExercises} done`}
+            </div>
+          )}
         </div>
-      )}
+        {totalExercises > 0 && (
+          <div className="today-bar" aria-hidden="true">
+            <div style={{ width: `${pct}%`, background: pct === 100 ? 'var(--green-l)' : '#fff' }} />
+          </div>
+        )}
+        {Object.keys(plannedByType).length > 0 && (
+          <div className="today-target">
+            <span className="today-target-title">🎯 Target effort</span>
+            {Object.entries(plannedByType).map(([type, rpe]) => (
+              <span key={type} className="today-target-item">
+                {TYPE_META[type]?.label || type}: <strong>{rpe}</strong> {RPE[rpe]}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (
@@ -898,7 +912,21 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                     startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say }) => ({ label, seconds, say })));
 
                   return (
-                    <div key={ex.instance_id} className={`pt-card${done_ ? ' done' : ''}`}>
+                    <Fragment key={ex.instance_id}>
+                    <AerobicCard
+                      ex={ex} meta={meta} done={done_} intervals={intervals}
+                      equipLabels={equipLabels} incline={aerEquip?.incline || ''}
+                      durSec={durSec} restSec={restSec} ivSteps={ivSteps} ivTotal={ivTotal}
+                      onStartAll={() => startIntervalsFrom(0)}
+                      onStartFrom={startIntervalsFrom}
+                      onStartPlain={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }])}
+                      onStartRest={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}
+                      rating={getExRating(ex.name)}
+                      onRate={liked => toggleExRating(ex.name, liked)}
+                      onToggleDone={() => toggleDone(ex.instance_id)}
+                      onOpenImage={() => setLightbox(ex)}
+                    />
+                    <div className={`pt-card aer-desktop${done_ ? ' done' : ''}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>
                         <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                           {ex.img_data || ex.img_url ? (
@@ -924,16 +952,16 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   onClick={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }])}>
                                   ▶ {ex.duration}
                                 </button>
-                              : <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>⏱ {ex.duration}</span>)}
+                              : <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Time</span> {ex.duration}</span>)}
                             {restSec > 0 && (
                               <button className="timer-chip rest" title="Start rest timer"
                                 onClick={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}>
                                 ⏱ Rest {ex.rest}
                               </button>
                             )}
-                            {ex.distance  && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>📍 {ex.distance}</span>}
-                            {ex.speed     && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>💨 {ex.speed}</span>}
-                            {ex.equipment && <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>🔧 {ex.equipment}</span>}
+                            {ex.distance  && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Distance</span> {ex.distance}</span>}
+                            {ex.speed     && <span style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Speed</span> {ex.speed}</span>}
+                            {ex.equipment && <span dir="auto" style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Equipment</span> {ex.equipment}</span>}
                             {equipLabels.map(label => (
                               <span key={label} style={{
                                 fontSize: 11, background: '#f0f9ff', color: '#0369a1',
@@ -946,7 +974,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                 fontSize: 11, background: '#fafaf0', color: '#713f12',
                                 border: '1px solid #fde68a', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 600, whiteSpace: 'nowrap',
-                              }}>⛰ {aerEquip.incline}</span>
+                              }}>Incline {aerEquip.incline}</span>
                             )}
                           </div>
                         </div>
@@ -1032,39 +1060,13 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         </div>
                       )}
                     </div>
+                    </Fragment>
                   );
                 })
               )}
             </div>
           );
         })
-      )}
-
-      {/* ── Therapist's planned session effort, per type ──────────────── */}
-      {Object.keys(plannedByType).length > 0 && (
-        <div style={{
-          marginTop: 20,
-          padding: '16px 18px',
-          background: '#f0fdf4',
-          border: '1px solid #bbf7d0',
-          borderRadius: 14,
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
-            🎯 Your therapist's planned session effort
-          </div>
-          {Object.entries(plannedByType).map(([type, rpe]) => (
-            <div key={type} style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#166534', minWidth: 110 }}>
-                {TYPE_META[type]?.icon} {TYPE_META[type]?.label || type}
-              </span>
-              <span style={{ fontSize: 28, fontWeight: 800, color: '#16a34a', lineHeight: 1.1 }}>{rpe}</span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#166534' }}>{RPE[rpe]}</span>
-            </div>
-          ))}
-          <div style={{ fontSize: 12, color: '#15803d', marginTop: 6 }}>
-            RPE out of 10 — aim to keep your overall effort for each part at this level
-          </div>
-        </div>
       )}
 
       {/* ── Finish workout: one place to send everything ───────────────── */}

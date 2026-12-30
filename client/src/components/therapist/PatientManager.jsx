@@ -4,6 +4,7 @@ import PatientModal from './PatientModal';
 import MedicalCalendar from './MedicalCalendar';
 import { ConfirmModal } from '../shared/Modal';
 import { initials } from '../../utils/calendar';
+import Icon from '../shared/Icon';
 import { runWithRetry } from '../../utils/saveGuard';
 
 export default function PatientManager({ onPatientsChanged }) {
@@ -121,8 +122,8 @@ export default function PatientManager({ onPatientsChanged }) {
                       {p.has_pin && (
                         <button className="icon-btn" title="Reset login code" onClick={() => setResettingPin(p)}>🔑</button>
                       )}
-                      <button className="icon-btn" onClick={() => setEditing(p)}>✏️</button>
-                      <button className="icon-btn" onClick={() => setDeleting(p)}>🗑️</button>
+                      <button className="icon-btn" onClick={() => setEditing(p)} aria-label="Edit patient" title="Edit patient"><Icon name="edit" size={17} /></button>
+                      <button className="icon-btn" onClick={() => setDeleting(p)} aria-label="Delete patient" title="Delete patient"><Icon name="trash" size={17} /></button>
                     </div>
                   </td>
                 </tr>

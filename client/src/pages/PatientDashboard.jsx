@@ -9,12 +9,13 @@ import NotificationPrompt from '../components/patient/NotificationPrompt';
 import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
 import ExerciseTimer from '../components/patient/ExerciseTimer';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
+import Icon from '../components/shared/Icon';
 import { startUsage, track } from '../utils/usage';
 
 const TABS = [
-  { id: 'today',    label: 'Today',     icon: '🏃' },
-  { id: 'plan',     label: 'Plan',      icon: '📅' },
-  { id: 'progress', label: 'Progress',  icon: '📈' },
+  { id: 'today',    label: 'Today',     icon: 'today' },
+  { id: 'plan',     label: 'Plan',      icon: 'calendar' },
+  { id: 'progress', label: 'Progress',  icon: 'progress' },
 ];
 
 // Download the plan's photos once in the background, so the phone keeps them
@@ -113,7 +114,7 @@ export default function PatientDashboard() {
         </div>
         {TABS.map(t => (
           <button key={t.id} className={`p-nav-btn${tab === t.id ? ' active' : ''}`} onClick={() => openTab(t.id)}>
-            {t.icon} {t.label}
+            <Icon name={t.icon} size={17} /> {t.label}
           </button>
         ))}
         <div style={{ flex: 1 }} />
@@ -143,10 +144,14 @@ export default function PatientDashboard() {
       <nav className="btm-nav">
         {TABS.map(t => (
           <button key={t.id} className={`btm-tab${tab === t.id ? ' active' : ''}`} onClick={() => openTab(t.id)}>
-            <span className="btm-icon">{t.icon}</span>
+            <span className="btm-icon"><Icon name={t.icon} size={22} /></span>
             <span className="btm-label">{t.label}</span>
           </button>
         ))}
+        <button className="btm-tab" onClick={() => { if (window.confirm('Sign out of StrongFlow?')) logout(); }}>
+          <span className="btm-icon"><Icon name="power" size={22} /></span>
+          <span className="btm-label">Sign out</span>
+        </button>
       </nav>
     </div>
   );

@@ -118,11 +118,11 @@ export default function ProgressView({ patient }) {
                 <span style={{ fontWeight: 700 }}>{m.emoji} {m.label}</span>
                 <div style={{ display: 'flex', gap: 16 }}>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>AVG</div>
+                    <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>AVG</div>
                     <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{avg}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>LAST</div>
+                    <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>LAST</div>
                     <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{last}</div>
                   </div>
                 </div>
