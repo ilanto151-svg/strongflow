@@ -281,6 +281,25 @@ input[type=range].green{accent-color:var(--green-l)}
 .interval-table tr:hover td{background:var(--gray-50)}
 .interval-table input,.interval-table select{padding:5px 8px;border:1px solid var(--gray-200);border-radius:6px;font-size:13px;width:100%;outline:none;font-family:var(--font);background:#fff}
 .interval-table input:focus,.interval-table select:focus{border-color:var(--blue-l)}
+.iv-edit{min-width:860px}
+.iv-edit .iv-rpe{width:54px}
+@media (max-width:600px){
+  .iv-edit{min-width:0}
+  .iv-edit thead{display:none}
+  .iv-edit tbody{display:block}
+  .iv-edit tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;padding:12px;margin-bottom:10px;border:1px solid var(--gray-200);border-radius:12px;background:#fff;position:relative}
+  .iv-edit tr:hover td{background:none}
+  .iv-edit td{display:block;padding:0;border:none!important;min-width:0}
+  .iv-edit td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:4px}
+  .iv-edit td.iv-num{grid-column:1 / -1;padding-right:48px}
+  .iv-edit td.iv-num::before{font-size:14px;font-weight:700;color:var(--gray-900);margin:0}
+  .iv-edit td.iv-num span{display:none}
+  .iv-edit td.iv-desc{grid-column:1 / -1}
+  .iv-edit td.iv-del{position:absolute;top:8px;right:8px}
+  .iv-edit input,.iv-edit select{font-size:16px;padding:9px 10px;border-radius:8px}
+  .iv-edit .iv-rpe{width:100%}
+  .iv-edit .int-del-btn{min-width:40px;height:36px;font-size:14px}
+}
 .int-del-btn{background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:4px 8px;cursor:pointer;color:var(--red);font-size:12px}
 .int-del-btn:hover{background:#fee2e2}
 .add-interval-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;background:var(--blue-bg);border:1px dashed var(--blue-l);border-radius:8px;color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s;font-family:var(--font)}

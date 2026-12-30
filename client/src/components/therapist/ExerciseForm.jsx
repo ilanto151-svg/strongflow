@@ -399,7 +399,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
               <div className="form-row">
                 <label className="form-label">Intervals</label>
                 <div style={{ overflowX: 'auto' }}>
-                  <table className="interval-table" style={{ minWidth: 860 }}>
+                  <table className="interval-table iv-edit">
                     <thead>
                       <tr>
                         <th style={{ width: 28 }}>#</th>
@@ -422,8 +422,8 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                           : 'e.g. steep';
                         return (
                           <tr key={row.id}>
-                            <td style={{ fontWeight: 700, color: 'var(--gray-500)', textAlign: 'center', fontSize: 12 }}>{idx + 1}</td>
-                            <td>
+                            <td className="iv-num" data-label={`Interval ${idx + 1}`}><span>{idx + 1}</span></td>
+                            <td data-label="Intensity">
                               <select
                                 value={row.intensity || ''}
                                 onChange={e => setInterval(row.id, 'intensity', e.target.value)}
@@ -432,7 +432,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 {INTENSITY_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                               </select>
                             </td>
-                            <td>
+                            <td data-label="Duration">
                               <input
                                 type="text"
                                 value={row.duration || ''}
@@ -440,7 +440,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 placeholder="e.g. 2 min"
                               />
                             </td>
-                            <td>
+                            <td data-label="RPE">
                               <input
                                 type="number"
                                 min="1"
@@ -448,10 +448,10 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 value={row.rpe || ''}
                                 onChange={e => setInterval(row.id, 'rpe', e.target.value)}
                                 placeholder="1-10"
-                                style={{ width: 54 }}
+                                className="iv-rpe"
                               />
                             </td>
-                            <td>
+                            <td data-label="Heart Rate">
                               <input
                                 type="text"
                                 value={row.target_hr || ''}
@@ -459,7 +459,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 placeholder="e.g. 120–140"
                               />
                             </td>
-                            <td>
+                            <td data-label="Equipment">
                               <select
                                 value={eq}
                                 onChange={e => setInterval(row.id, 'equipment', e.target.value)}
@@ -470,7 +470,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 ))}
                               </select>
                             </td>
-                            <td>
+                            <td data-label="Incline/Resistance">
                               <input
                                 type="text"
                                 value={row.incline || ''}
@@ -478,7 +478,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 placeholder={inclinePlaceholder}
                               />
                             </td>
-                            <td>
+                            <td data-label="Speed/Pace">
                               <input
                                 type="text"
                                 value={row.speed || ''}
@@ -486,7 +486,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 placeholder="e.g. 8 km/h"
                               />
                             </td>
-                            <td>
+                            <td data-label="Description" className="iv-desc">
                               <input
                                 type="text"
                                 value={row.description || ''}
@@ -494,8 +494,8 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                                 placeholder="e.g. warm up"
                               />
                             </td>
-                            <td>
-                              <button type="button" className="int-del-btn" onClick={() => delInterval(row.id)}>✕</button>
+                            <td className="iv-del">
+                              <button type="button" className="int-del-btn" onClick={() => delInterval(row.id)} aria-label={`Delete interval ${idx + 1}`}>✕</button>
                             </td>
                           </tr>
                         );
