@@ -530,7 +530,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     <div>
       {celebrate && <DayComplete onClose={() => setCelebrate(false)} />}
       {/* Week nav */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+      <div className="pweek-nav">
         <button className="icon-btn nav-arrow" aria-label="Previous week" onClick={() => setWeekOffset(o => o - 1)}>‹</button>
         <div ref={dayStripRef} className="pday-strip">
           {weekDays.map(d => {
