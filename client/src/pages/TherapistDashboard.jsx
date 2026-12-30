@@ -6,6 +6,7 @@ import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
 import Insights from '../components/therapist/Insights';
 import { initials } from '../utils/calendar';
+import Icon from '../components/shared/Icon';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
 
 export default function TherapistDashboard() {
@@ -56,10 +57,10 @@ export default function TherapistDashboard() {
   }
 
   const navItems = [
-    { id: 'plan',     label: '📋 Exercise Plans' },
-    { id: 'patients', label: '👥 Manage Patients' },
-    { id: 'reports',  label: '📊 Reports' },
-    { id: 'insights', label: '📈 Insights' },
+    { id: 'plan',     label: 'Exercise Plans', icon: 'plan' },
+    { id: 'patients', label: 'Manage Patients', icon: 'users' },
+    { id: 'reports',  label: 'Reports', icon: 'reports' },
+    { id: 'insights', label: 'Insights', icon: 'insights' },
   ];
 
   return (
@@ -97,7 +98,7 @@ export default function TherapistDashboard() {
               className={`sidebar-nav-item${view === n.id ? ' active' : ''}`}
               onClick={() => { setView(n.id); setSidebarOpen(false); }}
             >
-              {n.label}
+              <Icon name={n.icon} size={17} style={{ marginRight: 8 }} />{n.label}
             </button>
           ))}
         </nav>
@@ -138,9 +139,9 @@ export default function TherapistDashboard() {
       <main className="t-main">
         {/* Mobile header */}
         <div className="t-mobile-header">
-          <button className="icon-btn" onClick={() => setSidebarOpen(true)}>☰</button>
+          <button className="icon-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></button>
           <span style={{ fontWeight: 700 }}>StrongFlow</span>
-          <button className="icon-btn" onClick={logout}>⏻</button>
+          <button className="icon-btn" aria-label="Sign out" title="Sign out" onClick={logout}><Icon name="power" /></button>
         </div>
 
         <div className="t-content">

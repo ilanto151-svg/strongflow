@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TYPE_META, RPE } from '../../constants';
 import Modal from '../shared/Modal';
 import ExerciseForm from './ExerciseForm';
+import Icon from '../shared/Icon';
 import { ConfirmModal } from '../shared/Modal';
 
 // noProgression — load/intensity fields unchanged for ≥14 days (amber)
@@ -274,16 +275,16 @@ export default function ExerciseCard({
               className="icon-btn"
               title="Copy exercise (same patient)"
               onClick={e => { e.stopPropagation(); onCopy(ex); }}
-            >📋</button>
+            ><Icon name="copy" size={17} /></button>
             {onCrossPatientCopy && (
               <button
                 className="icon-btn"
                 title="Copy exercise to another patient"
                 onClick={e => { e.stopPropagation(); onCrossPatientCopy(ex); }}
-              >📤</button>
+              ><Icon name="send" size={17} /></button>
             )}
-            <button className="icon-btn" title="Edit exercise" aria-label="Edit exercise" onClick={e => { e.stopPropagation(); setEditing(true); }}>✏️</button>
-            <button className="icon-btn" title="Delete exercise" aria-label="Delete exercise" onClick={e => { e.stopPropagation(); setConfirming(true); }}>🗑️</button>
+            <button className="icon-btn" title="Edit exercise" aria-label="Edit exercise" onClick={e => { e.stopPropagation(); setEditing(true); }}><Icon name="edit" size={17} /></button>
+            <button className="icon-btn" title="Delete exercise" aria-label="Delete exercise" onClick={e => { e.stopPropagation(); setConfirming(true); }}><Icon name="trash" size={17} /></button>
           </div>
 
           {!selectMode && <span className={`chevron${open ? ' open' : ''}`}>▼</span>}

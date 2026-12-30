@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Icon from '../shared/Icon';
 import api from '../../utils/api';
 
 const BLANK_TREATMENT = {
@@ -487,9 +488,9 @@ export default function TreatmentSchedule({ patient }) {
                   {t.is_active ? '⏸' : '▶'}
                 </button>
                 <button className="icon-btn" title="Edit"
-                  onClick={e => { e.stopPropagation(); setEditing(t.id); setExpanded(t.id); }}>✏️</button>
+                  onClick={e => { e.stopPropagation(); setEditing(t.id); setExpanded(t.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
-                  onClick={e => { e.stopPropagation(); deleteTreatment(t.id); }}>🗑️</button>
+                  onClick={e => { e.stopPropagation(); deleteTreatment(t.id); }}><Icon name="trash" size={16} /></button>
               </div>
               <span style={{ color: 'var(--gray-400)', fontSize: 12, transition: 'transform .2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>▼</span>
             </div>
@@ -561,9 +562,9 @@ export default function TreatmentSchedule({ patient }) {
                             <button className="icon-btn" style={{ fontSize: 13 }} title={rule.is_active ? 'Deactivate' : 'Activate'}
                               onClick={() => toggleRuleActive(t.id, rule)}>{rule.is_active ? '⏸' : '▶'}</button>
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Edit"
-                              onClick={() => { setEditingRule({ tid: t.id, rule }); setAddRuleFor(null); }}>✏️</button>
+                              onClick={() => { setEditingRule({ tid: t.id, rule }); setAddRuleFor(null); }}><Icon name="edit" size={15} /></button>
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Delete"
-                              onClick={() => deleteRule(t.id, rule.id)}>🗑️</button>
+                              onClick={() => deleteRule(t.id, rule.id)}><Icon name="trash" size={15} /></button>
                           </div>
                         </div>
                       )}

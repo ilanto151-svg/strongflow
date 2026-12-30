@@ -16,6 +16,7 @@ import GlobalRulesPanel, {
   loadAutoFilled, saveAutoFilled,
   loadOverridden, saveOverridden,
 } from './GlobalRulesPanel';
+import Icon from '../shared/Icon';
 import { syncRulesFromServer } from '../../utils/rulesSync';
 
 // Compute the list of patient modifications for one exercise vs its session_data entry.
@@ -649,10 +650,10 @@ export default function ExercisePlan({ patient }) {
             <button className={`view-toggle-btn${calView === 'week' ? ' active' : ''}`} aria-pressed={calView === 'week'} onClick={() => setCalView('week')}>Week</button>
             <button className={`view-toggle-btn${calView === 'month' ? ' active' : ''}`} aria-pressed={calView === 'month'} onClick={() => setCalView('month')}>Month</button>
           </div>
-          <button className="btn btn-ghost" title="Events and treatment cycles" onClick={() => setShowCalendar(true)}>🗓️ Medical</button>
+          <button className="btn btn-ghost" title="Events and treatment cycles" onClick={() => setShowCalendar(true)}><Icon name="medical" size={16} /> Medical</button>
           <div className="copy-menu-wrap">
             <button className="btn btn-ghost" aria-haspopup="menu" aria-expanded={copyMenuOpen}
-              onClick={() => setCopyMenuOpen(o => !o)}>📋 Copy ▾</button>
+              onClick={() => setCopyMenuOpen(o => !o)}><Icon name="copy" size={16} /> Copy <Icon name="chevronDown" size={14} /></button>
             {copyMenuOpen && (
               <>
                 <div className="copy-menu-backdrop" onClick={() => setCopyMenuOpen(false)} />
