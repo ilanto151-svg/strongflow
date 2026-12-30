@@ -52,12 +52,12 @@ export default function AerobicCard({
         </button>
         <button className="str-card-info str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           <div className="str-card-name" dir="auto">{ex.name}</div>
-          <div className="str-card-plan">
-            {ex.duration && <span className="str-card-plan-main" dir="auto">{minutes(ex.duration)}</span>}
-            {ex.duration && equipment && ' · '}
-            {equipment && <span dir="auto">{equipment}</span>}
-            <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
-          </div>
+          {ex.duration && (
+            <div className="str-stats">
+              <span className="str-stat"><b dir="auto">{String(ex.duration).replace(/\s*min(utes)?$/i, '')}</b><small>{/^\d+(\.\d+)?(\s*min(utes)?)?$/i.test(String(ex.duration).trim()) ? 'min' : 'time'}</small></span>
+            </div>
+          )}
+          <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
         </button>
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
           aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>

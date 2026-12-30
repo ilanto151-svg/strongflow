@@ -1217,3 +1217,15 @@ h1,h2,h3{letter-spacing:-.01em}
   .check-btn.done,.str-card-details{animation:none}
   .check-btn:active,.btn:active,.timer-chip:active,.str-rate-btn:active,.pday-tab:active{transform:none}
 }
+
+/* ===== Plan numbers with a word under each (no more "4 × 4 · 5 · ...") ===== */
+.str-stats{display:flex;gap:18px;margin-top:6px}
+.str-stat{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.str-stat b{font-size:24px;font-weight:800;color:var(--c-lime-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.aer-card .str-stat b{color:var(--c-cyan-text)}
+.str-stat small{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.str-card-toggle{display:flex;flex-direction:column;align-items:flex-start}
+.str-card-toggle .str-card-name{align-self:stretch}
+.str-card-more{margin-inline-start:0;margin-top:8px}
+/* the boxes in Details: the plan shows in grey until the patient types their own number */
+.str-input.actual-input::placeholder{color:var(--gray-500);opacity:1;font-weight:700}

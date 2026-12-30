@@ -14,12 +14,11 @@ export default function StrengthCard({
   const imgSrc = ex.img_data || ex.img_url;
   const progressive = setOvr.length > 0;
   const [open, setOpen] = useState(false);
-  // One short line with the plan, like "3 × 10 · 5 kg · chair"
-  const plan = [
-    progressive ? `${setOvr.length} sets` : [ex.sets, ex.reps].filter(Boolean).join(' × '),
-    !progressive && ex.weight ? ex.weight : null,
-    ex.equipment || null,
-  ].filter(Boolean);
+  // The plan as numbers, each with its own small word under it: 4 sets, 4 reps, 5 weight
+  const plan = (progressive
+    ? [[setOvr.length, 'sets']]
+    : [[ex.sets, 'sets'], [ex.reps, 'reps'], [ex.weight, 'weight']]
+  ).filter(([v]) => v !== '' && v != null);
 
   return (
     <div className={`str-card${done ? ' done' : ''}`}>
@@ -37,10 +36,14 @@ export default function StrengthCard({
 
         <button className="str-card-info str-card-toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           <div className="str-card-name" dir="auto">{ex.name}</div>
-          <div className="str-card-plan">
-            {plan.map((v, i) => <span key={i} className={i === 0 ? 'str-card-plan-main' : undefined} dir="auto">{i > 0 && ' · '}{v}</span>)}
-            <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
-          </div>
+          {plan.length > 0 && (
+            <div className="str-stats">
+              {plan.map(([v, w]) => (
+                <span key={w} className="str-stat"><b dir="auto">{v}</b><small>{w}</small></span>
+              ))}
+            </div>
+          )}
+          <span className="str-card-more">{open ? 'Less' : 'Details'}<Icon name="chevronDown" size={14} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span>
         </button>
 
         <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
