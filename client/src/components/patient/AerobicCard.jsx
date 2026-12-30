@@ -1,6 +1,6 @@
 // One aerobic exercise as a short card, for phones and tablets.
 // Same content as the desktop card: photo, name, how to / equipment, one Start button,
-// one small row per interval (empty intervals are left out), rest, notes, link, thumbs, Done.
+// one calm row per interval, rest, notes, link, thumbs, Done.
 import { RPE } from '../../constants';
 import { formatSeconds } from '../../utils/duration';
 
@@ -16,15 +16,12 @@ export default function AerobicCard({
   rating, onRate, onToggleDone, onOpenImage,
 }) {
   const imgSrc = ex.img_data || ex.img_url;
-  // Intervals that hold anything at all; a row with every field empty is left out
-  const rows = intervals
-    .map((r, i) => ({ ...r, i }))
-    // A name alone (like an untouched "Cool-down") with no time or detail is treated as empty
-    .filter(r => ['duration', 'rpe', 'target_hr', 'equipment', 'incline', 'speed', 'description']
-      .some(k => r[k] != null && String(r[k]).trim() !== ''));
+  // Every interval the therapist added is shown, also one with only a name (like Cool-down)
+  const rows = intervals.map((r, i) => ({ ...r, i }));
   const commonEquip = rows.length > 1 ? sameForAll(rows, 'equipment') : (rows[0]?.equipment || null);
   const equipment = [ex.equipment, commonEquip, ...equipLabels].filter(Boolean)
     .filter((v, i, a) => a.indexOf(v) === i).join(', ');
+  const boxEquip = [ex.equipment, commonEquip].filter(Boolean).map(v => v.trim().toLowerCase());
   const stepByRow = Object.fromEntries(ivSteps.map(st => [st.row, st]));
   const minutes = d => (/^\d+(\.\d+)?$/.test(String(d).trim()) ? `${d} min` : d);
 
@@ -73,30 +70,33 @@ export default function AerobicCard({
             const st = stepByRow[r.i];
             const details = [
               r.rpe != null && r.rpe !== '' ? ['RPE', `${r.rpe} ${RPE[r.rpe] || ''}`.trim()] : null,
-              r.target_hr ? ['Heart rate', r.target_hr] : null,
+              r.target_hr ? ['HR', r.target_hr] : null,
               r.speed ? ['Speed', r.speed] : null,
               r.incline ? ['Incline', r.incline] : null,
-              r.equipment && !commonEquip ? ['Equipment', r.equipment] : null,
+              // Equipment already written in the box above is not repeated
+              r.equipment && !boxEquip.includes(r.equipment.trim().toLowerCase()) ? ['', r.equipment] : null,
             ].filter(Boolean);
             return (
               <li key={r.id || r.i} className="aer-row">
                 <span className="aer-row-num">{r.i + 1}</span>
-                <div className="aer-row-main">
-                  <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
-                  {details.length > 0 && (
-                    <div className="aer-chips">
-                      {details.map(([k, v]) => (
-                        <span key={k} className="aer-chip"><span className="aer-chip-k">{k}</span> <span dir="auto">{v}</span></span>
-                      ))}
-                    </div>
-                  )}
-                  {r.description && <div className="aer-row-note" dir="auto">📝 {r.description}</div>}
-                </div>
+                <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
                 {st ? (
-                  <button className="timer-chip" title="Start from this interval" onClick={() => onStartFrom(r.i)}>
+                  <button className="aer-row-play" title="Start from this interval" onClick={() => onStartFrom(r.i)}>
                     ▶ {minutes(r.duration)}
                   </button>
-                ) : r.duration ? <span className="aer-row-dur">{minutes(r.duration)}</span> : null}
+                ) : r.duration ? <span className="aer-row-dur">{minutes(r.duration)}</span> : <span />}
+                {details.length > 0 && (
+                  <div className="aer-row-details">
+                    {details.map(([k, v], n) => (
+                      <span key={n}>
+                        {n > 0 && <span className="aer-sep"> · </span>}
+                        {k && <span className="aer-k">{k} </span>}
+                        <span className="aer-v" dir="auto">{v}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {r.description && <div className="aer-row-note" dir="auto">{r.description}</div>}
               </li>
             );
           })}
