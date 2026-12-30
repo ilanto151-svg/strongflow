@@ -1229,3 +1229,26 @@ h1,h2,h3{letter-spacing:-.01em}
 .str-card-more{margin-inline-start:0;margin-top:8px}
 /* the boxes in Details: the plan shows in grey until the patient types their own number */
 .str-input.actual-input::placeholder{color:var(--gray-500);opacity:1;font-weight:700}
+
+/* Start & end in one picture: the whole photo with a play button; a tap plays the two halves in turn */
+.sp-wrap{position:relative;display:block;padding:0;border:none;background:#fff;border-radius:16px;overflow:hidden;cursor:pointer;line-height:0;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sp-whole{display:block;max-width:90vw;max-height:62vh;object-fit:contain}
+.sp-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--lime);color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.sp-play svg{margin-left:3px}
+.sp-on{max-height:62vh}
+.sp-half{position:absolute;top:0;height:100%;width:200%;max-width:none;object-fit:fill}
+.sp-start{left:0}
+.sp-end{left:-100%;animation:sp-swap 3.2s ease-in-out infinite}
+.sp-label{position:absolute;top:10px;left:10px;font:600 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:6px 10px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff}
+.sp-label-end{background:var(--lime);color:#000;animation:sp-swap 3.2s ease-in-out infinite}
+.sp-stop{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+@keyframes sp-swap{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+@keyframes sp-swap-out{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}
+.sp-label-start{animation:sp-swap-out 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){
+  .sp-end,.sp-label-end{animation:sp-swap 5s steps(1,end) infinite}
+  .sp-label-start{animation:sp-swap-out 5s steps(1,end) infinite}
+}
+.sp-check{display:flex;gap:10px;align-items:flex-start;margin:6px 0 10px;font-size:14px;font-weight:600;color:var(--gray-900);cursor:pointer}
+.sp-check input{margin-top:3px;width:18px;height:18px;accent-color:var(--lime)}
+.sp-check small{display:block;font-weight:400;font-size:12px;color:var(--gray-500);margin-top:2px}

@@ -715,7 +715,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                                   <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                                     {ex.img_data || ex.img_url ? (
                                       <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
-                                        style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
+                                        style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', objectPosition: ex.img_split ? '0% 50%' : undefined }} />
                                     ) : (
                                       <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
                                         {ex.image || <Icon name={meta.iconName} size={22} />}
@@ -979,7 +979,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                           {ex.img_data || ex.img_url ? (
                             <img crossOrigin={/\/api\/img\//.test(ex.img_data || ex.img_url || '') ? 'anonymous' : undefined} src={ex.img_data || ex.img_url} alt={ex.name}
-                              style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
+                              style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', objectPosition: ex.img_split ? '0% 50%' : undefined }} />
                           ) : (
                             <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 44, height: 44 }}>
                               {ex.image || <Icon name={meta.iconName} size={22} />}

@@ -43,7 +43,7 @@ export default function AerobicCard({
         <button className="p-ex-icon-btn" onClick={onOpenImage} aria-label={`Show picture of ${ex.name}`}>
           {imgSrc ? (
             <img crossOrigin={/\/api\/img\//.test(imgSrc) ? 'anonymous' : undefined} src={imgSrc} alt=""
-              className="str-card-img" />
+              className="str-card-img" style={ex.img_split ? { objectPosition: '0% 50%' } : undefined} />
           ) : (
             <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
               {ex.image || <Icon name={meta.iconName} size={22} />}

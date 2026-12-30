@@ -129,7 +129,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
   function handleRemoveImage(e) {
     e.preventDefault();
     e.stopPropagation();
-    setForm(f => ({ ...f, img_data: '', img_url: '' }));
+    setForm(f => ({ ...f, img_data: '', img_url: '', img_split: false }));
   }
 
   function addInterval() {
@@ -553,6 +553,17 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                     style={{ maxHeight: 120, borderRadius: 8, display: 'block', marginBottom: 4 }}
                   />
                 </div>
+              )}
+
+              {form.img_data && (
+                <label className="sp-check">
+                  <input type="checkbox" checked={!!form.img_split}
+                    onChange={e => set('img_split', e.target.checked)} />
+                  <span>
+                    Start &amp; end in one picture
+                    <small>Left half is the start, right half is the end. The patient can play them in turn.</small>
+                  </span>
+                </label>
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

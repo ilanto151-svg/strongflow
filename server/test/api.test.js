@@ -208,3 +208,28 @@ test('weekly ring: counts days with a plan, and days the patient sent (a check-i
   assert.equal((await call('GET', `/therapist/week?week_key=${W}`, { token: A.token })).status, 403, 'patients cannot read it');
   assert.equal((await call('GET', '/therapist/week', { token: therapistToken })).status, 400);
 });
+
+test('start & end in one picture: the setting is saved, kept on copy, and the patient sees it', async () => {
+  const day = SUN + 5;
+  const r = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: day, name: 'Bird dog', type: 'resistance', img_split: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.img_split, true);
+
+  const plain = await addExercise(A.id, day, 'Squat');
+  assert.equal(plain.img_split, false);
+
+  const off = await call('PUT', `/exercises/${A.id}/${r.data.instance_id}`, { token: therapistToken, body: { ...r.data, img_split: false } });
+  assert.equal(off.status, 200);
+  const on = await call('PUT', `/exercises/${A.id}/${r.data.instance_id}`, { token: therapistToken, body: { ...r.data, img_split: true } });
+  assert.equal(on.status, 200);
+
+  const copied = await call('POST', `/exercises/${A.id}/copy-selected`, { token: therapistToken, body: { instance_ids: [r.data.instance_id], dst_day_key: day + 1, mode: 'append' } });
+  assert.equal(copied.status, 200, JSON.stringify(copied.data));
+
+  const seen = await call('GET', `/exercises/${A.id}`, { token: A.token });
+  assert.equal(seen.status, 200);
+  const birds = seen.data.filter(e => e.name === 'Bird dog');
+  assert.equal(birds.length, 2);
+  assert.ok(birds.every(e => e.img_split === true));
+  assert.equal(seen.data.find(e => e.instance_id === plain.instance_id).img_split, false);
+});
