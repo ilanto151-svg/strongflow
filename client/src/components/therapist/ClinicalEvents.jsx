@@ -120,148 +120,130 @@ function EventForm({ initial, onSave, onCancel }) {
     </label>
   );
 
-  const pm = PRIORITY_META[f.priority] || PRIORITY_META.info;
+  // One "Remind me" choice in place of three reminder checkboxes. It sets the same saved fields.
+  const PRESETS = { '1d': [1, 'days'], '2d': [2, 'days'], '1w': [1, 'weeks'] };
+  const remindValue = (() => {
+    if (f.pre_reminder_enabled) {
+      const hit = Object.entries(PRESETS).find(([, [v, u]]) => Number(f.pre_reminder_offset_value) === v && f.pre_reminder_offset_unit === u);
+      return hit ? hit[0] : 'custom';
+    }
+    return f.same_day_reminder_enabled ? 'same' : 'none';
+  })();
+  function setRemind(v) {
+    setErr('');
+    setF(p => {
+      if (v === 'custom') return p;
+      if (v === 'none') return { ...p, pre_reminder_enabled: false, same_day_reminder_enabled: false };
+      if (v === 'same') return { ...p, pre_reminder_enabled: false, same_day_reminder_enabled: true };
+      const [val, unit] = PRESETS[v];
+      return { ...p, pre_reminder_enabled: true, pre_reminder_offset_value: val, pre_reminder_offset_unit: unit, same_day_reminder_enabled: false };
+    });
+  }
+
+  // "More options" opens by itself when this event already uses one of them
+  const usesExtras = f.event_mode === 'recurring' || f.post_reminder_enabled || (f.priority || 'info') !== 'info'
+    || (f.category || 'other') !== 'other' || !!f.event_type || !f.is_active || remindValue === 'custom'
+    || (f.send_push && (f.notification_time || '08:00') !== '08:00') || !f.send_push;
+  const [more, setMore] = useState(usesExtras);
 
   return (
     <div style={{ background: '#f8fafc', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
 
-      {/* Core info */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-        <div style={{ gridColumn: '1 / -1' }}>
-          {row('Event Title *', <input className="form-input" value={f.title} onChange={e => set('title', e.target.value)} placeholder="e.g. PET-CT, Blood Test, Oncology Follow-up" />)}
-        </div>
-        <div>
-          {row('Category', (
-            <select className="form-input" value={f.category} onChange={e => set('category', e.target.value)}>
-              {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
-          ))}
-        </div>
-        <div>
-          {row('Priority', (
-            <select className="form-input" value={f.priority} onChange={e => set('priority', e.target.value)}>
-              <option value="info">Info</option>
-              <option value="caution">⚠ Caution</option>
-              <option value="important">🔴 Important</option>
-            </select>
-          ))}
-        </div>
-        <div style={{ gridColumn: '1 / -1' }}>
-          {row('Event Type / Label (optional)', <input className="form-input" value={f.event_type} onChange={e => set('event_type', e.target.value)} placeholder="e.g. CT with contrast, CBC panel" />)}
-        </div>
-      </div>
+      {row('Event *', <input className="form-input" value={f.title} onChange={e => set('title', e.target.value)} placeholder="e.g. PET-CT, Blood test, Oncology follow-up" />)}
 
-      {/* Scheduling */}
-      <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Schedule</div>
-        <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
-          {['one_time', 'recurring'].map(mode => (
-            <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', fontWeight: f.event_mode === mode ? 700 : 400 }}>
-              <input type="radio" name="event_mode" value={mode} checked={f.event_mode === mode} onChange={() => set('event_mode', mode)} />
-              {mode === 'one_time' ? 'One-time event' : 'Recurring event'}
-            </label>
-          ))}
+      {f.event_mode === 'one_time' ? (
+        <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ flex: 1 }}>{row('Date *', <input className="form-input" type="date" value={f.exact_date} onChange={e => set('exact_date', e.target.value)} />)}</div>
+          <div>{row('Time (optional)', <input className="form-input" type="time" value={f.event_time} onChange={e => set('event_time', e.target.value)} />)}</div>
         </div>
-
-        {f.event_mode === 'one_time' ? (
-          <div style={{ display: 'flex', gap: 10 }}>
-            <div style={{ flex: 1 }}>{row('Date *', <input className="form-input" type="date" value={f.exact_date} onChange={e => set('exact_date', e.target.value)} />)}</div>
-            <div>{row('Time (optional)', <input className="form-input" type="time" value={f.event_time} onChange={e => set('event_time', e.target.value)} />)}</div>
-          </div>
-        ) : (
-          <>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-              <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-                <div style={{ flex: 1 }}>{row('Frequency', (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input className="form-input" type="number" min="1" value={f.recurrence_frequency_value} onChange={e => set('recurrence_frequency_value', +e.target.value)} style={{ width: 60 }} />
-                    <select className="form-input" value={f.recurrence_frequency_unit} onChange={e => set('recurrence_frequency_unit', e.target.value)} style={{ flex: 1 }}>
-                      <option value="days">days</option>
-                      <option value="weeks">weeks</option>
-                      <option value="months">months</option>
-                    </select>
-                  </div>
-                ))}</div>
-              </div>
-              <div>{row('Start Date *', <input className="form-input" type="date" value={f.start_date} onChange={e => set('start_date', e.target.value)} />)}</div>
-              <div>{row('End Date (optional)', <input className="form-input" type="date" value={f.end_date || ''} onChange={e => set('end_date', e.target.value)} />)}</div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Reminders */}
-      <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Reminders</div>
-
-        <div style={{ marginBottom: 6 }}>
-          {check('Pre-event reminder', 'pre_reminder_enabled')}
-          {f.pre_reminder_enabled && (
-            <div style={{ display: 'flex', gap: 6, marginLeft: 22, marginBottom: 4 }}>
-              <input className="form-input" type="number" min="1" value={f.pre_reminder_offset_value} onChange={e => set('pre_reminder_offset_value', +e.target.value)} style={{ width: 56, fontSize: 13 }} />
-              <select className="form-input" value={f.pre_reminder_offset_unit} onChange={e => set('pre_reminder_offset_unit', e.target.value)} style={{ fontSize: 13 }}>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{ gridColumn: '1 / -1' }}>{row('Repeats every', (
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input className="form-input" type="number" min="1" value={f.recurrence_frequency_value} onChange={e => set('recurrence_frequency_value', +e.target.value)} style={{ width: 70 }} />
+              <select className="form-input" value={f.recurrence_frequency_unit} onChange={e => set('recurrence_frequency_unit', e.target.value)} style={{ flex: 1 }}>
                 <option value="days">days</option>
                 <option value="weeks">weeks</option>
+                <option value="months">months</option>
               </select>
-              <span style={{ fontSize: 13, color: 'var(--gray-500)', alignSelf: 'center' }}>before</span>
             </div>
-          )}
+          ))}</div>
+          <div>{row('Start date *', <input className="form-input" type="date" value={f.start_date} onChange={e => set('start_date', e.target.value)} />)}</div>
+          <div>{row('End date (optional)', <input className="form-input" type="date" value={f.end_date || ''} onChange={e => set('end_date', e.target.value)} />)}</div>
         </div>
+      )}
 
-        {check('Same-day reminder', 'same_day_reminder_enabled')}
-
-        <div style={{ marginTop: 6 }}>
-          {check('Post-event reminder', 'post_reminder_enabled')}
-          {f.post_reminder_enabled && (
-            <div style={{ display: 'flex', gap: 6, marginLeft: 22, marginBottom: 4 }}>
-              <input className="form-input" type="number" min="1" value={f.post_reminder_offset_value} onChange={e => set('post_reminder_offset_value', +e.target.value)} style={{ width: 56, fontSize: 13 }} />
-              <select className="form-input" value={f.post_reminder_offset_unit} onChange={e => set('post_reminder_offset_unit', e.target.value)} style={{ fontSize: 13 }}>
-                <option value="days">days</option>
-                <option value="weeks">weeks</option>
-              </select>
-              <span style={{ fontSize: 13, color: 'var(--gray-500)', alignSelf: 'center' }}>after</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Calendar & notifications */}
-      <div style={{ background: '#fff', border: '1px solid var(--gray-100)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-600)', marginBottom: 8 }}>Display & Notifications</div>
-        <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-          <div>
-            {check('Mark event date in calendar', 'mark_exact_day_in_calendar')}
-            {check('Show in weekly reminder area', 'show_in_weekly_reminders')}
-          </div>
-          <div>
-            {check('Send to my phone', 'send_push')}
-          </div>
-        </div>
-        {f.send_push && (
-          <div style={{ marginTop: 8 }}>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>
-              Send notifications at
-            </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input className="form-input" type="time" value={f.notification_time || '08:00'} onChange={e => set('notification_time', e.target.value)} style={{ width: 110, fontSize: 13 }} />
-              <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>Israel time. Goes to the phones where you turned on alerts, with the patient's name.</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Notes */}
-      {row('Clinical Notes / Instructions', (
-        <textarea className="form-input" rows={2} value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="e.g. Avoid intense training 24h before scan. Ask patient about fatigue after." />
+      {row('Remind me', (
+        <select className="form-input" value={remindValue} onChange={e => setRemind(e.target.value)}>
+          <option value="none">No reminder</option>
+          <option value="same">On the day</option>
+          <option value="1d">1 day before</option>
+          <option value="2d">2 days before</option>
+          <option value="1w">1 week before</option>
+          {remindValue === 'custom' && <option value="custom">{f.pre_reminder_offset_value} {f.pre_reminder_offset_unit} before</option>}
+        </select>
       ))}
 
-      {/* Active */}
-      <div style={{ marginBottom: 12 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-          <input type="checkbox" checked={f.is_active} onChange={e => set('is_active', e.target.checked)} />
-          Active
-        </label>
-      </div>
+      {row('Notes (optional)', (
+        <textarea className="form-input" rows={2} value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="e.g. Avoid intense training 24h before the scan" />
+      ))}
+
+      <button type="button" className="more-options-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>
+        {more ? '− Fewer options' : '+ More options'}
+      </button>
+
+      {more && (
+        <div className="more-options">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>{row('Category', (
+              <select className="form-input" value={f.category} onChange={e => set('category', e.target.value)}>
+                {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            ))}</div>
+            <div>{row('Priority', (
+              <select className="form-input" value={f.priority} onChange={e => set('priority', e.target.value)}>
+                <option value="info">Info</option>
+                <option value="caution">Caution</option>
+                <option value="important">Important</option>
+              </select>
+            ))}</div>
+          </div>
+          {row('Label (optional)', <input className="form-input" value={f.event_type} onChange={e => set('event_type', e.target.value)} placeholder="e.g. CT with contrast, CBC panel" />)}
+
+          <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
+            {['one_time', 'recurring'].map(mode => (
+              <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, cursor: 'pointer', fontWeight: f.event_mode === mode ? 700 : 400 }}>
+                <input type="radio" name="event_mode" value={mode} checked={f.event_mode === mode} onChange={() => set('event_mode', mode)} />
+                {mode === 'one_time' ? 'One-time' : 'Repeats'}
+              </label>
+            ))}
+          </div>
+
+          <div style={{ marginBottom: 8 }}>
+            {check('Also remind me after the event', 'post_reminder_enabled')}
+            {f.post_reminder_enabled && (
+              <div style={{ display: 'flex', gap: 6, marginLeft: 22, marginBottom: 4 }}>
+                <input className="form-input" type="number" min="1" value={f.post_reminder_offset_value} onChange={e => set('post_reminder_offset_value', +e.target.value)} style={{ width: 70 }} />
+                <select className="form-input" value={f.post_reminder_offset_unit} onChange={e => set('post_reminder_offset_unit', e.target.value)}>
+                  <option value="days">days</option>
+                  <option value="weeks">weeks</option>
+                </select>
+                <span style={{ fontSize: 13, color: 'var(--gray-500)', alignSelf: 'center' }}>after</span>
+              </div>
+            )}
+          </div>
+
+          {check('Send to my phone', 'send_push')}
+          {f.send_push && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 8px 22px' }}>
+              <span style={{ fontSize: 13, color: 'var(--gray-600)' }}>at</span>
+              <input className="form-input" type="time" value={f.notification_time || '08:00'} onChange={e => set('notification_time', e.target.value)} style={{ width: 120 }} />
+              <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>Israel time</span>
+            </div>
+          )}
+          {check('Active', 'is_active')}
+        </div>
+      )}
 
       {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
