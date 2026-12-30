@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Icon from '../shared/Icon';
 import api from '../../utils/api';
+import { ConfirmModal } from '../shared/Modal';
 
 // Get today's date in local timezone (not UTC) to avoid off-by-one in UTC- timezones
 const TODAY = new Intl.DateTimeFormat('en-CA').format(new Date());
@@ -284,8 +285,10 @@ export default function ClinicalEvents({ patient }) {
     load();
   }
 
+  const [confirmDelete, setConfirmDelete] = useState(null); // event id waiting for Delete in the app's own window
+
   async function deleteEvent(eid) {
-    if (!confirm('Delete this clinical event?')) return;
+    setConfirmDelete(null);
     await api.delete(`/events/${patient.id}/${eid}`);
     if (expanded === eid) setExpanded(null);
     load();
@@ -356,7 +359,7 @@ export default function ClinicalEvents({ patient }) {
                 <button className="icon-btn" title="Edit"
                   onClick={e => { e.stopPropagation(); setEditing(ev.id); setExpanded(ev.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
-                  onClick={e => { e.stopPropagation(); deleteEvent(ev.id); }}><Icon name="trash" size={16} /></button>
+                  onClick={e => { e.stopPropagation(); setConfirmDelete(ev.id); }}><Icon name="trash" size={16} /></button>
               </div>
               <span style={{ color: 'var(--gray-400)', fontSize: 12, transition: 'transform .2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>▼</span>
             </div>
@@ -414,6 +417,14 @@ export default function ClinicalEvents({ patient }) {
           </div>
         );
       })}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message="Delete this clinical event?"
+          onConfirm={() => deleteEvent(confirmDelete)}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
     </div>
   );
 }

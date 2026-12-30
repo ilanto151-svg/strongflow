@@ -26,19 +26,22 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
   const [copyMode,   setCopyMode]   = useState('append');
   const [err,        setErr]        = useState('');
 
-  function handleCopy() {
+  async function handleCopy() {
     if (mode === 'week') {
       if (fromWeek === toWeek) { setErr('Pick a different week to copy to.'); return; }
-      onCopy({ src_week_offset: fromWeek, dst_week_offset: toWeek, mode: copyMode });
-    } else {
-      const dst_day_key = dstWeek * 7 + dstDow;
-      if (mode === 'exercise') {
-        onCopy({ instance_id: instanceId, dst_day_key, mode: copyMode });
-      } else {
-        onCopy({ src_day_key: srcDayKey, dst_day_key, mode: copyMode });
-      }
     }
-    onClose();
+    try {
+      if (mode === 'week') {
+        await onCopy({ src_week_offset: fromWeek, dst_week_offset: toWeek, mode: copyMode });
+      } else {
+        const dst_day_key = dstWeek * 7 + dstDow;
+        if (mode === 'exercise') await onCopy({ instance_id: instanceId, dst_day_key, mode: copyMode });
+        else                     await onCopy({ src_day_key: srcDayKey, dst_day_key, mode: copyMode });
+      }
+      onClose();
+    } catch (e) {
+      setErr(e?.response?.data?.error || 'Copy failed. Please try again.');
+    }
   }
 
   const title = mode === 'week' ? 'Copy Week'

@@ -35,7 +35,7 @@ export default function TherapistPushButton() {
     setState('busy');
     try {
       const token = localStorage.getItem('om_token');
-      if (!(await getPublicKey(token))) { setState('off'); return alert('Phone notifications are not set up on the server.'); }
+      if (!(await getPublicKey(token))) { setState('off'); return setState('noserver'); }
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') return setState(perm === 'denied' ? 'blocked' : 'off');
       const ok = await subscribeThisDevice(token);
@@ -50,6 +50,7 @@ export default function TherapistPushButton() {
     busy: 'Turning on…',
     blocked: 'Alerts blocked in phone settings',
     unsupported: 'Alerts need the app on the home screen',
+    noserver: 'Alerts are not set up on the server',
   }[state];
 
   return (

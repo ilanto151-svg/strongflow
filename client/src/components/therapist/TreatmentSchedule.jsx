@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Icon from '../shared/Icon';
 import api from '../../utils/api';
+import { ConfirmModal } from '../shared/Modal';
 
 const BLANK_TREATMENT = {
   name: '',
@@ -402,8 +403,10 @@ export default function TreatmentSchedule({ patient }) {
     load();
   }
 
+  const [confirmDelete, setConfirmDelete] = useState(null); // { kind: 'treatment'|'rule', tid, rid }
+
   async function deleteTreatment(tid) {
-    if (!confirm('Delete this treatment and all its reminder rules?')) return;
+    setConfirmDelete(null);
     await api.delete(`/treatments/${patient.id}/${tid}`);
     if (expanded === tid) setExpanded(null);
     load();
@@ -426,7 +429,7 @@ export default function TreatmentSchedule({ patient }) {
   }
 
   async function deleteRule(tid, rid) {
-    if (!confirm('Delete this reminder rule?')) return;
+    setConfirmDelete(null);
     await api.delete(`/treatments/${patient.id}/${tid}/rules/${rid}`);
     load();
   }
@@ -514,7 +517,7 @@ export default function TreatmentSchedule({ patient }) {
                 <button className="icon-btn" title="Edit"
                   onClick={e => { e.stopPropagation(); setEditing(t.id); setExpanded(t.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
-                  onClick={e => { e.stopPropagation(); deleteTreatment(t.id); }}><Icon name="trash" size={16} /></button>
+                  onClick={e => { e.stopPropagation(); setConfirmDelete({ kind: 'treatment', tid: t.id }); }}><Icon name="trash" size={16} /></button>
               </div>
               <span style={{ color: 'var(--gray-400)', fontSize: 12, transition: 'transform .2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>▼</span>
             </div>
@@ -588,7 +591,7 @@ export default function TreatmentSchedule({ patient }) {
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Edit"
                               onClick={() => { setEditingRule({ tid: t.id, rule }); setAddRuleFor(null); }}><Icon name="edit" size={15} /></button>
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Delete"
-                              onClick={() => deleteRule(t.id, rule.id)}><Icon name="trash" size={15} /></button>
+                              onClick={() => setConfirmDelete({ kind: 'rule', tid: t.id, rid: rule.id })}><Icon name="trash" size={15} /></button>
                           </div>
                         </div>
                       )}
@@ -600,6 +603,14 @@ export default function TreatmentSchedule({ patient }) {
           </div>
         );
       })}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message={confirmDelete.kind === 'treatment' ? 'Delete this treatment and all its reminders?' : 'Delete this reminder?'}
+          onConfirm={() => confirmDelete.kind === 'treatment' ? deleteTreatment(confirmDelete.tid) : deleteRule(confirmDelete.tid, confirmDelete.rid)}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
     </div>
   );
 }

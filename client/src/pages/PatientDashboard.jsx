@@ -10,6 +10,7 @@ import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
 import ExerciseTimer from '../components/patient/ExerciseTimer';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
 import Icon from '../components/shared/Icon';
+import { ConfirmModal } from '../components/shared/Modal';
 import { startUsage, track } from '../utils/usage';
 
 const TABS = [
@@ -37,6 +38,7 @@ function warmExercisePhotos(exercises) {
 export default function PatientDashboard() {
   const { user, logout } = useAuth();
   const [tab,       setTab]       = useState('today');
+  const [askSignOut, setAskSignOut] = useState(false);
   const [exercises, setExercises] = useState([]);
   const [patient,   setPatient]   = useState(null);
   const [reports,   setReports]   = useState([]);
@@ -148,11 +150,22 @@ export default function PatientDashboard() {
             <span className="btm-label">{t.label}</span>
           </button>
         ))}
-        <button className="btm-tab" onClick={() => { if (window.confirm('Sign out of StrongFlow?')) logout(); }}>
+        <button className="btm-tab" onClick={() => setAskSignOut(true)}>
           <span className="btm-icon"><Icon name="power" size={22} /></span>
           <span className="btm-label">Sign out</span>
         </button>
       </nav>
+
+      {askSignOut && (
+        <ConfirmModal
+          title="Sign out"
+          message="Sign out of StrongFlow?"
+          confirmLabel="Sign out"
+          tone="primary"
+          onConfirm={() => { setAskSignOut(false); logout(); }}
+          onClose={() => setAskSignOut(false)}
+        />
+      )}
     </div>
   );
 }

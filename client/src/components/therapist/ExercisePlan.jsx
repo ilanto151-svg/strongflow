@@ -509,31 +509,28 @@ export default function ExercisePlan({ patient }) {
   async function doXCopy(params) {
     // params: { dst_pid, dst_day_key?, dst_week_offset?, mode: 'append'|'replace' }
     const type = crossModal.type;
-    try {
-      if (type === 'exercise') {
-        await api.post(`/exercises/${patient.id}/cross-copy-exercise`, {
-          instance_id: crossModal.instanceId,
-          dst_pid:     params.dst_pid,
-          dst_day_key: params.dst_day_key,
-          mode:        params.mode,
-        });
-      } else if (type === 'day') {
-        await api.post(`/exercises/${patient.id}/cross-copy-day`, {
-          src_day_key: crossModal.srcDayKey,
-          dst_pid:     params.dst_pid,
-          dst_day_key: params.dst_day_key,
-          mode:        params.mode,
-        });
-      } else {
-        await api.post(`/exercises/${patient.id}/cross-copy-week`, {
-          src_week_offset: crossModal.srcWeekOffset,
-          dst_pid:         params.dst_pid,
-          dst_week_offset: params.dst_week_offset,
-          mode:            params.mode,
-        });
-      }
-    } catch {
-      alert('Copy failed. Please try again.');
+    // a failure throws, and the copy window shows it as a red line
+    if (type === 'exercise') {
+      await api.post(`/exercises/${patient.id}/cross-copy-exercise`, {
+        instance_id: crossModal.instanceId,
+        dst_pid:     params.dst_pid,
+        dst_day_key: params.dst_day_key,
+        mode:        params.mode,
+      });
+    } else if (type === 'day') {
+      await api.post(`/exercises/${patient.id}/cross-copy-day`, {
+        src_day_key: crossModal.srcDayKey,
+        dst_pid:     params.dst_pid,
+        dst_day_key: params.dst_day_key,
+        mode:        params.mode,
+      });
+    } else {
+      await api.post(`/exercises/${patient.id}/cross-copy-week`, {
+        src_week_offset: crossModal.srcWeekOffset,
+        dst_pid:         params.dst_pid,
+        dst_week_offset: params.dst_week_offset,
+        mode:            params.mode,
+      });
     }
     setCrossModal(null);
   }

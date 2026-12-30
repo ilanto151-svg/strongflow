@@ -1,12 +1,14 @@
 import Icon from '../shared/Icon';
 import { useEffect, useState } from 'react';
 import api from '../../utils/api';
+import { ConfirmModal } from '../shared/Modal';
 
 // Therapist button: tells the patient "your plan was updated". Nothing is sent until it is pressed.
 export default function NotifyPlanButton({ patient }) {
   const [status, setStatus] = useState(null); // { pushEnabled, devices }
   const [busy, setBusy]     = useState(false);
   const [result, setResult] = useState('');
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     setStatus(null); setResult('');
@@ -15,7 +17,7 @@ export default function NotifyPlanButton({ patient }) {
   }, [patient?.id]);
 
   async function notify() {
-    if (!window.confirm(`Send "Your exercise plan was updated" to ${patient.name}?`)) return;
+    setAsking(false);
     setBusy(true); setResult('');
     try {
       const { data } = await api.post(`/push/notify/${patient.id}`);
@@ -35,7 +37,7 @@ export default function NotifyPlanButton({ patient }) {
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-      <button className="btn btn-primary" onClick={notify} disabled={busy}>
+      <button className="btn btn-primary" onClick={() => setAsking(true)} disabled={busy}>
         <Icon name="bell" size={16} /> {busy ? 'Sending…' : 'Notify patient: plan updated'}
       </button>
       <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>
@@ -43,6 +45,16 @@ export default function NotifyPlanButton({ patient }) {
           ? `Notifications on: ${devices} device${devices !== 1 ? 's' : ''}`
           : 'Notifications not turned on by patient')}
       </span>
+      {asking && (
+        <ConfirmModal
+          title="Notify patient"
+          message={`Send "Your exercise plan was updated" to ${patient.name}?`}
+          confirmLabel="Send"
+          tone="primary"
+          onConfirm={notify}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </div>
   );
 }
