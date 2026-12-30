@@ -1205,8 +1205,8 @@ export default function ExercisePlan({ patient }) {
                 return (
                   <div key={type} style={{ marginBottom: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <Icon name={meta.iconName} size={18} style={{ color: meta.color }} />
-                      <span style={{ fontWeight: 700, color: meta.color }}>{meta.label}</span>
+                      <Icon name={meta.iconName} size={18} style={{ color: meta.ring || meta.color }} />
+                      <span style={{ fontWeight: 800, fontSize: 18, color: 'var(--gray-900)' }}>{meta.label}</span>
                     </div>
                     {exs.map(ex => {
                       const alertKey = `${ex.type || ''}:${(ex.name || '').trim().toLowerCase()}`;
@@ -1258,23 +1258,22 @@ export default function ExercisePlan({ patient }) {
           {!loading && (
             <div style={{
               marginTop: 24,
-              padding: '14px 16px',
-              background: 'var(--c-lime-bg)',
-              border: '1px solid var(--c-lime-line)',
-              borderRadius: 12,
+              padding: '16px 18px',
+              background: 'var(--card)',
+              borderRadius: 18,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <Icon name="target" size={16} style={{ color: 'var(--c-lime-text)' }} />
-                <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-lime-text)' }}>Target Session RPE</span>
+                <Icon name="target" size={18} style={{ color: 'var(--gray-700)' }} />
+                <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--gray-900)' }}>Target Session RPE</span>
                 {plannedRpeSaving && (
-                  <span style={{ fontSize: 11, color: 'var(--c-lime-text)', marginLeft: 4 }}>Saving…</span>
+                  <span style={{ fontSize: 11, color: 'var(--gray-500)', marginLeft: 4 }}>Saving…</span>
                 )}
               </div>
               {targetTypesForDay(dayExercises).map(type => {
                 const val = targetForType(plannedRpe, plannedTypes, type);
                 return (
                   <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: TYPE_META[type]?.color || 'var(--c-lime-text)', minWidth: 100 }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--gray-700)', minWidth: 100 }}>
                       {TYPE_META[type]?.label || type}
                     </span>
                     <select
@@ -1291,7 +1290,7 @@ export default function ExercisePlan({ patient }) {
                   </div>
                 );
               })}
-              <div style={{ fontSize: 11, color: 'var(--c-lime-text)', marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: 4 }}>
                 Shown to the patient as the planned overall effort for each part of this session.
               </div>
               {ratings.plans[String(dayKey)] && (

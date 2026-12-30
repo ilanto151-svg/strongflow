@@ -68,7 +68,7 @@ export default function ExerciseCard({
             />
           )}
 
-          <div className="ex-icon" style={{ background: meta.bg, color: meta.color }}>
+          <div className="ex-icon" style={{ background: 'var(--surface-2)', color: meta.color }}>
             {ex.image || meta.icon}
           </div>
 
@@ -96,8 +96,8 @@ export default function ExerciseCard({
               alignItems: 'center',
             }}>
               <span style={{
-                background: meta.bg,
-                color: meta.color,
+                background: 'var(--surface-2)',
+                color: 'var(--gray-700)',
                 borderRadius: 8,
                 padding: '1px 7px',
                 fontWeight: 600,
@@ -170,12 +170,11 @@ export default function ExerciseCard({
                 <span
                   title="One or more fields were auto-filled by Global Rules"
                   style={{
-                    background: 'var(--c-lime-bg)',
-                    color: 'var(--c-lime-text)',
-                    border: '1px solid var(--c-lime-line)',
+                    background: 'var(--lime)',
+                    color: '#000',
                     borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
+                    padding: '1px 8px',
+                    fontWeight: 700,
                     fontSize: 11,
                     cursor: 'default',
                     whiteSpace: 'nowrap',

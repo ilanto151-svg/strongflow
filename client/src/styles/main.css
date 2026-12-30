@@ -1076,3 +1076,16 @@ h1,h2,h3{letter-spacing:-.01em}
   .card,.str-card,.metric-card,.p-hero{border-color:transparent;box-shadow:none}
   .topbar{border-bottom-color:var(--line)}
 }
+
+/* ===== Therapist screens like the mockup: no borders, white cards on grey, lime only when chosen ===== */
+.ex-card{border:none;border-radius:18px;box-shadow:none}
+.ex-head:hover{background:transparent}
+.icon-btn{border:none;background:var(--surface-2);color:var(--gray-700)}
+.icon-btn:hover{background:var(--line);border-color:transparent}
+.view-toggle{border:none;background:var(--surface-2);border-radius:12px;padding:3px;gap:2px}
+.view-toggle-btn{background:transparent;border-radius:9px;color:var(--gray-600)}
+.view-toggle-btn:hover{background:transparent}
+.day-tab{box-shadow:none;background:var(--card);color:var(--gray-700)}
+.week-nav-btn{background:var(--card);color:var(--gray-700)}
+.stat-box{background:var(--surface-2)}
+.btn-ghost{border:none}
