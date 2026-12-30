@@ -535,8 +535,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       {/* Day summary: which day, progress once, and the therapist's target effort */}
       <div className="p-hero today-summary">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, width: '100%' }}>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>
-            {isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}
+          <div>
+            {isSameDay(selectedDate, today()) && <div className="sf-kicker">{fmtDate(selectedDate)}</div>}
+            <div className="sf-title">{isSameDay(selectedDate, today()) ? 'Today' : fmtDate(selectedDate)}</div>
           </div>
           {totalExercises > 0 && (
             <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>

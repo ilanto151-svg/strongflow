@@ -8,10 +8,10 @@ import { TYPE_META, RPE } from '../../constants';
 
 // 0-10 answer as one row of number buttons. Nothing is chosen until the patient taps,
 // so an answer the patient skipped is sent as empty, not as a made-up number.
-function Scale({ id, label, value, onChange, hint, words = false, ends }) {
+function Scale({ id, label, value, onChange, hint, words = false, ends, color }) {
   const chosen = value !== '' && value != null;
   return (
-    <div className="fw-scale" role="group" aria-labelledby={`${id}-label`}>
+    <div className="fw-scale" role="group" aria-labelledby={`${id}-label`} style={color ? { '--sc': color } : undefined}>
       <div className="fw-scale-head">
         <span id={`${id}-label`} className="fw-scale-label">{label}</span>
         <span className={`fw-scale-value${chosen ? '' : ' is-empty'}`}>
@@ -101,7 +101,7 @@ export default function FinishWorkout({
                 )}
                 <Scale id={`fw-rpe-${type}`}
                   label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type} effort`}
-                  value={v} words
+                  value={v} words color={TYPE_META[type]?.color}
                   onChange={val => setTypeRpe(type, val)} />
               </div>
             );
@@ -115,9 +115,9 @@ export default function FinishWorkout({
             How do you feel?
           </div>
         )}
-        <Scale id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain}      ends={['no pain', 'worst pain']} />
-        <Scale id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue}   ends={['no fatigue', 'exhausted']} />
-        <Scale id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} ends={['very bad', 'very good']} />
+        <Scale id="fw-pain"      label="🤕 Pain"      color="var(--c-red)"    value={pain}      onChange={setPain}      ends={['no pain', 'worst pain']} />
+        <Scale id="fw-fatigue"   label="😴 Fatigue"   color="var(--c-amber)"  value={fatigue}   onChange={setFatigue}   ends={['no fatigue', 'exhausted']} />
+        <Scale id="fw-wellbeing" label="😊 Wellbeing" color="var(--c-violet)" value={wellbeing} onChange={setWellbeing} ends={['very bad', 'very good']} />
       </div>
 
       {isWorkout && onPlanRating && (

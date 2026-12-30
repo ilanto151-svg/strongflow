@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { formatSeconds } from '../../utils/duration';
 import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
+import Ring from '../shared/Ring';
 
 // Floating countdown timer for the patient screen.
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
@@ -169,11 +170,17 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         </div>
       )}
 
-      <div className="ex-timer-time">
-        {finished ? (steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!") : formatSeconds(remaining / 1000)}
-      </div>
-
-      <div className="ex-timer-bar"><div style={{ width: `${pct}%` }} /></div>
+      {finished ? (
+        <div className="ex-timer-time">{steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!"}</div>
+      ) : (
+        <div className="ex-timer-ring">
+          <Ring value={100 - pct} total={100} size={180} stroke={16}
+            color={step.say === 'Rest' ? 'var(--c-cyan)' : step.say === 'Work' ? 'var(--c-red)' : 'var(--c-lime)'}
+            label={`${formatSeconds(remaining / 1000)} left`}>
+            <span className="ex-timer-time">{formatSeconds(remaining / 1000)}</span>
+          </Ring>
+        </div>
+      )}
 
       {multi && !finished && steps[idx + 1] && (
         <div className="ex-timer-next">Next: {steps[idx + 1].label} · {formatSeconds(steps[idx + 1].seconds)}</div>

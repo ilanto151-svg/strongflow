@@ -4,6 +4,15 @@
 import { RPE } from '../../constants';
 import { formatSeconds } from '../../utils/duration';
 
+// Colour of an interval by its effort: hard = coral, middle = amber, easy = cyan, no RPE = violet
+export function rpeColor(rpe) {
+  const n = Number(rpe);
+  if (rpe === '' || rpe == null || Number.isNaN(n)) return 'var(--c-violet)';
+  if (n >= 6) return 'var(--c-red)';
+  if (n >= 4) return 'var(--c-amber)';
+  return 'var(--c-cyan)';
+}
+
 function sameForAll(rows, key) {
   const vals = rows.map(r => (r[key] || '').trim()).filter(Boolean);
   return vals.length === rows.length && vals.length > 0 && vals.every(v => v === vals[0]) ? vals[0] : null;
@@ -67,6 +76,14 @@ export default function AerobicCard({
         <button className="aer-start" onClick={onStartPlain}>▶ Start · {ex.duration}</button>
       ) : null}
 
+      {ivSteps.length > 1 && ivTotal > 0 && (
+        <div className="sf-ivbar" aria-hidden="true">
+          {ivSteps.map((st, k) => (
+            <span key={k} style={{ flex: st.seconds, background: rpeColor(rows[st.row]?.rpe) }} />
+          ))}
+        </div>
+      )}
+
       {rows.length > 0 && (
         <ol className="aer-rows">
           {rows.map(r => {
@@ -82,7 +99,7 @@ export default function AerobicCard({
             const rpe = r.rpe != null && r.rpe !== '' ? `${r.rpe} ${RPE[r.rpe] || ''}`.trim() : null;
             return (
               <li key={r.id || r.i} className="aer-row">
-                <span className="aer-row-num">{r.i + 1}</span>
+                <span className="aer-row-num" style={{ background: rpeColor(r.rpe), color: '#000' }}>{r.i + 1}</span>
                 <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
                 {rpe ? <span className="aer-row-rpe"><span className="aer-k">RPE </span>{rpe}</span> : <span />}
                 {st ? (

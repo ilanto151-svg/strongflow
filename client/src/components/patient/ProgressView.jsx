@@ -3,9 +3,9 @@ import api from '../../utils/api';
 import { keyToDate } from '../../utils/calendar';
 
 const METRICS = [
-  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-red-text)', emoji: '😴' },
-  { key: 'pain',      label: 'Pain',      color: 'var(--c-amber)', emoji: '🤕' },
-  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-lime-text)', emoji: '😊' },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-red)',    emoji: '🤕' },
+  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-amber)',  emoji: '😴' },
+  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-violet)', emoji: '😊' },
 ];
 
 function LineChart({ data, color, height = 120 }) {
@@ -33,7 +33,7 @@ function LineChart({ data, color, height = 120 }) {
       {/* Area fill */}
       <polygon points={areaPoints} fill={color} fillOpacity={0.1} />
       {/* Line */}
-      <polyline points={points} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline className="sf-glow" style={{ color }} points={points} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       {/* Dots */}
       {data.map((v, i) => (
         <circle key={i} cx={pad + i * xStep} cy={toY(v)} r={3.5} fill={color} />
@@ -96,7 +96,7 @@ export default function ProgressView({ patient }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 700 }}>My Progress</h2>
+        <h2 className="sf-title">My Progress</h2>
         <div style={{ display: 'flex', gap: 6 }}>
           {['weekly','monthly','yearly'].map(p => (
             <button key={p} className={`btn btn-ghost${period === p ? ' active-tab' : ''}`} style={{ fontSize: 12, padding: '6px 12px' }}
