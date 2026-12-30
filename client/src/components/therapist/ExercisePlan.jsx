@@ -1253,7 +1253,7 @@ export default function ExercisePlan({ patient }) {
 
       {/* Add exercise modal */}
       {showAdd && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setShowAdd(false)}>
+        <div className="overlay">
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-hd">
               <span className="modal-title">Add Exercise</span>

@@ -17,7 +17,7 @@ export default function MedicalCalendar({ patient, onClose, initialTab = 'events
     </button>
   );
   return (
-    <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+    <div className="overlay">
       <div className="modal" style={{ maxWidth: 720, width: '100%' }} onClick={e => e.stopPropagation()}>
         <div className="modal-hd">
           <span className="modal-title">🗓️ Medical calendar · {patient.name}</span>

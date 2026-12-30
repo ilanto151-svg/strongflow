@@ -397,7 +397,7 @@ export default function ExerciseCard({
       </div>
 
       {editing && (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && setEditing(false)}>
+        <div className="overlay">
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-hd">
               <span className="modal-title">Edit Exercise</span>
