@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Icon from '../shared/Icon';
 import api from '../../utils/api';
+import { ConfirmModal } from '../shared/Modal';
 
 const BLANK_TREATMENT = {
   name: '',
@@ -402,8 +403,10 @@ export default function TreatmentSchedule({ patient }) {
     load();
   }
 
+  const [confirmDelete, setConfirmDelete] = useState(null); // { kind: 'treatment'|'rule', tid, rid }
+
   async function deleteTreatment(tid) {
-    if (!confirm('Delete this treatment and all its reminder rules?')) return;
+    setConfirmDelete(null);
     await api.delete(`/treatments/${patient.id}/${tid}`);
     if (expanded === tid) setExpanded(null);
     load();
@@ -426,7 +429,7 @@ export default function TreatmentSchedule({ patient }) {
   }
 
   async function deleteRule(tid, rid) {
-    if (!confirm('Delete this reminder rule?')) return;
+    setConfirmDelete(null);
     await api.delete(`/treatments/${patient.id}/${tid}/rules/${rid}`);
     load();
   }
@@ -454,7 +457,7 @@ export default function TreatmentSchedule({ patient }) {
 
       {treatments.length === 0 && !showAdd && (
         <div className="empty" style={{ padding: '32px 0' }}>
-          <div className="empty-icon">💊</div>
+          <div className="empty-icon"><Icon name="pill" size={36} /></div>
           <div>No treatments recorded yet.</div>
         </div>
       )}
@@ -472,7 +475,7 @@ export default function TreatmentSchedule({ patient }) {
             {/* Treatment header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer' }}
               onClick={() => setExpanded(isExpanded ? null : t.id)}>
-              <span style={{ fontSize: 20 }}>💊</span>
+              <Icon name="pill" size={20} style={{ color: 'var(--gray-600)' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{t.name}</span>
@@ -481,7 +484,7 @@ export default function TreatmentSchedule({ patient }) {
                   )}
                   {isPaused ? (
                     <span style={{ fontSize: 11, background: '#fef3c7', color: '#92400e', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
-                      ⏸ Paused
+                      Paused
                     </span>
                   ) : t.is_active ? (
                     <span style={{ fontSize: 11, background: '#dcfce7', color: '#166534', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
@@ -509,12 +512,12 @@ export default function TreatmentSchedule({ patient }) {
               <div style={{ display: 'flex', gap: 4 }}>
                 <button className="icon-btn" title={t.is_active ? 'Deactivate' : 'Activate'}
                   onClick={e => { e.stopPropagation(); toggleActive(t); }}>
-                  {t.is_active ? '⏸' : '▶'}
+                  <Icon name={t.is_active ? 'pause' : 'play'} size={16} />
                 </button>
                 <button className="icon-btn" title="Edit"
                   onClick={e => { e.stopPropagation(); setEditing(t.id); setExpanded(t.id); }}><Icon name="edit" size={16} /></button>
                 <button className="icon-btn" title="Delete"
-                  onClick={e => { e.stopPropagation(); deleteTreatment(t.id); }}><Icon name="trash" size={16} /></button>
+                  onClick={e => { e.stopPropagation(); setConfirmDelete({ kind: 'treatment', tid: t.id }); }}><Icon name="trash" size={16} /></button>
               </div>
               <span style={{ color: 'var(--gray-400)', fontSize: 12, transition: 'transform .2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>▼</span>
             </div>
@@ -538,11 +541,11 @@ export default function TreatmentSchedule({ patient }) {
                     )}
                     {t.pause_start_date && (
                       <div style={{ width: '100%', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 6, padding: '4px 10px', color: '#92400e' }}>
-                        ⏸ Paused {fmtDate(t.pause_start_date)}
+                        Paused {fmtDate(t.pause_start_date)}
                         {t.pause_end_date ? ` → resumes ${fmtDate(t.pause_end_date)}` : ' (indefinite)'}
                       </div>
                     )}
-                    {t.notes && <div style={{ width: '100%', color: 'var(--gray-500)' }}>📝 {t.notes}</div>}
+                    {t.notes && <div style={{ width: '100%', color: 'var(--gray-500)' }}>{t.notes}</div>}
                   </div>
                 )}
 
@@ -584,11 +587,11 @@ export default function TreatmentSchedule({ patient }) {
                           </div>
                           <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
                             <button className="icon-btn" style={{ fontSize: 13 }} title={rule.is_active ? 'Deactivate' : 'Activate'}
-                              onClick={() => toggleRuleActive(t.id, rule)}>{rule.is_active ? '⏸' : '▶'}</button>
+                              onClick={() => toggleRuleActive(t.id, rule)}><Icon name={rule.is_active ? 'pause' : 'play'} size={16} /></button>
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Edit"
                               onClick={() => { setEditingRule({ tid: t.id, rule }); setAddRuleFor(null); }}><Icon name="edit" size={15} /></button>
                             <button className="icon-btn" style={{ fontSize: 13 }} title="Delete"
-                              onClick={() => deleteRule(t.id, rule.id)}><Icon name="trash" size={15} /></button>
+                              onClick={() => setConfirmDelete({ kind: 'rule', tid: t.id, rid: rule.id })}><Icon name="trash" size={15} /></button>
                           </div>
                         </div>
                       )}
@@ -600,6 +603,14 @@ export default function TreatmentSchedule({ patient }) {
           </div>
         );
       })}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message={confirmDelete.kind === 'treatment' ? 'Delete this treatment and all its reminders?' : 'Delete this reminder?'}
+          onConfirm={() => confirmDelete.kind === 'treatment' ? deleteTreatment(confirmDelete.tid) : deleteRule(confirmDelete.tid, confirmDelete.rid)}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
     </div>
   );
 }

@@ -47,6 +47,7 @@ export default function FinishWorkout({
   onPlanRating,
   initial = {},
   saving = false,
+  error = '',
   onSend,
   onClose,
 }) {
@@ -67,6 +68,7 @@ export default function FinishWorkout({
     {missing.length > 0 && (
       <div className="fw-missing">Not answered: {missing.join(', ')}. You can still send.</div>
     )}
+    {error && <div className="form-error" role="alert">{error}</div>}
     <button className="btn btn-primary" style={{ width: '100%', padding: 14, fontSize: 16 }}
       disabled={saving}
       onClick={() => onSend({ fatigue: orNull(fatigue), pain: orNull(pain), wellbeing: orNull(wellbeing), notes })}>

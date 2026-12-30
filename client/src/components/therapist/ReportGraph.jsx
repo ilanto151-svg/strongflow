@@ -1,11 +1,22 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { dateToKey, keyToDate, localDateStr } from '../../utils/calendar';
+import Icon, { ICON_PATHS } from '../shared/Icon';
+
+// A 12px line icon drawn inside the chart's SVG, centred on (x, y)
+function ChartIcon({ name, x, y, color }) {
+  return (
+    <g transform={`translate(${x - 6},${y - 6}) scale(0.5)`} fill="none" stroke={color}
+      strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+      {ICON_PATHS[name]}
+    </g>
+  );
+}
 
 const METRICS = [
-  { key: 'fatigue',   label: 'Fatigue',   color: '#ef4444', emoji: '😴', lowerIsBetter: true },
-  { key: 'pain',      label: 'Pain',      color: '#f59e0b', emoji: '🤕', lowerIsBetter: true },
-  { key: 'wellbeing', label: 'Wellbeing', color: '#22c55e', emoji: '😊', lowerIsBetter: false },
+  { key: 'fatigue',   label: 'Fatigue',   color: '#ef4444', lowerIsBetter: true },
+  { key: 'pain',      label: 'Pain',      color: '#f59e0b', lowerIsBetter: true },
+  { key: 'wellbeing', label: 'Wellbeing', color: '#22c55e', lowerIsBetter: false },
 ];
 
 // SVG chart layout constants
@@ -258,7 +269,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
             fill="#94a3b8" fillOpacity={0.08}
             stroke="#94a3b8" strokeWidth={0.5} strokeOpacity={0.25}
           >
-            <title>⏸ {band.name} — on hold</title>
+            <title>{band.name} — on hold</title>
           </rect>
         ))}
 
@@ -284,7 +295,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
                 strokeDasharray={isSubtle ? '2,5' : '4,3'} />
               {isSubtle
                 ? <circle cx={m.x} cy={PAD_T - 5} r={3} fill="none" stroke="#d6d3d1" strokeWidth={1} />
-                : <text x={m.x} y={PAD_T - 5} textAnchor="middle" fontSize={12}>🎗️</text>
+                : <ChartIcon name="ribbon" x={m.x} y={PAD_T - 9} color="#ef4444" />
               }
             </g>
           );
@@ -300,7 +311,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
               <rect x={rx - 7} y={0} width={14} height={SVG_H} fill="transparent" />
               <line x1={rx} y1={PAD_T} x2={rx} y2={PAD_T + PLOT_H}
                 stroke="#fde68a" strokeWidth={1.5} strokeDasharray="3,3" />
-              <text x={rx} y={PAD_T - 5} textAnchor="middle" fontSize={11}>🔔</text>
+              <ChartIcon name="bell" x={rx} y={PAD_T - 9} color="#d97706" />
             </g>
           );
         })}
@@ -441,20 +452,20 @@ export default function ReportGraph({ patient, reports }) {
           ))}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-          <button className="icon-btn" onClick={() => setOffset(o => o - 1)}>◀</button>
+          <button className="icon-btn" onClick={() => setOffset(o => o - 1)} aria-label="Earlier"><Icon name="chevronDown" size={18} style={{ transform: "rotate(90deg)" }} /></button>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-700)', minWidth: 180, textAlign: 'center' }}>
             {rangeLabel(period, offset)}
           </span>
-          <button className="icon-btn" onClick={() => setOffset(o => o + 1)} disabled={offset >= 0}>▶</button>
+          <button className="icon-btn" onClick={() => setOffset(o => o + 1)} disabled={offset >= 0} aria-label="Later"><Icon name="chevronDown" size={18} style={{ transform: "rotate(-90deg)" }} /></button>
         </div>
       </div>
 
       {/* Year-view: individual markers are too dense, show a summary banner instead */}
       {period === 'year' && (txCount > 0 || rmCount > 0 || pauseCount > 0) && (
         <p style={{ fontSize: 12, color: '#78350f', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 14px', marginBottom: 16, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-          {txCount    > 0 && <span>🎗️ {txCount} treatment cycle{txCount !== 1 ? 's' : ''}</span>}
-          {rmCount    > 0 && <span>🔔 {rmCount} reminder event{rmCount !== 1 ? 's' : ''}</span>}
-          {pauseCount > 0 && <span>⏸ {pauseCount} treatment hold{pauseCount !== 1 ? 's' : ''}</span>}
+          {txCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ribbon" size={14} /> {txCount} treatment cycle{txCount !== 1 ? 's' : ''}</span>}
+          {rmCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="bell" size={14} /> {rmCount} reminder event{rmCount !== 1 ? 's' : ''}</span>}
+          {pauseCount > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="pause" size={14} /> {pauseCount} treatment hold{pauseCount !== 1 ? 's' : ''}</span>}
           <span style={{ color: '#a16207' }}>in this period</span>
         </p>
       )}
@@ -473,7 +484,7 @@ export default function ReportGraph({ patient, reports }) {
         return (
           <div key={m.key} className="metric-card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontWeight: 700, fontSize: 14 }}>{m.emoji} {m.label}</span>
+              <span style={{ fontWeight: 700, fontSize: 14 }}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: m.color, marginRight: 7, verticalAlign: 'middle' }} />{m.label}</span>
               <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
                 {trendVal !== null && (
                   <div style={{ textAlign: 'right' }}>
@@ -521,7 +532,7 @@ export default function ReportGraph({ patient, reports }) {
                     <svg width="18" height="12" style={{ flexShrink: 0 }}>
                       <line x1="0" y1="6" x2="18" y2="6" stroke="#fca5a5" strokeWidth="1.5" strokeDasharray="4,3" />
                     </svg>
-                    🎗️ treatment day
+                    treatment day
                   </span>
                 )}
                 {hasSubtle && (
@@ -540,7 +551,7 @@ export default function ReportGraph({ patient, reports }) {
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
                 <line x1="0" y1="6" x2="18" y2="6" stroke="#fde68a" strokeWidth="1.5" strokeDasharray="3,3" />
               </svg>
-              🔔 reminder day
+              reminder day
             </span>
           )}
           {pauseCount > 0 && (
@@ -548,7 +559,7 @@ export default function ReportGraph({ patient, reports }) {
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
                 <rect x="0" y="1" width="18" height="10" fill="#94a3b8" fillOpacity="0.15" stroke="#94a3b8" strokeWidth="0.5" />
               </svg>
-              ⏸ treatment hold
+              treatment hold
             </span>
           )}
         </div>

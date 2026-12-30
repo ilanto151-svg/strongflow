@@ -59,6 +59,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const [actualData, setActualData]     = useState(loadActual);
   const [lightbox, setLightbox]         = useState(null);
   const [savingReport, setSavingReport] = useState(false);
+  const [sendError,    setSendError]    = useState('');
   const [actualDirty, setActualDirty]   = useState(false);
   const [finishMode, setFinishMode]     = useState(null);   // null | 'workout' | 'checkin'
   // Reports sent from this phone in this session, by day_key (so the screen updates without a reload)
@@ -371,6 +372,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   // One send for the whole day: effort, how the patient feels, note, checkmarks and set changes.
   async function finishDay({ fatigue, pain, wellbeing, notes }) {
     setSavingReport(true);
+    setSendError('');
     try {
       const body = { day_key: dayKey, fatigue, pain, wellbeing, notes };
 
@@ -404,7 +406,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       setFinishMode(null);
     } catch (e) {
       track('finish_failed');
-      alert('Could not send. Please check your internet and try again.\n' + (e.response?.data?.error || e.message));
+      setSendError('Could not send. Please check your internet and try again.');
     } finally {
       setSavingReport(false);
     }
@@ -1107,8 +1109,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           onPlanRating={togglePlanRating}
           initial={dayInitial}
           saving={savingReport}
+          error={sendError}
           onSend={finishDay}
-          onClose={() => { track('finish_close'); setFinishMode(null); }}
+          onClose={() => { track('finish_close'); setFinishMode(null); setSendError(''); }}
         />
       )}
 

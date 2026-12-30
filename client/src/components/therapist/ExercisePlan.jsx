@@ -6,6 +6,7 @@ import { dateToKey, keyToDate, sundayOfWeekOffset, weekLabel, fmtDate, isSameDay
 import ExerciseCard from './ExerciseCard';
 import ExerciseForm from './ExerciseForm';
 import CopyModal from './CopyModal';
+import CopySelectedModal from './CopySelectedModal';
 import CrossPatientCopyModal from './CrossPatientCopyModal';
 import MonthView from '../patient/MonthView';
 import { ConfirmModal } from '../shared/Modal';
@@ -31,10 +32,10 @@ function computeDiffs(ex, entry) {
     if (setOvr.length > 0 && entry.set_data?.length) {
       entry.set_data.forEach((actual, idx) => {
         if (actual.removed) {
-          diffs.push({ type: 'removed', icon: '➖', label: `Removed set ${idx + 1}`, id: `set-${idx}-rm` });
+          diffs.push({ type: 'removed', icon: 'minus', label: `Removed set ${idx + 1}`, id: `set-${idx}-rm` });
         } else if (actual.added) {
           const detail = [actual.reps && `${actual.reps} reps`, actual.weight].filter(Boolean).join(' × ');
-          diffs.push({ type: 'added', icon: '➕', label: `Added set ${idx + 1}${detail ? `: ${detail}` : ''}`, id: `set-${idx}-add` });
+          diffs.push({ type: 'added', icon: 'plus', label: `Added set ${idx + 1}${detail ? `: ${detail}` : ''}`, id: `set-${idx}-add` });
         } else {
           const planned = setOvr[idx];
           if (planned) {
@@ -43,7 +44,7 @@ function computeDiffs(ex, entry) {
             if (rDiff || wDiff) {
               const from = [planned.reps && `${planned.reps} reps`, planned.weight].filter(Boolean).join(' × ') || '—';
               const to   = [actual.reps  && `${actual.reps} reps`,  actual.weight ].filter(Boolean).join(' × ') || '—';
-              diffs.push({ type: 'modified', icon: '✏️', label: `Set ${idx + 1}: ${from} → ${to}`, id: `set-${idx}-mod` });
+              diffs.push({ type: 'modified', icon: 'edit', label: `Set ${idx + 1}: ${from} → ${to}`, id: `set-${idx}-mod` });
             }
           }
         }
@@ -52,7 +53,7 @@ function computeDiffs(ex, entry) {
       [['sets', ex.sets, 'Sets'], ['reps', ex.reps, 'Reps'], ['weight', ex.weight, 'Weight']].forEach(([key, planned, label]) => {
         const actual = entry[key];
         if (actual && String(actual) !== String(planned || '')) {
-          diffs.push({ type: 'modified', icon: '✏️', label: `${label}: ${planned || '—'} → ${actual}`, id: `field-${key}` });
+          diffs.push({ type: 'modified', icon: 'edit', label: `${label}: ${planned || '—'} → ${actual}`, id: `field-${key}` });
         }
       });
     }
@@ -61,7 +62,7 @@ function computeDiffs(ex, entry) {
   if (entry.actual_rpe) {
     const planned = ex.rpe;
     diffs.push({
-      type: 'rpe', icon: '💪',
+      type: 'rpe', icon: 'progress',
       label: planned && String(entry.actual_rpe) !== String(planned)
         ? `RPE: target ${planned} → actual ${entry.actual_rpe}`
         : `RPE logged: ${entry.actual_rpe}`,
@@ -352,7 +353,7 @@ export default function ExercisePlan({ patient }) {
   const PRIORITY_COLORS = { info: '#3b82f6', caution: '#f59e0b', important: '#ef4444' };
   const PRIORITY_BG     = { info: '#eff6ff', caution: '#fffbeb', important: '#fef2f2' };
   const PRIORITY_BORDER = { info: '#bfdbfe', caution: '#fde68a', important: '#fca5a5' };
-  const CATEGORY_ICONS  = { scan: '🔬', doctor: '🩺', treatment: '💉', test: '🧪', follow_up: '📋', other: '📅' };
+  const CATEGORY_ICONS  = { scan: 'scan', doctor: 'stethoscope', treatment: 'syringe', test: 'flask', follow_up: 'plan', other: 'calendar' };
 
   function eventReminderLabel(r) {
     if (r.reminder_kind === 'event_day' || r.reminder_kind === 'same_day') return r.title;
@@ -444,6 +445,15 @@ export default function ExercisePlan({ patient }) {
   const [selectMode,        setSelectMode]        = useState(false);
   const [selectedIds,       setSelectedIds]       = useState(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [copySelectedOpen,  setCopySelectedOpen]  = useState(false);
+
+  async function copySelectedExercises({ dst_pid, dst_day_key, mode }) {
+    await api.post(`/exercises/${patient.id}/copy-selected`, {
+      instance_ids: [...selectedIds], dst_pid, dst_day_key, mode,
+    });
+    if (dst_pid === patient.id) load();
+    exitSelectMode();
+  }
 
   // Clear selection whenever the viewed day changes
   useEffect(() => {
@@ -499,31 +509,28 @@ export default function ExercisePlan({ patient }) {
   async function doXCopy(params) {
     // params: { dst_pid, dst_day_key?, dst_week_offset?, mode: 'append'|'replace' }
     const type = crossModal.type;
-    try {
-      if (type === 'exercise') {
-        await api.post(`/exercises/${patient.id}/cross-copy-exercise`, {
-          instance_id: crossModal.instanceId,
-          dst_pid:     params.dst_pid,
-          dst_day_key: params.dst_day_key,
-          mode:        params.mode,
-        });
-      } else if (type === 'day') {
-        await api.post(`/exercises/${patient.id}/cross-copy-day`, {
-          src_day_key: crossModal.srcDayKey,
-          dst_pid:     params.dst_pid,
-          dst_day_key: params.dst_day_key,
-          mode:        params.mode,
-        });
-      } else {
-        await api.post(`/exercises/${patient.id}/cross-copy-week`, {
-          src_week_offset: crossModal.srcWeekOffset,
-          dst_pid:         params.dst_pid,
-          dst_week_offset: params.dst_week_offset,
-          mode:            params.mode,
-        });
-      }
-    } catch {
-      alert('Copy failed. Please try again.');
+    // a failure throws, and the copy window shows it as a red line
+    if (type === 'exercise') {
+      await api.post(`/exercises/${patient.id}/cross-copy-exercise`, {
+        instance_id: crossModal.instanceId,
+        dst_pid:     params.dst_pid,
+        dst_day_key: params.dst_day_key,
+        mode:        params.mode,
+      });
+    } else if (type === 'day') {
+      await api.post(`/exercises/${patient.id}/cross-copy-day`, {
+        src_day_key: crossModal.srcDayKey,
+        dst_pid:     params.dst_pid,
+        dst_day_key: params.dst_day_key,
+        mode:        params.mode,
+      });
+    } else {
+      await api.post(`/exercises/${patient.id}/cross-copy-week`, {
+        src_week_offset: crossModal.srcWeekOffset,
+        dst_pid:         params.dst_pid,
+        dst_week_offset: params.dst_week_offset,
+        mode:            params.mode,
+      });
     }
     setCrossModal(null);
   }
@@ -621,7 +628,7 @@ export default function ExercisePlan({ patient }) {
   if (!patient) {
     return (
       <div className="empty">
-        <div className="empty-icon">👈</div>
+        <div className="empty-icon"><Icon name="arrowLeft" size={36} /></div>
         <div>Select a patient from the sidebar to view their exercise plan.</div>
       </div>
     );
@@ -721,7 +728,7 @@ export default function ExercisePlan({ patient }) {
                     border: `1px solid ${isToday ? '#fca5a5' : '#fde68a'}`,
                     borderRadius: 10, padding: '10px 14px', marginBottom: 6,
                   }}>
-                    <span style={{ fontSize: 18, flexShrink: 0 }}>{isToday ? '🚨' : '🔔'}</span>
+                    <Icon name={isToday ? 'alert' : 'bell'} size={18} style={{ color: isToday ? '#dc2626' : '#d97706', marginTop: 1 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: isToday ? '#991b1b' : '#92400e', marginBottom: 2 }}>
                         {isToday ? 'Today — ' : ''}{r.treatment_name} · {triggerDesc(r)}
@@ -753,14 +760,14 @@ export default function ExercisePlan({ patient }) {
                 const bg       = PRIORITY_BG[r.priority]     || '#eff6ff';
                 const border   = PRIORITY_BORDER[r.priority] || '#bfdbfe';
                 const color    = PRIORITY_COLORS[r.priority] || '#1d4ed8';
-                const catIcon  = CATEGORY_ICONS[r.category]  || '📅';
+                const catIcon  = CATEGORY_ICONS[r.category]  || 'calendar';
                 return (
                   <div key={`${r.event_id}|${r.occurrence_date}|${r.reminder_kind}|${i}`} style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10,
                     background: bg, border: `1px solid ${border}`,
                     borderRadius: 10, padding: '10px 14px', marginBottom: 6,
                   }}>
-                    <span style={{ fontSize: 18, flexShrink: 0 }}>{isToday ? (isEvent ? catIcon : '🔔') : catIcon}</span>
+                    <Icon name={isToday ? (isEvent ? catIcon : 'bell') : catIcon} size={18} style={{ color, marginTop: 1 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color, marginBottom: 2 }}>
                         {isToday && <span>Today — </span>}
@@ -833,7 +840,7 @@ export default function ExercisePlan({ patient }) {
                       {subtleOnly
                         ? <span style={{ display: 'inline-block', width: 4, height: 4, borderRadius: '50%', background: '#a8a29e', verticalAlign: 'middle' }} />
                         : isStartDay
-                          ? <span style={{ fontSize: 11 }}>🎗️</span>
+                          ? <Icon name="ribbon" size={12} style={{ color: '#ef4444' }} />
                           : <span style={{ display: 'inline-block', width: 14, height: 3, background: '#fca5a5', borderRadius: 2, verticalAlign: 'middle' }} />
                       }
                     </span>
@@ -845,7 +852,7 @@ export default function ExercisePlan({ patient }) {
                       style={{ display: 'block', fontSize: 10, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.85 }}
                       onMouseEnter={e => { e.stopPropagation(); setReminderTooltip({ dateStr, rect: e.currentTarget.getBoundingClientRect() }); setTreatmentTooltip(null); }}
                       onMouseLeave={() => setReminderTooltip(null)}
-                    >🔔</span>
+                    ><Icon name="bell" size={11} style={{ color: '#d97706' }} /></span>
                   )}
 
                   {/* Pause badge (⏸) — only when no active treatment badge shown */}
@@ -853,7 +860,7 @@ export default function ExercisePlan({ patient }) {
                     <span
                       style={{ display: 'block', fontSize: 10, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.7 }}
                       title={pmList.map(p => `${p.name} — on hold`).join(', ')}
-                    >⏸</span>
+                    ><Icon name="pause" size={11} style={{ color: '#78716c' }} /></span>
                   )}
 
                   {/* Clinical event badge */}
@@ -864,7 +871,7 @@ export default function ExercisePlan({ patient }) {
                       onMouseLeave={() => setEventTooltip(null)}
                     >
                       <span style={{ width: 7, height: 7, borderRadius: '50%', background: PRIORITY_COLORS[evPriority] || '#3b82f6', display: 'inline-block' }} />
-                      <span style={{ fontSize: 10, lineHeight: 1 }}>{CATEGORY_ICONS[evList[0].category] || '📅'}</span>
+                      <Icon name={CATEGORY_ICONS[evList[0].category] || 'calendar'} size={11} style={{ color: PRIORITY_COLORS[evPriority] || '#3b82f6' }} />
                     </span>
                   )}
                 </button>
@@ -954,7 +961,7 @@ export default function ExercisePlan({ patient }) {
                       </div>
                     )}
                     {t.notes && (
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>📝 {t.notes}</div>
+                      <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{t.notes}</div>
                     )}
                   </div>
                 );
@@ -1013,12 +1020,12 @@ export default function ExercisePlan({ patient }) {
               {eventWeekData.markers[eventTooltip.dateStr].map((ev, i) => {
                 const borderColor = PRIORITY_BORDER[ev.priority] || '#bfdbfe';
                 const textColor   = PRIORITY_COLORS[ev.priority] || '#1d4ed8';
-                const icon        = CATEGORY_ICONS[ev.category]  || '📅';
+                const icon        = CATEGORY_ICONS[ev.category]  || 'calendar';
                 const isReminder  = ev.reminder_kind === 'before' || ev.reminder_kind === 'after';
                 return (
                   <div key={i} style={{ marginBottom: i < eventWeekData.markers[eventTooltip.dateStr].length - 1 ? 10 : 0, borderLeft: `3px solid ${borderColor}`, paddingLeft: 8 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: textColor }}>
-                      {icon} {ev.title}
+                      <Icon name={icon} size={14} style={{ marginRight: 4, marginTop: -2 }} />{ev.title}
                       {isReminder && (
                         <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 4 }}>
                           ({`${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind}`})
@@ -1026,7 +1033,7 @@ export default function ExercisePlan({ patient }) {
                       )}
                     </div>
                     {ev.event_type && <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{ev.event_type}</div>}
-                    {ev.notes      && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>📝 {ev.notes}</div>}
+                    {ev.notes      && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>{ev.notes}</div>}
                   </div>
                 );
               })}
@@ -1038,13 +1045,13 @@ export default function ExercisePlan({ patient }) {
             <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
           ) : loadError ? (
             <div className="empty">
-              <div className="empty-icon">⚠️</div>
+              <div className="empty-icon"><Icon name="alert" size={36} /></div>
               <div>Could not load the plan. Please check your internet connection.</div>
               <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={load}>Try again</button>
             </div>
           ) : Object.keys(typedGroups).length === 0 ? (
             <div className="empty">
-              <div className="empty-icon">📋</div>
+              <div className="empty-icon"><Icon name="plan" size={36} /></div>
               <div>No exercises planned for this day.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'center' }}>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
@@ -1077,6 +1084,14 @@ export default function ExercisePlan({ patient }) {
                     onClick={exitSelectMode}
                   >
                     Cancel
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    style={{ fontSize: 12, padding: '5px 12px' }}
+                    disabled={selectedIds.size === 0}
+                    onClick={() => setCopySelectedOpen(true)}
+                  >
+                    <Icon name="copy" size={15} /> Copy selected ({selectedIds.size})
                   </button>
                   <button
                     className="btn"
@@ -1154,7 +1169,7 @@ export default function ExercisePlan({ patient }) {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                                   {diffs.map(d => (
                                     <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                                      <span style={{ fontSize: 13 }}>{d.icon}</span>
+                                      <Icon name={d.icon} size={14} style={{ color: 'var(--gray-500)' }} />
                                       <span style={{ color: acked ? 'var(--gray-400)' : (d.type === 'removed' ? '#dc2626' : d.type === 'added' ? '#16a34a' : '#c2410c'), fontWeight: acked ? 400 : 600 }}>
                                         {d.label}
                                       </span>
@@ -1190,7 +1205,7 @@ export default function ExercisePlan({ patient }) {
                 return (
                   <div key={type} style={{ marginBottom: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <span style={{ fontSize: 18 }}>{meta.icon}</span>
+                      <Icon name={meta.iconName} size={18} style={{ color: meta.color }} />
                       <span style={{ fontWeight: 700, color: meta.color }}>{meta.label}</span>
                     </div>
                     {exs.map(ex => {
@@ -1249,7 +1264,7 @@ export default function ExercisePlan({ patient }) {
               borderRadius: 12,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span style={{ fontSize: 15 }}>🎯</span>
+                <Icon name="target" size={16} style={{ color: '#166534' }} />
                 <span style={{ fontWeight: 700, fontSize: 13, color: '#166534' }}>Target Session RPE</span>
                 {plannedRpeSaving && (
                   <span style={{ fontSize: 11, color: '#16a34a', marginLeft: 4 }}>Saving…</span>
@@ -1260,7 +1275,7 @@ export default function ExercisePlan({ patient }) {
                 return (
                   <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: TYPE_META[type]?.color || '#166534', minWidth: 100 }}>
-                      {TYPE_META[type]?.icon} {TYPE_META[type]?.label || type}
+                      {TYPE_META[type]?.label || type}
                     </span>
                     <select
                       className="form-input"
@@ -1282,9 +1297,8 @@ export default function ExercisePlan({ patient }) {
               {ratings.plans[String(dayKey)] && (
                 <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
                   <span style={{ fontWeight: 600, color: 'var(--gray-600)' }}>Patient rated this day:</span>
-                  <span style={{ fontSize: 16 }}>
-                    {ratings.plans[String(dayKey)] === 'liked' ? '👍' : '👎'}
-                  </span>
+                  <Icon name={ratings.plans[String(dayKey)] === 'liked' ? 'thumbUp' : 'thumbDown'} size={16}
+                    style={{ color: ratings.plans[String(dayKey)] === 'liked' ? '#16a34a' : '#dc2626' }} />
                   <span style={{ color: ratings.plans[String(dayKey)] === 'liked' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
                     {ratings.plans[String(dayKey)] === 'liked' ? 'Liked' : 'Disliked'}
                   </span>
@@ -1337,6 +1351,17 @@ export default function ExercisePlan({ patient }) {
         />
       )}
 
+      {/* Copy the ticked exercises */}
+      {copySelectedOpen && (
+        <CopySelectedModal
+          patient={patient}
+          srcDayKey={dayKey}
+          count={selectedIds.size}
+          onCopy={copySelectedExercises}
+          onClose={() => setCopySelectedOpen(false)}
+        />
+      )}
+
       {/* Bulk delete confirmation modal */}
       {confirmBulkDelete && (
         <ConfirmModal
@@ -1365,7 +1390,7 @@ export default function ExercisePlan({ patient }) {
           <div className="modal" style={{ maxWidth: 380 }} onClick={e => e.stopPropagation()}>
             <div className="modal-body" style={{ padding: '28px 24px 20px', textAlign: 'center' }}>
               <div style={{ fontSize: 36, marginBottom: 10 }}>
-                {ratingAlert.liked ? '✅' : '⚠️'}
+                <Icon name={ratingAlert.liked ? 'thumbUp' : 'thumbDown'} size={36} style={{ color: ratingAlert.liked ? '#16a34a' : '#dc2626' }} />
               </div>
               <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>
                 {ratingAlert.liked

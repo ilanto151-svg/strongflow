@@ -44,6 +44,7 @@ export default function CrossPatientCopyModal({
   const [loadingPx, setLoadingPx] = useState(true);
   const [dstPid,    setDstPid]    = useState('');
   const [copyMode,  setCopyMode]  = useState('append');
+  const [err,       setErr]       = useState('');
 
   // For exercise / day: target week + dow
   const { week: srcWeek, dow: srcDow } = srcDayKey != null
@@ -68,23 +69,26 @@ export default function CrossPatientCopyModal({
       .catch(() => setLoadingPx(false));
   }, [sourcePatient.id]);
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!dstPid) return; // the Copy button stays off until a patient is chosen
-
-    if (mode === 'week') {
-      onCopy({ dst_pid: dstPid, dst_week_offset: toWeek, mode: copyMode });
-    } else {
-      const dst_day_key = dstWeek * 7 + dstDow;
-      onCopy({ dst_pid: dstPid, dst_day_key, mode: copyMode });
+    setErr('');
+    try {
+      if (mode === 'week') {
+        await onCopy({ dst_pid: dstPid, dst_week_offset: toWeek, mode: copyMode });
+      } else {
+        await onCopy({ dst_pid: dstPid, dst_day_key: dstWeek * 7 + dstDow, mode: copyMode });
+      }
+      onClose();
+    } catch (e) {
+      setErr(e?.response?.data?.error || 'Copy failed. Please try again.');
     }
-    onClose();
   }
 
   const title = mode === 'week'
-    ? '📤 Copy Week to Another Patient'
+    ? 'Copy Week to Another Patient'
     : mode === 'day'
-      ? '📤 Copy Day to Another Patient'
-      : '📤 Copy Exercise to Another Patient';
+      ? 'Copy Day to Another Patient'
+      : 'Copy Exercise to Another Patient';
 
   const targetPatient = patients.find(p => p.id === dstPid);
   const dstDayKey     = dstWeek * 7 + dstDow;
@@ -103,6 +107,7 @@ export default function CrossPatientCopyModal({
       size="modal-sm"
       footer={
         <>
+          {err && <span className="form-error inline" role="alert">{err}</span>}
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button
             className="btn btn-primary"
@@ -213,7 +218,7 @@ export default function CrossPatientCopyModal({
           </div>
           {copyMode === 'replace' && (
             <div style={{ color: '#dc2626', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
-              ⚠️ Existing exercises on the target day will be deleted.
+              Existing exercises on the target day will be deleted.
             </div>
           )}
         </div>

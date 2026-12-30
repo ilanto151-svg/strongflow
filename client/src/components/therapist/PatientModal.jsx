@@ -54,6 +54,12 @@ export default function PatientModal({ initial, onSave, onClose }) {
   const [draftDate,  setDraftDate]  = useState('');
   const [draftText,  setDraftText]  = useState('');
 
+  // Extra details sit under "More options"; open it when editing a patient who already has some
+  const [more, setMore] = useState(() => !!initial && !!(
+    initial.email || initial.dob || initial.gender || initial.equipment || initial.environment || initial.notes ||
+    parseComorbidities(initial.comorbidities).length || parseMedEntries(initial.medhistory).length
+  ));
+
   function set(k, v) { setErr(''); setForm(f => ({ ...f, [k]: v })); }
 
   function openNew() {
@@ -135,10 +141,31 @@ export default function PatientModal({ initial, onSave, onClose }) {
           <label className="form-label">Full Name *</label>
           <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Miriam Levi" />
         </div>
-        <div className="form-row">
+        <div className="form-row" style={initial ? undefined : { gridColumn: 'span 2' }}>
           <label className="form-label">Phone *</label>
           <input className="form-input" type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+972..." />
         </div>
+        {initial && (
+          <div className="form-row">
+            <label className="form-label">Status</label>
+            <select className="form-input" value={form.status} onChange={e => set('status', e.target.value)}>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+        )}
+        <div className="form-row" style={{ gridColumn: 'span 2' }}>
+          <label className="form-label">Diagnosis</label>
+          <input className="form-input" value={form.diagnosis} onChange={e => set('diagnosis', e.target.value)} placeholder="e.g. Breast Cancer Stage II" />
+        </div>
+      </div>
+
+      <button type="button" className="more-options-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>
+        {more ? '− Fewer options' : '+ More options'}
+      </button>
+
+      {more && (
+        <div className="more-options ex-grid">
         <div className="form-row">
           <label className="form-label">Email</label>
           <input className="form-input" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="patient@example.com" />
@@ -155,10 +182,6 @@ export default function PatientModal({ initial, onSave, onClose }) {
             <option value="male">Male</option>
             <option value="other">Other / Prefer not to say</option>
           </select>
-        </div>
-        <div className="form-row" style={{ gridColumn: 'span 2' }}>
-          <label className="form-label">Diagnosis</label>
-          <input className="form-input" value={form.diagnosis} onChange={e => set('diagnosis', e.target.value)} placeholder="e.g. Breast Cancer Stage II" />
         </div>
 
         {/* ── Comorbidities ───────────────────────────────────────────── */}
@@ -216,7 +239,7 @@ export default function PatientModal({ initial, onSave, onClose }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>{fmtDate(entry.date)}</span>
                   <button className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => openEdit(entry)}>
-                    ✏️ Edit
+                    Edit
                   </button>
                 </div>
                 <p style={{ fontSize: 13, color: 'var(--gray-700)', whiteSpace: 'pre-wrap', margin: 0, lineHeight: 1.5 }}>
@@ -239,16 +262,8 @@ export default function PatientModal({ initial, onSave, onClose }) {
           <label className="form-label">Notes</label>
           <textarea className="form-input" rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Any additional notes..." />
         </div>
-        {initial && (
-          <div className="form-row">
-            <label className="form-label">Status</label>
-            <select className="form-input" value={form.status} onChange={e => set('status', e.target.value)}>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </Modal>
   );
 }
