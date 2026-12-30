@@ -35,6 +35,7 @@ function fmtDate(iso) {
 export default function PatientModal({ initial, onSave, onClose }) {
   const [form,    setForm]    = useState(initial ? { ...BLANK, ...initial } : { ...BLANK });
   const [loading, setLoading] = useState(false);
+  const [err,     setErr]     = useState('');
 
   // Comorbidities
   const [comorbidities, setComorbidities] = useState(() => parseComorbidities(initial?.comorbidities));
@@ -53,7 +54,7 @@ export default function PatientModal({ initial, onSave, onClose }) {
   const [draftDate,  setDraftDate]  = useState('');
   const [draftText,  setDraftText]  = useState('');
 
-  function set(k, v) { setForm(f => ({ ...f, [k]: v })); }
+  function set(k, v) { setErr(''); setForm(f => ({ ...f, [k]: v })); }
 
   function openNew() {
     setEditingId('new');
@@ -82,8 +83,9 @@ export default function PatientModal({ initial, onSave, onClose }) {
   }
 
   async function handleSave() {
-    if (!form.name?.trim())  return alert('Patient name is required.');
-    if (!form.phone?.trim()) return alert('Phone number is required.');
+    if (!form.name?.trim())  return setErr('Please write the patient\'s name.');
+    if (!form.phone?.trim()) return setErr('Please write the phone number.');
+    setErr('');
     setLoading(true);
     try {
       await onSave({ ...form, medhistory: JSON.stringify(entries), comorbidities: JSON.stringify(comorbidities) });
@@ -121,6 +123,7 @@ export default function PatientModal({ initial, onSave, onClose }) {
       title={initial ? 'Edit Patient' : 'Add Patient'}
       onClose={onClose}
       footer={<>
+        {err && <span className="form-error inline" role="alert">{err}</span>}
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" onClick={handleSave} disabled={loading}>
           {loading ? 'Saving…' : initial ? 'Save Changes' : 'Add Patient'}

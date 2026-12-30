@@ -76,6 +76,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
   }
 
   function set(k, v) {
+    if (k === 'name') setErr('');
     setForm(f => {
       const next = { ...f, [k]: v };
       if (k === 'sets' && progressive) {
@@ -144,9 +145,11 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
   }
 
   const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
   async function handleSave() {
     if (saving) return;
-    if (!form.name?.trim()) return alert('Please enter or select an exercise name.');
+    if (!form.name?.trim()) return setErr('Please write or choose an exercise name.');
+    setErr('');
     const overrides = progressive && (form.set_overrides || []).length > 0
       ? form.set_overrides
       : [];
@@ -573,6 +576,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
         )}
       </div>
 
+      {(mode === 'custom' || editing) && err && <div className="form-error" role="alert">{err}</div>}
       {(mode === 'custom' || editing) && (
         <div
           style={{

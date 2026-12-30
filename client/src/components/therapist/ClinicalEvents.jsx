@@ -96,12 +96,13 @@ function reminderSummary(ev) {
 // ── Event form ────────────────────────────────────────────────────────────────
 function EventForm({ initial, onSave, onCancel }) {
   const [f, setF] = useState({ ...BLANK, ...initial });
-  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const [err, setErr] = useState('');
+  const set = (k, v) => { setErr(''); setF(p => ({ ...p, [k]: v })); };
 
   function submit() {
-    if (!f.title.trim()) return alert('Event title is required.');
-    if (f.event_mode === 'one_time' && !f.exact_date)  return alert('Date is required.');
-    if (f.event_mode === 'recurring' && !f.start_date) return alert('Start date is required.');
+    if (!f.title.trim()) return setErr('Please write the event title.');
+    if (f.event_mode === 'one_time' && !f.exact_date)  return setErr('Please choose the date.');
+    if (f.event_mode === 'recurring' && !f.start_date) return setErr('Please choose the start date.');
     onSave(f);
   }
 
@@ -262,6 +263,7 @@ function EventForm({ initial, onSave, onCancel }) {
         </label>
       </div>
 
+      {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" onClick={submit}>Save Event</button>

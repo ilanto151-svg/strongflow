@@ -143,12 +143,13 @@ function fmtDate(str) {
 // ── Small inline form for add/edit treatment ──────────────────────────────────
 function TreatmentForm({ initial, onSave, onCancel }) {
   const [form, setForm] = useState({ ...BLANK_TREATMENT, ...initial });
-  function set(k, v) { setForm(f => ({ ...f, [k]: v })); }
+  const [err, setErr] = useState('');
+  function set(k, v) { setErr(''); setForm(f => ({ ...f, [k]: v })); }
   const hasBreak = Number(form.active_block_count) > 0;
   function submit() {
-    if (!form.name.trim()) return alert('Treatment name is required.');
-    if (!form.start_date)  return alert('Start date is required.');
-    if (hasBreak && !(Number(form.break_count) > 0)) return alert('Break duration must be at least 1.');
+    if (!form.name.trim()) return setErr('Please write the treatment name.');
+    if (!form.start_date)  return setErr('Please choose the start date.');
+    if (hasBreak && !(Number(form.break_count) > 0)) return setErr('The break must be at least 1.');
     onSave({
       ...form,
       active_block_count: hasBreak ? Number(form.active_block_count) : 0,
@@ -281,6 +282,7 @@ function TreatmentForm({ initial, onSave, onCancel }) {
         <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 3 }}>Notes</label>
         <textarea className="form-input" rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Any clinical notes..." />
       </div>
+      {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" onClick={submit}>Save Treatment</button>
@@ -292,10 +294,11 @@ function TreatmentForm({ initial, onSave, onCancel }) {
 // ── Inline form for add/edit a reminder rule ──────────────────────────────────
 function RuleForm({ initial, onSave, onCancel }) {
   const [form, setForm] = useState({ ...BLANK_RULE, ...initial });
-  function set(k, v) { setForm(f => ({ ...f, [k]: v })); }
+  const [err, setErr] = useState('');
+  function set(k, v) { setErr(''); setForm(f => ({ ...f, [k]: v })); }
   const needsOffset = form.trigger_type !== 'on' && form.trigger_type !== 'during_week';
   function submit() {
-    if (!form.message.trim()) return alert('Reminder message is required.');
+    if (!form.message.trim()) return setErr('Please write the reminder message.');
     onSave(form);
   }
   return (
@@ -338,6 +341,7 @@ function RuleForm({ initial, onSave, onCancel }) {
         <textarea className="form-input" rows={2} value={form.message} onChange={e => set('message', e.target.value)}
           placeholder="e.g. Reduce back exercises and avoid long sessions" />
       </div>
+      {err && <div className="form-error" role="alert">{err}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={onCancel}>Cancel</button>
         <button className="btn btn-primary" style={{ fontSize: 12 }} onClick={submit}>Save Rule</button>
