@@ -56,7 +56,7 @@ const BLANK = {
   post_reminder_enabled: false,
   post_reminder_offset_value: 1,
   post_reminder_offset_unit: 'weeks',
-  send_push: false,
+  send_push: true,          // new events go to the therapist's phone unless unticked
   notification_time: '08:00',
   is_active: true,
 };

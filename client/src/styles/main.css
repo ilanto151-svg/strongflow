@@ -879,3 +879,19 @@ select.form-input{cursor:pointer}
   .day-info-row{display:flex;gap:8px;align-items:baseline}
   .day-info-k{flex-shrink:0;min-width:78px;font-size:12px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.3px}
 }
+
+/* Therapist: one "Today" box with every patient's reminders and events for today */
+.today-rem{background:#fff;border:1px solid var(--gray-200);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.today-rem-hd{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:none;background:var(--blue-bg);color:var(--blue);font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.today-rem-list{list-style:none;margin:0;padding:0}
+.today-rem-list li + li{border-top:1px solid var(--gray-100)}
+.today-rem-row{width:100%;display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:10px 14px;border:none;background:#fff;text-align:left;font-family:var(--font);font-size:14px;color:var(--gray-900);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.today-rem-row.active{background:var(--gray-50)}
+.today-rem-name{font-weight:700}
+.today-rem-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--gray-500)}
+.today-rem-kind.important{color:var(--red)}
+.today-rem-text{min-width:0;color:var(--gray-700)}
+@media (max-width:600px){
+  .today-rem-row{grid-template-columns:auto 1fr}
+  .today-rem-text{grid-column:1 / -1}
+}

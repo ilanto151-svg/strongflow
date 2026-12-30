@@ -831,3 +831,4 @@ async function checkTreatmentReminders() {
 
 module.exports = router;
 module.exports.checkTreatmentReminders = checkTreatmentReminders;
+module.exports.helpers = { parseTreatment, parseRule, computeReminders, getCyclesInRange, timingLabel };

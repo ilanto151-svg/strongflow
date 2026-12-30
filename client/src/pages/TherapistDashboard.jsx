@@ -8,6 +8,7 @@ import Insights from '../components/therapist/Insights';
 import { initials } from '../utils/calendar';
 import Icon from '../components/shared/Icon';
 import TherapistPushButton from '../components/therapist/TherapistPushButton';
+import TodayReminders from '../components/therapist/TodayReminders';
 
 export default function TherapistDashboard() {
   const { user, logout } = useAuth();
@@ -154,6 +155,10 @@ export default function TherapistDashboard() {
         </div>
 
         <div className="t-content">
+          {view === 'plan' && (
+            <TodayReminders patients={patients} activePatientId={activePatient?.id}
+              onOpen={selectPatient} refreshKey={activePatient?.id} />
+          )}
           {view === 'plan'     && <ExercisePlan patient={activePatient} />}
           {view === 'patients' && <PatientManager onPatientsChanged={handlePatientsChanged} />}
           {view === 'reports'  && <Reports patient={activePatient} />}
