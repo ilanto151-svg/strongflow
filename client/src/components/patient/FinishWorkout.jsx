@@ -6,17 +6,27 @@ import { TYPE_META, RPE } from '../../constants';
 // a thumbs up/down on the plan and a note. "Send" sends it all in one report.
 // mode 'workout' = a day with exercises; mode 'checkin' = a day without exercises.
 
-function Slider({ id, label, value, onChange, colorClass }) {
+// 0-10 answer as one row of number buttons. Nothing is chosen until the patient taps,
+// so an answer the patient skipped is sent as empty, not as a made-up number.
+function Scale({ id, label, value, onChange, hint }) {
+  const chosen = value !== '' && value != null;
   return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-        <label htmlFor={id} style={{ fontSize: 14, fontWeight: 600, color: 'var(--gray-700)' }}>{label}</label>
-        <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--blue)' }}>
-          {value}<span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-500)', marginLeft: 6 }}>{RPE[value] || ''}</span>
+    <div className="fw-scale" role="group" aria-labelledby={`${id}-label`}>
+      <div className="fw-scale-head">
+        <span id={`${id}-label`} className="fw-scale-label">{label}</span>
+        <span className={`fw-scale-value${chosen ? '' : ' empty'}`}>
+          {chosen ? <>{value}<span className="fw-scale-word">{RPE[value] || ''}</span></> : 'Tap a number'}
         </span>
       </div>
-      <input id={id} type="range" min={0} max={10} step={1} value={value}
-        className={colorClass} onChange={e => onChange(+e.target.value)} />
+      {hint}
+      <div className="fw-scale-row">
+        {Array.from({ length: 11 }, (_, n) => (
+          <button key={n} type="button" aria-pressed={chosen && Number(value) === n}
+            aria-label={`${label} ${n}`}
+            className={`fw-scale-btn${chosen && Number(value) === n ? ' on' : ''}`}
+            onClick={() => onChange(chosen && Number(value) === n ? '' : n)}>{n}</button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -37,19 +47,29 @@ export default function FinishWorkout({
   onSend,
   onClose,
 }) {
-  const [fatigue,   setFatigue]   = useState(initial.fatigue   ?? 5);
-  const [pain,      setPain]      = useState(initial.pain      ?? 3);
-  const [wellbeing, setWellbeing] = useState(initial.wellbeing ?? 5);
+  const [fatigue,   setFatigue]   = useState(initial.fatigue   ?? '');
+  const [pain,      setPain]      = useState(initial.pain      ?? '');
+  const [wellbeing, setWellbeing] = useState(initial.wellbeing ?? '');
+  const orNull = v => (v === '' || v == null ? null : v);
+  const missing = [
+    ...(mode === 'workout' ? types.filter(t => { const v = getTypeRpe(t); return v === '' || v == null; }).map(t => `${TYPE_META[t]?.label || t} effort`) : []),
+    ...[['Pain', pain], ['Fatigue', fatigue], ['Wellbeing', wellbeing]].filter(([, v]) => v === '').map(([l]) => l),
+  ];
   const [notes,     setNotes]     = useState(initial.notes     || '');
 
   const isWorkout = mode === 'workout';
 
   const footer = (
+    <div style={{ width: '100%' }}>
+    {missing.length > 0 && (
+      <div className="fw-missing">Not answered: {missing.join(', ')}. You can still send.</div>
+    )}
     <button className="btn btn-primary" style={{ width: '100%', padding: 14, fontSize: 16 }}
       disabled={saving}
-      onClick={() => onSend({ fatigue, pain, wellbeing, notes })}>
+      onClick={() => onSend({ fatigue: orNull(fatigue), pain: orNull(pain), wellbeing: orNull(wellbeing), notes })}>
       {saving ? 'Sending…' : '📤 Send to my therapist'}
     </button>
+    </div>
   );
 
   return (
@@ -74,11 +94,10 @@ export default function FinishWorkout({
                     🎯 Target: {target} – {RPE[target]}
                   </div>
                 )}
-                <Slider id={`fw-rpe-${type}`}
-                  label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type}`}
-                  value={v === '' || v == null ? 0 : v}
-                  onChange={val => setTypeRpe(type, val)}
-                  colorClass={type === 'resistance' ? 'amber' : type === 'aerobic' ? 'blue' : 'green'} />
+                <Scale id={`fw-rpe-${type}`}
+                  label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type} effort`}
+                  value={v}
+                  onChange={val => setTypeRpe(type, val)} />
               </div>
             );
           })}
@@ -91,9 +110,9 @@ export default function FinishWorkout({
             How do you feel?
           </div>
         )}
-        <Slider id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain}      colorClass="amber" />
-        <Slider id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue}   colorClass="red" />
-        <Slider id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} colorClass="green" />
+        <Scale id="fw-pain"      label="🤕 Pain"      value={pain}      onChange={setPain} />
+        <Scale id="fw-fatigue"   label="😴 Fatigue"   value={fatigue}   onChange={setFatigue} />
+        <Scale id="fw-wellbeing" label="😊 Wellbeing" value={wellbeing} onChange={setWellbeing} />
       </div>
 
       {isWorkout && onPlanRating && (

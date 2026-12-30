@@ -402,7 +402,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
   const isFutureDay = selectedDate > today();
-  const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || Object.keys(dayReport.session_rpe || {}).length > 0));
+  const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
     fatigue: dayReport.fatigue ?? undefined,
     pain: dayReport.pain ?? undefined,
