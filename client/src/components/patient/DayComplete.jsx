@@ -1,36 +1,38 @@
-// Short celebration when the patient finishes every exercise of the day: the rings close,
-// a few sparks fly out and the phone buzzes once. A tap closes it, and it closes by itself.
+// Fireworks when the patient finishes the day's workout: a few bursts in the app's colours,
+// the workout badge in the middle and one short buzz. A tap closes it, and it closes by itself.
 import { useEffect, useRef } from 'react';
+import Icon from '../shared/Icon';
 
 const COLORS = ['var(--c-lime)', 'var(--c-cyan)', 'var(--c-violet)', 'var(--c-red)', 'var(--c-amber)'];
+// Where each firework bursts (percent of the screen) and when
+const BURSTS = [
+  { x: 22, y: 24, delay: 0 },
+  { x: 78, y: 20, delay: 0.35 },
+  { x: 50, y: 12, delay: 0.7 },
+  { x: 30, y: 70, delay: 1.0 },
+  { x: 74, y: 66, delay: 1.3 },
+];
 
 export default function DayComplete({ onClose }) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    try { if (navigator.vibrate) navigator.vibrate([30, 60, 80]); } catch { /* not on this phone */ }
-    const t = setTimeout(() => close.current(), 2600);
+    try { if (navigator.vibrate) navigator.vibrate([40, 80, 40, 80, 120]); } catch { /* not on this phone */ }
+    const t = setTimeout(() => close.current(), 3200);
     return () => clearTimeout(t);
   }, []);
-  const rings = [
-    { r: 90, c: 'var(--c-lime)' },
-    { r: 68, c: 'var(--c-cyan)' },
-    { r: 46, c: 'var(--c-violet)' },
-  ];
   return (
     <div className="sf-celebrate" role="status" aria-live="polite" onClick={onClose}>
-      <div className="sf-celebrate-rings" aria-hidden="true">
-        <svg width="200" height="200" viewBox="0 0 200 200" style={{ transform: 'rotate(-90deg)' }}>
-          {rings.map(({ r, c }) => (
-            <circle key={r} cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth="16" strokeLinecap="round"
-              style={{ filter: `drop-shadow(0 0 8px color-mix(in srgb, ${c} var(--ring-glow, 45%), transparent))` }} />
+      {BURSTS.map((b, n) => (
+        <div key={n} className="sf-fw" aria-hidden="true" style={{ left: `${b.x}%`, top: `${b.y}%` }}>
+          {Array.from({ length: 18 }, (_, i) => (
+            <span key={i} className="sf-fw-spark"
+              style={{ '--a': `${i * 20}deg`, background: COLORS[(i + n) % COLORS.length], animationDelay: `${b.delay}s` }} />
           ))}
-        </svg>
-        {Array.from({ length: 14 }, (_, i) => (
-          <span key={i} className="sf-spark" style={{ '--a': `${i * (360 / 14)}deg`, background: COLORS[i % COLORS.length], animationDelay: `${(i % 3) * 0.05}s` }} />
-        ))}
-      </div>
-      <div className="sf-celebrate-title">Day complete</div>
+        </div>
+      ))}
+      <div className="sf-celebrate-badge" aria-hidden="true"><Icon name="dumbbell" size={54} /></div>
+      <div className="sf-celebrate-title">Workout complete</div>
       <div className="sf-celebrate-sub">Great work today</div>
     </div>
   );

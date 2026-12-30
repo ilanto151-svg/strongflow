@@ -4,6 +4,7 @@ import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../cons
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
+import { weekWorkouts } from '../../utils/weekCount';
 import DayComplete from './DayComplete';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
@@ -418,13 +419,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
-  // This week: a workout is a day that has a plan, and it counts as done once that day was sent
-  function daySentFor(k) {
-    const r = reports.find(x => x.day_key === k);
-    return !!sentByDay[k] || !!(r && (Object.keys(r.session_rpe || {}).length > 0 || Object.keys(r.session_data || {}).length > 0));
-  }
-  const weekPlanned = weekDays.filter(d => hasAny(d));
-  const weekDone = weekPlanned.filter(d => daySentFor(dateToKey(d))).length;
+  // This week: a workout is a day that has a plan (see utils/weekCount.js)
+  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done });
+  const weekPlanned = { length: weekStat.planned };
+  const weekDone = weekStat.done;
   const isFutureDay = selectedDate > today();
   const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
