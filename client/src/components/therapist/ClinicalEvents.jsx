@@ -31,7 +31,7 @@ const CATEGORY_ICONS = {
 
 const PRIORITY_META = {
   info:      { label: 'Info',      bg: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', border: 'var(--c-cyan-line)' },
-  caution:   { label: 'Caution',   bg: 'var(--c-amber-bg)', color: 'var(--c-amber)', border: 'var(--c-amber-line)' },
+  caution:   { label: 'Caution',   bg: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', border: 'var(--c-amber-line)' },
   important: { label: 'Important', bg: 'var(--c-red-bg)', color: 'var(--c-red-text)', border: 'var(--c-red-line)' },
 };
 

@@ -101,7 +101,7 @@ export default function FinishWorkout({
                 )}
                 <Scale id={`fw-rpe-${type}`}
                   label={`${TYPE_META[type]?.icon || ''} ${TYPE_META[type]?.label || type} effort`}
-                  value={v} words color={TYPE_META[type]?.color}
+                  value={v} words color={TYPE_META[type]?.ring || TYPE_META[type]?.color}
                   onChange={val => setTypeRpe(type, val)} />
               </div>
             );

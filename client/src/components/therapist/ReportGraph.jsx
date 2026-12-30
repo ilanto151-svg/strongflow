@@ -15,7 +15,7 @@ function ChartIcon({ name, x, y, color }) {
 
 const METRICS = [
   { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-red-text)', lowerIsBetter: true },
-  { key: 'pain',      label: 'Pain',      color: 'var(--c-amber)', lowerIsBetter: true },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-amber-text)', lowerIsBetter: true },
   { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-lime-text)', lowerIsBetter: false },
 ];
 
@@ -189,7 +189,7 @@ function MarkerTooltip({ tip }) {
               )}
               <div style={{ color: 'var(--c-muted)', fontSize: 11, marginTop: 1 }}>{rm.treatment_name}</div>
               {rm.timing && (
-                <div style={{ color: 'var(--c-amber)', fontSize: 11, marginTop: 2 }}>· {rm.timing}</div>
+                <div style={{ color: 'var(--c-amber-text)', fontSize: 11, marginTop: 2 }}>· {rm.timing}</div>
               )}
             </div>
           ))}
@@ -462,11 +462,11 @@ export default function ReportGraph({ patient, reports }) {
 
       {/* Year-view: individual markers are too dense, show a summary banner instead */}
       {period === 'year' && (txCount > 0 || rmCount > 0 || pauseCount > 0) && (
-        <p style={{ fontSize: 12, color: 'var(--c-amber)', background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 8, padding: '6px 14px', marginBottom: 16, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        <p style={{ fontSize: 12, color: 'var(--c-amber-text)', background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 8, padding: '6px 14px', marginBottom: 16, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
           {txCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ribbon" size={14} /> {txCount} treatment cycle{txCount !== 1 ? 's' : ''}</span>}
           {rmCount    > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="bell" size={14} /> {rmCount} reminder event{rmCount !== 1 ? 's' : ''}</span>}
           {pauseCount > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="pause" size={14} /> {pauseCount} treatment hold{pauseCount !== 1 ? 's' : ''}</span>}
-          <span style={{ color: 'var(--c-amber)' }}>in this period</span>
+          <span style={{ color: 'var(--c-amber-text)' }}>in this period</span>
         </p>
       )}
 

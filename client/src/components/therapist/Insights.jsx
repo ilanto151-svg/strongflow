@@ -9,7 +9,7 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const KIND_STYLE = {
   workout: { bg: 'var(--c-lime-bg)', color: 'var(--c-lime-text)', label: 'Trained' },
-  flagged: { bg: 'var(--c-amber-bg)', color: 'var(--c-amber)', label: 'Trained, high report' },
+  flagged: { bg: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', label: 'Trained, high report' },
   checkin: { bg: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', label: 'Check-in only' },
   missed:  { bg: 'var(--c-red-bg)', color: 'var(--c-red-text)', label: 'Planned, not reported' },
   opened:  { bg: 'var(--c-surface-2)', color: 'var(--c-text-2)', label: 'Opened app only' },
@@ -394,7 +394,7 @@ export default function Insights() {
                         {u.last_seen && ` · last seen ${fmtShort(u.active_days[u.active_days.length - 1])}`}
                       </div>
                     </div>
-                    {p.flagged_days.length > 0 && <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber)', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
+                    {p.flagged_days.length > 0 && <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
                     {!u.opened && <span style={{ fontSize: 11, background: 'var(--gray-100)', color: 'var(--gray-500)', borderRadius: 6, padding: '2px 8px' }}>no app use</span>}
                     <span className="chevron" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}>▼</span>
                   </button>

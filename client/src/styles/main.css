@@ -22,6 +22,7 @@
   --c-cyan-bg:#0E2A33;
   --c-cyan-line:#1E5A6B;
   --c-amber:#FFC44D;
+  --c-amber-text:#FFC44D;
   --c-amber-bg:#2E2309;
   --c-amber-line:#6B5214;
   --c-orange:#FF9F45;
@@ -44,43 +45,23 @@
 @media (prefers-color-scheme: light){
 :root{
   color-scheme: light;
-  --blue:#0FB2D9; --blue-l:#0FB2D9; --blue-bg:#E3F6FB;
-  --green:#6FB800; --green-l:#6FB800; --green-bg:#EEF8DC;
-  --amber:#B07400; --amber-l:#B07400; --amber-bg:#FFF4DB;
-  --red:#E5483A; --red-l:#E5483A; --red-bg:#FDECEA;
-  --purple:#7C5CFF; --purple-l:#7C5CFF;
-  --coral:#F2552C; --lime:#6FB800; --cyan:#0FB2D9; --violet:#7C5CFF;
-  --bg:#F2F2F7; --card:#FFFFFF; --surface-2:#F2F2F7; --line:#E5E5EA;
-  --gray-50:#F7F7FA; --gray-100:#F2F2F7; --gray-200:#E5E5EA;
-  --gray-300:#D1D1D6; --gray-400:#76767D; --gray-500:#6C6C72;
-  --gray-600:#55555B; --gray-700:#3A3A3C; --gray-800:#1C1C1E; --gray-900:#111114;
-  --c-lime:#6FB800;
-  --c-lime-text:#3F7F00;
-  --c-lime-bg:#EEF8DC;
-  --c-lime-line:#C5E59A;
-  --c-cyan:#0FB2D9;
-  --c-cyan-text:#007E9E;
-  --c-cyan-bg:#E3F6FB;
-  --c-cyan-line:#A9E3F1;
-  --c-amber:#B07400;
-  --c-amber-bg:#FFF4DB;
-  --c-amber-line:#F2D58A;
-  --c-orange:#E07000;
-  --c-red:#E5483A;
-  --c-red-text:#B3261E;
-  --c-red-bg:#FDECEA;
-  --c-red-line:#F4B4AD;
-  --c-violet:#7C5CFF;
-  --c-violet-text:#5B3FD6;
-  --c-violet-bg:#F0ECFF;
-  --c-violet-line:#CFC3FF;
-  --c-card:#FFFFFF;
-  --c-surface-2:#F2F2F7;
-  --c-line:#E5E5EA;
-  --c-line-2:#D1D1D6;
-  --c-muted:#6C6C72;
-  --c-text-2:#3A3A3C;
-  --c-text:#111114;
+  --blue:#0091B8; --blue-l:#00C2E8; --blue-bg:#E0F7FC;
+  --green:#3C9200; --green-l:#8FD400; --green-bg:#EEF9D9;
+  --amber:#C26F00; --amber-l:#FFAE00; --amber-bg:#FFF3D6;
+  --red:#E0301E; --red-l:#FF4F38; --red-bg:#FFEAE6;
+  --purple:#6B45F5; --purple-l:#8C6BFF;
+  --coral:#FF4F38; --lime:#8FD400; --cyan:#00C2E8; --violet:#8C6BFF;
+  --bg:#F2F2F7; --card:#FFFFFF; --surface-2:#F2F2F7; --line:#E3E3E8;
+  --gray-50:#F7F7FA; --gray-100:#F2F2F7; --gray-200:#E3E3E8;
+  --gray-300:#C9C9CF; --gray-400:#6E6E75; --gray-500:#5C5C63;
+  --gray-600:#45454B; --gray-700:#2C2C30; --gray-800:#1C1C1E; --gray-900:#0B0B0D;
+  --c-lime:#8FD400; --c-lime-text:#3C9200; --c-lime-bg:#EEF9D9; --c-lime-line:#B8E36A;
+  --c-cyan:#00C2E8; --c-cyan-text:#0084A8; --c-cyan-bg:#E0F7FC; --c-cyan-line:#8CDDEE;
+  --c-amber:#FFAE00; --c-amber-text:#B86600; --c-amber-bg:#FFF3D6; --c-amber-line:#FFD27A; --c-orange:#FF8A00;
+  --c-red:#FF4F38; --c-red-text:#D42A17; --c-red-bg:#FFEAE6; --c-red-line:#FFB2A6;
+  --c-violet:#8C6BFF; --c-violet-text:#5A35E0; --c-violet-bg:#F0EBFF; --c-violet-line:#C9B8FF;
+  --c-card:#FFFFFF; --c-surface-2:#F2F2F7; --c-line:#E3E3E8; --c-line-2:#C9C9CF;
+  --c-muted:#5C5C63; --c-text-2:#2C2C30; --c-text:#0B0B0D;
 }
 }
 
@@ -791,7 +772,7 @@ input[type=range].green{accent-color:var(--green-l)}
 /* ===== Exercise timer (patient) ===== */
 .timer-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--c-cyan-line);background:var(--blue-bg);color:var(--blue);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:var(--font);-webkit-tap-highlight-color:transparent}
 .timer-chip:hover{background:var(--c-cyan-bg)}
-.timer-chip.rest{border-color:var(--c-amber-line);background:var(--amber-bg);color:var(--c-amber)}
+.timer-chip.rest{border-color:var(--c-amber-line);background:var(--amber-bg);color:var(--c-amber-text)}
 .ex-timer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:900;width:min(420px,calc(100% - 24px));background:var(--c-card);border:1px solid var(--gray-200);border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.18);padding:14px 16px}
 .ex-timer.finished{background:var(--green-bg);border-color:var(--c-lime-line);animation:ex-timer-flash 1s ease-in-out 3}
 @keyframes ex-timer-flash{50%{background:var(--c-lime-line)}}
@@ -912,7 +893,7 @@ select.form-input{cursor:pointer}
 .fw-scale-btn{height:38px;min-width:0;padding:0;border:1px solid var(--gray-200);border-radius:8px;background:var(--c-card);color:var(--gray-700);font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fw-scale-btn:hover{border-color:var(--blue-l)}
 .fw-scale-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.fw-missing{font-size:13px;color:var(--c-amber);background:var(--amber-bg);border:1px solid var(--c-amber-line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.fw-missing{font-size:13px;color:var(--c-amber-text);background:var(--amber-bg);border:1px solid var(--c-amber-line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
 .fw-scale-ends{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--gray-500)}
 
 /* Patient Today: one summary card under the days (day, progress, target effort) */
@@ -1078,10 +1059,18 @@ h1,h2,h3{letter-spacing:-.01em}
 .fw-scale{--sc:var(--lime)}
 .fw-scale-btn{border-radius:10px;font-weight:700}
 .fw-scale-btn.on{background:var(--sc);border-color:var(--sc);color:#000}
-.fw-scale-value{color:var(--sc)}
+.fw-scale-value{color:var(--gray-900)}
 .ex-timer{border-radius:24px}
 .ex-timer-ring{display:flex;justify-content:center;margin:10px 0 6px}
 .ex-timer-ring .ex-timer-time{font-size:42px;margin:0}
 .ex-timer.work,.ex-timer.rest{background:var(--card)}
 .ex-timer-btns .btn{border-radius:14px;min-height:46px;padding:10px 20px}
 @media (prefers-color-scheme: light){ .sf-glow{filter:none} }
+
+/* text on light needs the deep version of each colour */
+.btm-tab.active{color:var(--c-lime-text)}
+.sidebar-nav-item.active{color:var(--c-lime-text)}
+@media (prefers-color-scheme: light){
+  .card,.str-card,.metric-card,.p-hero{border-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05)}
+  .topbar{border-bottom-color:var(--line)}
+}

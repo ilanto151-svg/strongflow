@@ -483,7 +483,7 @@ export default function TreatmentSchedule({ patient }) {
                     <span style={{ fontSize: 11, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>{t.treatment_type}</span>
                   )}
                   {isPaused ? (
-                    <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       Paused
                     </span>
                   ) : t.is_active ? (
@@ -540,7 +540,7 @@ export default function TreatmentSchedule({ patient }) {
                       <div><span style={{ color: 'var(--gray-400)' }}>Duration:</span> {t.duration_days} days per cycle</div>
                     )}
                     {t.pause_start_date && (
-                      <div style={{ width: '100%', background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 6, padding: '4px 10px', color: 'var(--c-amber)' }}>
+                      <div style={{ width: '100%', background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 6, padding: '4px 10px', color: 'var(--c-amber-text)' }}>
                         Paused {fmtDate(t.pause_start_date)}
                         {t.pause_end_date ? ` → resumes ${fmtDate(t.pause_end_date)}` : ' (indefinite)'}
                       </div>
@@ -554,7 +554,7 @@ export default function TreatmentSchedule({ patient }) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-700)' }}>Reminder Rules</span>
                     {addRuleFor !== t.id && (
-                      <button className="btn" style={{ fontSize: 12, padding: '4px 12px', background: 'var(--c-amber-bg)', color: 'var(--c-amber)', border: '1px solid var(--c-amber-line)' }}
+                      <button className="btn" style={{ fontSize: 12, padding: '4px 12px', background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', border: '1px solid var(--c-amber-line)' }}
                         onClick={() => { setAddRuleFor(t.id); setEditingRule(null); }}>
                         + Add Rule
                       </button>

@@ -237,7 +237,7 @@ export default function MonthView({
           {/* ── Reminder section ── */}
           {selRm.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
                 🔔 Reminders
               </div>
               {selRm.map((rm, i) => (
@@ -247,14 +247,14 @@ export default function MonthView({
                   marginBottom: i < selRm.length - 1 ? 6 : 0,
                 }}>
                   {rm.message && (
-                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--c-amber)', marginBottom: 2 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 2 }}>
                       {rm.message}
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: 'var(--c-amber)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--c-amber-text)' }}>
                     {rm.treatment_name}
                     {rm.timing && (
-                      <span style={{ fontWeight: 400, color: 'var(--c-amber)', marginLeft: 6 }}>· {rm.timing}</span>
+                      <span style={{ fontWeight: 400, color: 'var(--c-amber-text)', marginLeft: 6 }}>· {rm.timing}</span>
                     )}
                   </div>
                 </div>

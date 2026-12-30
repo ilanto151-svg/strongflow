@@ -852,7 +852,7 @@ export default function ExercisePlan({ patient }) {
                       style={{ display: 'block', fontSize: 10, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.85 }}
                       onMouseEnter={e => { e.stopPropagation(); setReminderTooltip({ dateStr, rect: e.currentTarget.getBoundingClientRect() }); setTreatmentTooltip(null); }}
                       onMouseLeave={() => setReminderTooltip(null)}
-                    ><Icon name="bell" size={11} style={{ color: 'var(--c-amber)' }} /></span>
+                    ><Icon name="bell" size={11} style={{ color: 'var(--c-amber-text)' }} /></span>
                   )}
 
                   {/* Pause badge (⏸) — only when no active treatment badge shown */}
@@ -985,7 +985,7 @@ export default function ExercisePlan({ patient }) {
               maxWidth: 290,
               pointerEvents: 'none',
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Reminder
               </div>
               {reminderDates[reminderTooltip.dateStr].map((r, i) => (

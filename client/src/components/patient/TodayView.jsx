@@ -553,7 +553,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
               const name = meta.label || type;
               return (
                 <div key={type} className="sf-ring">
-                  <Ring value={done} total={list.length} color={meta.color || 'var(--lime)'}
+                  <Ring value={done} total={list.length} color={meta.ring || meta.color || 'var(--lime)'}
                     label={`${name}: ${done} of ${list.length} done`}>
                     {done}/{list.length}
                   </Ring>
@@ -620,7 +620,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                   {/* Suggestion banner — previous session values */}
                   {suggestions.length > 0 && (
                     <div style={{ background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 10, padding: '12px 14px', marginBottom: 10 }}>
-                      <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-amber)', marginBottom: 8 }}>
+                      <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 8 }}>
                         💡 Based on your last session:
                       </div>
                       {suggestions.map(ex => {
@@ -628,9 +628,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         const parts = [prev.sets && `${prev.sets} sets`, prev.reps && `${prev.reps} reps`, prev.weight && prev.weight].filter(Boolean);
                         const dateLabel = new Date(prev.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
                         return (
-                          <div key={ex.instance_id} style={{ fontSize: 13, color: 'var(--c-amber)', marginBottom: 3 }}>
+                          <div key={ex.instance_id} style={{ fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 3 }}>
                             <strong>{ex.name}:</strong> {parts.join(' × ')}
-                            <span style={{ fontSize: 11, color: 'var(--c-amber)', marginLeft: 6 }}>({dateLabel})</span>
+                            <span style={{ fontSize: 11, color: 'var(--c-amber-text)', marginLeft: 6 }}>({dateLabel})</span>
                           </div>
                         );
                       })}
@@ -988,7 +988,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             ))}
                             {aerEquip?.incline && (
                               <span style={{
-                                fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber)',
+                                fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
                                 border: '1px solid var(--c-amber-line)', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 600, whiteSpace: 'nowrap',
                               }}>Incline {aerEquip.incline}</span>

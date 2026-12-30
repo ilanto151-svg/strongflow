@@ -3,9 +3,9 @@ import api from '../../utils/api';
 import { keyToDate } from '../../utils/calendar';
 
 const METRICS = [
-  { key: 'pain',      label: 'Pain',      color: 'var(--c-red)',    emoji: '🤕' },
-  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-amber)',  emoji: '😴' },
-  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-violet)', emoji: '😊' },
+  { key: 'pain',      label: 'Pain',      color: 'var(--c-red)',    text: 'var(--c-red-text)',    emoji: '🤕' },
+  { key: 'fatigue',   label: 'Fatigue',   color: 'var(--c-amber)',  text: 'var(--c-amber-text)',  emoji: '😴' },
+  { key: 'wellbeing', label: 'Wellbeing', color: 'var(--c-violet)', text: 'var(--c-violet-text)', emoji: '😊' },
 ];
 
 function LineChart({ data, color, height = 120 }) {
@@ -119,11 +119,11 @@ export default function ProgressView({ patient }) {
                 <div style={{ display: 'flex', gap: 16 }}>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>AVG</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{avg}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: m.text }}>{avg}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>LAST</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{last}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: m.text }}>{last}</div>
                   </div>
                 </div>
               </div>

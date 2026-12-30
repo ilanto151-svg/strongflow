@@ -273,7 +273,7 @@ export default function Reports({ patient }) {
                                     actual {actualStr}
                                   </span>
                                   {under && (
-                                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber)', background: 'var(--c-amber-bg)', borderRadius: 5, padding: '1px 6px' }}>
+                                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', background: 'var(--c-amber-bg)', borderRadius: 5, padding: '1px 6px' }}>
                                       ↓ below target
                                     </span>
                                   )}

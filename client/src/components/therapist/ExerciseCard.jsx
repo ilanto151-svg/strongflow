@@ -118,7 +118,7 @@ export default function ExerciseCard({
               ))}
               {aerEquip?.incline && (
                 <span style={{
-                  background: 'var(--c-amber-bg)', color: 'var(--c-amber)',
+                  background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
                   border: '1px solid var(--c-amber-line)', borderRadius: 8,
                   padding: '1px 7px', fontWeight: 600, fontSize: 11,
                   whiteSpace: 'nowrap',
@@ -131,7 +131,7 @@ export default function ExerciseCard({
                   title="Sets / reps / weight / duration / RPE have not changed in 2+ weeks"
                   style={{
                     background: 'var(--c-amber-bg)',
-                    color: 'var(--c-amber)',
+                    color: 'var(--c-amber-text)',
                     border: '1px solid var(--c-amber-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
@@ -231,7 +231,7 @@ export default function ExerciseCard({
                   title="Patient submitted actual sets / reps / weight for this exercise"
                   style={{
                     background: 'var(--c-amber-bg)',
-                    color: 'var(--c-amber)',
+                    color: 'var(--c-amber-text)',
                     border: '1px solid var(--c-amber-line)',
                     borderRadius: 8,
                     padding: '1px 7px',
