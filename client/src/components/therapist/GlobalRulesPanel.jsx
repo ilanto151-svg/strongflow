@@ -3,7 +3,6 @@ import Modal from '../shared/Modal';
 import { uid } from '../../utils/calendar';
 import { pushRules } from '../../utils/rulesSync';
 
-import { BODY_AREAS } from '../../constants';
 
 const STR_BLANK = { sets: '', reps: '', weight: '', rest: '' };
 const AER_BLANK = { duration: '', distance: '', speed: '', rest: '' };
@@ -221,16 +220,15 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
   }
 
   return (
-    <Modal title="Conflicting values" onClose={onClose} size="modal-sm"
+    <Modal title="Replace existing values?" onClose={onClose} size="modal-sm"
       footer={<>
         <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={onKeepExisting}>Keep existing</button>
-        <button className="btn btn-ghost" onClick={() => setChoosing(true)}>Choose one by one</button>
-        <button className="btn btn-primary" onClick={() => onApplyAll([...willFill, ...willConflict])}>Apply to all</button>
+        <button className="btn btn-primary" onClick={() => onApplyAll([...willFill, ...willConflict])}>Replace</button>
       </>}
     >
       <div style={{ marginBottom: 12, fontSize: 13, color: 'var(--gray-700)' }}>
         <strong>{willConflict.length} exercise{willConflict.length !== 1 ? 's' : ''}</strong>{' '}
-        already {willConflict.length !== 1 ? 'have' : 'has'} different values. What would you like to do?
+        already {willConflict.length !== 1 ? 'have' : 'has'} other values. Replace them with the rule, or keep them? Empty fields are filled either way.
       </div>
       {willConflict.slice(0, 5).map(({ ex, fields, currentValues, updates }) => (
         <div key={ex.instance_id} style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
@@ -261,136 +259,6 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
   );
 }
 
-// ── Interval pattern editor ───────────────────────────────────────────────────
-function IntervalPatternEditor({ intervals, repeat, onChange, onRepeatChange }) {
-  function addInterval() { onChange([...intervals, BLANK_INTERVAL()]); }
-  function removeInterval(id) { onChange(intervals.filter(iv => iv.id !== id)); }
-  function updateInterval(id, field, val) {
-    onChange(intervals.map(iv => iv.id === id ? { ...iv, [field]: val } : iv));
-  }
-  function moveUp(idx) {
-    if (idx === 0) return;
-    const next = [...intervals];
-    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-    onChange(next);
-  }
-  function moveDown(idx) {
-    if (idx === intervals.length - 1) return;
-    const next = [...intervals];
-    [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-    onChange(next);
-  }
-
-  return (
-    <div>
-      {intervals.length > 0 && (
-        <div style={{ overflowX: 'auto', marginBottom: 8 }}>
-          <table className="interval-table" style={{ minWidth: 860 }}>
-            <thead>
-              <tr>
-                <th style={{ width: 28 }}>#</th>
-                <th style={{ width: 100 }}>Intensity</th>
-                <th style={{ width: 80 }}>Duration</th>
-                <th style={{ width: 60 }}>RPE</th>
-                <th style={{ width: 100 }}>Heart Rate</th>
-                <th style={{ width: 120 }}>Equipment</th>
-                <th style={{ width: 110 }}>Incline/Resistance</th>
-                <th style={{ width: 90 }}>Speed/Pace</th>
-                <th style={{ width: 110 }}>Description</th>
-                <th style={{ width: 52 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {intervals.map((iv, idx) => {
-                const eq = iv.equipment || '';
-                const inclinePlaceholder = eq === 'Treadmill' ? 'e.g. 5%'
-                  : (eq === 'Bike (stationary)' || eq === 'Elliptical') ? 'e.g. level 3'
-                  : 'e.g. steep';
-                return (
-                  <tr key={iv.id}>
-                    <td style={{ fontWeight: 700, color: 'var(--gray-500)', textAlign: 'center', fontSize: 12 }}>{idx + 1}</td>
-                    <td>
-                      <select value={iv.intensity || ''} onChange={e => updateInterval(iv.id, 'intensity', e.target.value)}>
-                        <option value="">—</option>
-                        {INTENSITY_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <input type="text" value={iv.duration || ''} placeholder="e.g. 2 min"
-                        onChange={e => updateInterval(iv.id, 'duration', e.target.value)} />
-                    </td>
-                    <td>
-                      <input type="number" min="1" max="10" value={iv.rpe || ''} placeholder="1-10"
-                        style={{ width: 54 }}
-                        onChange={e => updateInterval(iv.id, 'rpe', e.target.value)} />
-                    </td>
-                    <td>
-                      <input type="text" value={iv.target_hr || ''} placeholder="e.g. 120–140"
-                        onChange={e => updateInterval(iv.id, 'target_hr', e.target.value)} />
-                    </td>
-                    <td>
-                      <select value={eq} onChange={e => updateInterval(iv.id, 'equipment', e.target.value)}>
-                        <option value="">—</option>
-                        {EQUIP_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <input type="text" value={iv.incline || ''} placeholder={inclinePlaceholder}
-                        onChange={e => updateInterval(iv.id, 'incline', e.target.value)} />
-                    </td>
-                    <td>
-                      <input type="text" value={iv.speed || ''} placeholder="e.g. 8 km/h"
-                        onChange={e => updateInterval(iv.id, 'speed', e.target.value)} />
-                    </td>
-                    <td>
-                      <input type="text" value={iv.description || ''} placeholder="e.g. warm up"
-                        onChange={e => updateInterval(iv.id, 'description', e.target.value)} />
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
-                        <button title="Move up" onClick={() => moveUp(idx)} disabled={idx === 0}
-                          style={{ background: 'none', border: 'none', cursor: idx === 0 ? 'default' : 'pointer', opacity: idx === 0 ? 0.3 : 1, fontSize: 11, padding: '2px 4px', color: 'var(--gray-500)' }}>↑</button>
-                        <button title="Move down" onClick={() => moveDown(idx)} disabled={idx === intervals.length - 1}
-                          style={{ background: 'none', border: 'none', cursor: idx === intervals.length - 1 ? 'default' : 'pointer', opacity: idx === intervals.length - 1 ? 0.3 : 1, fontSize: 11, padding: '2px 4px', color: 'var(--gray-500)' }}>↓</button>
-                        <button title="Remove" onClick={() => removeInterval(iv.id)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, padding: '2px 4px', color: '#dc2626' }}>✕</button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={addInterval}>
-          + Add interval
-        </button>
-        {intervals.length > 0 && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--gray-700)' }}>
-            Repeat
-            <input
-              type="number" min="1" max="20"
-              value={repeat}
-              onChange={e => onRepeatChange(Math.max(1, parseInt(e.target.value) || 1))}
-              style={{ width: 52, padding: '3px 6px', fontSize: 12, border: '1px solid var(--gray-200)', borderRadius: 6 }}
-            />
-            times
-          </label>
-        )}
-      </div>
-
-      {intervals.length > 0 && repeat > 1 && (
-        <div style={{ marginTop: 6, fontSize: 11, color: 'var(--gray-400)' }}>
-          → Total: {intervals.length * repeat} intervals when applied ({intervals.length} × {repeat})
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── Main panel ────────────────────────────────────────────────────────────────
 export default function GlobalRulesPanel({
   patient, selectedDay, dayKey, weekOffset, exercises, onApply, onClose,
@@ -399,7 +267,7 @@ export default function GlobalRulesPanel({
 
   const [level,      setLevel]      = useState('day');
   const [bodyArea,   setBodyArea]   = useState('');
-  const [weekType,   setWeekType]   = useState('resistance');
+  const weekType = null; // "This week" covers strength and aerobic together
   const [exerciseId, setExerciseId] = useState('');
 
   const [strRule, setStrRule] = useState({ ...STR_BLANK });
@@ -412,39 +280,34 @@ export default function GlobalRulesPanel({
 
   const [conflictData, setConflictData] = useState(null);
 
-  // Aerobic exercises in the current week (for exercise-picker dropdown)
-  const weekAerobicExercises = exercises.filter(ex =>
-    (ex.type === 'aerobic' || ex.type === 'other') &&
-    ex.day_key >= weekOffset * 7 && ex.day_key <= weekOffset * 7 + 6
-  );
-
+  
   // Build the combined rule for computation
   const intervalExpanded = (intervalEnabled && intervalPattern.length > 0)
     ? expandIntervals(intervalPattern, intervalRepeat)
     : null;
 
-  const rule = { ...strRule, ...aerRule, ...(intervalExpanded ? { intervalExpanded } : {}) };
+
 
   // Load saved rule whenever scope changes
   useEffect(() => {
     const saved = getRuleForScope(loadRules(patient.id), level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
-    setStrRule({ ...STR_BLANK, sets: saved.sets || '', reps: saved.reps || '', weight: saved.weight || '', rest: saved.rest || '' });
-    setAerRule({ ...AER_BLANK, duration: saved.duration || '', distance: saved.distance || '', speed: saved.speed || '', rest: saved.rest || '' });
+    setStrRule({ ...STR_BLANK, sets: saved.sets || '', reps: saved.reps || '', weight: saved.weight || '', rest: saved.rest_strength ?? saved.rest ?? '' });
+    setAerRule({ ...AER_BLANK, duration: saved.duration || '', rest: saved.rest_aerobic ?? saved.rest ?? '' });
     // Restore saved interval pattern
-    if (saved.intervalPattern?.length) {
-      setIntervalEnabled(true);
-      setIntervalPattern(saved.intervalPattern.map(iv => ({ ...iv, id: uid() })));
-      setIntervalRepeat(saved.intervalRepeat || 1);
-    } else {
-      setIntervalEnabled(false);
-      setIntervalPattern([]);
-      setIntervalRepeat(1);
-    }
+    // Interval patterns are no longer set here (intervals live in the exercise itself)
+    setIntervalEnabled(false);
+    setIntervalPattern([]);
+    setIntervalRepeat(1);
   }, [level, bodyArea, weekType, exerciseId, dayKey, weekOffset, patient.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { willFill: preview, willConflict: conflicts } = computeAffectedSplit(
-    exercises, rule, level, dayKey, bodyArea, weekOffset, weekType, exerciseId
-  );
+  // Strength values go to strength exercises and aerobic values to aerobic ones,
+  // so the two "Rest" fields never overwrite each other.
+  const strSplit = computeAffectedSplit(exercises.filter(e => e.type === 'resistance'), strRule,
+    level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
+  const aerSplit = computeAffectedSplit(exercises.filter(e => e.type !== 'resistance'), aerRule,
+    level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
+  const preview   = [...strSplit.willFill, ...aerSplit.willFill];
+  const conflicts = [...strSplit.willConflict, ...aerSplit.willConflict];
 
   const hasAnyField = Object.values({ ...strRule, ...aerRule }).some(v => v !== '') ||
     (intervalEnabled && intervalPattern.length > 0);
@@ -462,7 +325,8 @@ export default function GlobalRulesPanel({
 
   function handleApplyClick() {
     // Save to localStorage including interval pattern
-    const savePayload = { ...strRule, ...aerRule };
+    const savePayload = { sets: strRule.sets, reps: strRule.reps, weight: strRule.weight, duration: aerRule.duration,
+      rest_strength: strRule.rest, rest_aerobic: aerRule.rest };
     if (intervalEnabled && intervalPattern.length > 0) {
       savePayload.intervalPattern = intervalPattern;
       savePayload.intervalRepeat = intervalRepeat;
@@ -501,13 +365,9 @@ export default function GlobalRulesPanel({
     </div>
   );
 
-  const showStrength = level !== 'week' && level !== 'exercise' ? true
-    : level === 'week' ? weekType === 'resistance'
-    : false; // exercise scope: aerobic only
-
-  const showAerobic = level === 'exercise' ? true
-    : level === 'week' ? weekType === 'aerobic'
-    : true; // day / dayGroup show both
+  // "This day" and "This week" both cover strength and aerobic exercises
+  const showStrength = true;
+  const showAerobic  = true;
 
   const totalPreview  = preview.length;
   const conflictCount = conflicts.length;
@@ -532,10 +392,8 @@ export default function GlobalRulesPanel({
           <label className="form-label">Apply to</label>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {[
-              ['day',      `This day (${dayLabel})`],
-              ['dayGroup', 'Day + muscle group'],
-              ['week',     'This week (by type)'],
-              ['exercise', 'Specific exercise'],
+              ['day',  `This day (${dayLabel})`],
+              ['week', 'This week'],
             ].map(([val, lbl]) => (
               <button key={val}
                 className={`day-tab${level === val ? ' active' : ''}`}
@@ -545,49 +403,6 @@ export default function GlobalRulesPanel({
             ))}
           </div>
         </div>
-
-        {level === 'dayGroup' && (
-          <div className="form-row">
-            <label className="form-label">Muscle group</label>
-            <select className="form-input" value={bodyArea} onChange={e => setBodyArea(e.target.value)}>
-              <option value="">— select —</option>
-              {BODY_AREAS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
-            </select>
-          </div>
-        )}
-
-        {level === 'week' && (
-          <div className="form-row">
-            <label className="form-label">Exercise type</label>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {[['resistance', 'Strength'], ['aerobic', 'Aerobic']].map(([val, lbl]) => (
-                <button key={val}
-                  className={`day-tab${weekType === val ? ' active' : ''}`}
-                  style={{ fontSize: 12, padding: '5px 10px' }}
-                  onClick={() => setWeekType(val)}
-                >{lbl}</button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {level === 'exercise' && (
-          <div className="form-row">
-            <label className="form-label">Exercise</label>
-            {weekAerobicExercises.length === 0 ? (
-              <div style={{ fontSize: 12, color: 'var(--gray-400)', fontStyle: 'italic' }}>
-                No aerobic exercises in this week.
-              </div>
-            ) : (
-              <select className="form-input" value={exerciseId} onChange={e => setExerciseId(e.target.value)}>
-                <option value="">— select exercise —</option>
-                {weekAerobicExercises.map(ex => (
-                  <option key={ex.instance_id} value={ex.instance_id}>{ex.name}</option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
 
         {/* ── Strength section ── */}
         {showStrength && (
@@ -612,48 +427,9 @@ export default function GlobalRulesPanel({
             </div>
             <div className="ex-grid" style={{ marginBottom: 10 }}>
               {aerField('duration', 'Duration', 'e.g. 20 min')}
-              {aerField('distance', 'Distance', 'e.g. 5 km')}
-              {aerField('speed',    'Speed / Intensity', 'e.g. 8 km/h')}
               {aerField('rest',     'Rest', 'e.g. 2 min')}
             </div>
 
-            {/* ── Interval pattern ── */}
-            <div style={{
-              background: '#f8fafc',
-              border: `1px solid ${intervalEnabled ? '#93c5fd' : '#e2e8f0'}`,
-              borderRadius: 8,
-              padding: '10px 12px',
-              marginBottom: 8,
-            }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: intervalEnabled ? 12 : 0 }}>
-                <input
-                  type="checkbox"
-                  checked={intervalEnabled}
-                  onChange={e => {
-                    setIntervalEnabled(e.target.checked);
-                    if (!e.target.checked) { setIntervalPattern([]); setIntervalRepeat(1); }
-                  }}
-                  style={{ accentColor: '#3b82f6', width: 14, height: 14 }}
-                />
-                <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--gray-700)' }}>
-                  Interval pattern
-                </span>
-                {!intervalEnabled && (
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>
-                    — define repeating intervals to apply
-                  </span>
-                )}
-              </label>
-
-              {intervalEnabled && (
-                <IntervalPatternEditor
-                  intervals={intervalPattern}
-                  repeat={intervalRepeat}
-                  onChange={setIntervalPattern}
-                  onRepeatChange={setIntervalRepeat}
-                />
-              )}
-            </div>
           </>
         )}
 
@@ -675,9 +451,9 @@ export default function GlobalRulesPanel({
         {conflictCount > 0 && (
           <div style={{ marginTop: 8, background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 8, padding: '8px 12px', fontSize: 12 }}>
             <div style={{ fontWeight: 700, color: '#991b1b', marginBottom: 2 }}>
-              ⚠️ {conflictCount} exercise{conflictCount !== 1 ? 's have' : ' has'} existing different values
+              {conflictCount} exercise{conflictCount !== 1 ? 's already have' : ' already has'} other values
             </div>
-            <div style={{ color: '#b91c1c' }}>Clicking Apply will let you choose how to handle these.</div>
+            <div style={{ color: '#b91c1c' }}>After Apply you choose: replace them or keep them.</div>
           </div>
         )}
 
@@ -688,7 +464,7 @@ export default function GlobalRulesPanel({
         )}
 
         <div style={{ marginTop: 12, fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.5 }}>
-          Rules only fill <strong>empty</strong> fields by default. Existing values will prompt you to confirm before being overwritten.
+          Fills only <strong>empty</strong> fields. If an exercise already has a value, you are asked first.
         </div>
       </Modal>
 
