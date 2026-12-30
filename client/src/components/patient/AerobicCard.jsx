@@ -69,17 +69,19 @@ export default function AerobicCard({
           {rows.map(r => {
             const st = stepByRow[r.i];
             const details = [
-              r.rpe != null && r.rpe !== '' ? ['RPE', `${r.rpe} ${RPE[r.rpe] || ''}`.trim()] : null,
               r.target_hr ? ['HR', r.target_hr] : null,
               r.speed ? ['Speed', r.speed] : null,
               r.incline ? ['Incline', r.incline] : null,
               // Equipment already written in the box above is not repeated
               r.equipment && !boxEquip.includes(r.equipment.trim().toLowerCase()) ? ['', r.equipment] : null,
             ].filter(Boolean);
+            // RPE is the detail used most, so it sits on the top line next to the time
+            const rpe = r.rpe != null && r.rpe !== '' ? `${r.rpe} ${RPE[r.rpe] || ''}`.trim() : null;
             return (
               <li key={r.id || r.i} className="aer-row">
                 <span className="aer-row-num">{r.i + 1}</span>
                 <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
+                {rpe ? <span className="aer-row-rpe"><span className="aer-k">RPE </span>{rpe}</span> : <span />}
                 {st ? (
                   <button className="aer-row-play" title="Start from this interval" onClick={() => onStartFrom(r.i)}>
                     ▶ {minutes(r.duration)}

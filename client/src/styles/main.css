@@ -832,11 +832,12 @@ select.form-input{cursor:pointer}
 /* Patient aerobic exercise: short card on phones and tablets (desktop keeps the full card) */
 .aer-card{display:none}
 .aer-rows{list-style:none;margin:10px 0 0;padding:0 12px;background:#fff;border:1px solid var(--gray-100);border-radius:10px}
-.aer-row{display:grid;grid-template-columns:22px 1fr auto;column-gap:10px;align-items:center;padding:12px 0}
+.aer-row{display:grid;grid-template-columns:22px 1fr auto auto;column-gap:10px;align-items:center;padding:12px 0}
 .aer-row + .aer-row{border-top:1px solid var(--gray-100)}
 .aer-row-num{width:22px;height:22px;border-radius:50%;background:var(--gray-100);color:var(--gray-600);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .aer-row-title{font-size:15px;font-weight:700;color:var(--gray-900);min-width:0}
 .aer-row-play{border:none;background:var(--blue-bg);color:var(--blue);font-size:14px;font-weight:700;font-family:var(--font);padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.aer-row-rpe{font-size:14px;font-weight:700;color:var(--gray-900);white-space:nowrap}
 .aer-row-dur{font-size:14px;font-weight:600;color:var(--gray-600);white-space:nowrap}
 .aer-row-details,.aer-row-note{grid-column:2 / -1;margin-top:4px;font-size:14px;line-height:1.45}
 .aer-row-details{color:var(--gray-900)}
