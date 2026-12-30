@@ -24,10 +24,12 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
   const [dstWeek,    setDstWeek]    = useState(srcWeek);
   const [dstDow,     setDstDow]     = useState(srcDow);
   const [copyMode,   setCopyMode]   = useState('append');
+  const [err,        setErr]        = useState('');
 
   function handleCopy() {
     if (mode === 'week') {
-      onCopy({ src_week_offset: fromWeek, dst_week_offset: toWeek });
+      if (fromWeek === toWeek) { setErr('Pick a different week to copy to.'); return; }
+      onCopy({ src_week_offset: fromWeek, dst_week_offset: toWeek, mode: copyMode });
     } else {
       const dst_day_key = dstWeek * 7 + dstDow;
       if (mode === 'exercise') {
@@ -50,6 +52,17 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
     </div>
   );
 
+  const modeChoice = (label) => row(label,
+    <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+      {[['append', 'Append (keep existing)'], ['replace', 'Replace (delete existing)']].map(([val, lbl]) => (
+        <label key={val} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
+          <input type="radio" name="copyMode" value={val} checked={copyMode === val} onChange={() => setCopyMode(val)} />
+          {lbl}
+        </label>
+      ))}
+    </div>
+  );
+
   return (
     <Modal
       title={title}
@@ -57,6 +70,7 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
       size="modal-sm"
       footer={
         <>
+          {err && <span className="form-error inline" role="alert">{err}</span>}
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" onClick={handleCopy}>Copy</button>
         </>
@@ -71,18 +85,21 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
       {mode === 'week' ? (
         <>
           {row('Copy FROM week',
-            <select className="form-input" value={fromWeek} onChange={e => setFromWeek(+e.target.value)}>
+            <select className="form-input" value={fromWeek} onChange={e => { setFromWeek(+e.target.value); setErr(''); }}>
               {WEEK_OFFSETS.map(o => <option key={o} value={o}>{weekLabel(o)}</option>)}
             </select>
           )}
           {row('Copy TO week',
-            <select className="form-input" value={toWeek} onChange={e => setToWeek(+e.target.value)}>
+            <select className="form-input" value={toWeek} onChange={e => { setToWeek(+e.target.value); setErr(''); }}>
               {WEEK_OFFSETS.map(o => <option key={o} value={o}>{weekLabel(o)}</option>)}
             </select>
           )}
-          <p style={{ fontSize: 12, color: 'var(--gray-500)' }}>
-            All exercises from the source week will be appended to the destination week.
-          </p>
+          {modeChoice('If the target week already has exercises')}
+          {copyMode === 'replace' && (
+            <p style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: -4 }}>
+              Each day that gets exercises from the source week is cleared first.
+            </p>
+          )}
         </>
       ) : (
         <>
@@ -103,16 +120,7 @@ export default function CopyModal({ mode, sourceLabel, srcDayKey, instanceId, cu
               ))}
             </div>
           )}
-          {row('If exercises already exist on target day',
-            <div style={{ display: 'flex', gap: 20 }}>
-              {[['append', 'Append (keep existing)'], ['replace', 'Replace (delete existing)']].map(([val, label]) => (
-                <label key={val} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-                  <input type="radio" name="copyMode" value={val} checked={copyMode === val} onChange={() => setCopyMode(val)} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          )}
+          {modeChoice('If exercises already exist on target day')}
         </>
       )}
     </Modal>

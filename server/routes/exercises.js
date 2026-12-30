@@ -394,7 +394,11 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
-    const { src_week_offset, dst_week_offset } = req.body;
+    const { src_week_offset, dst_week_offset, mode } = req.body;
+    if (src_week_offset == null || dst_week_offset == null)
+      return res.status(400).json({ error: 'src_week_offset and dst_week_offset required' });
+    if (Number(src_week_offset) === Number(dst_week_offset))
+      return res.status(400).json({ error: 'Pick a different week to copy to' });
     let copied = 0;
 
     for (let dow = 0; dow < 7; dow++) {
@@ -409,6 +413,11 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
       );
 
       if (!srcExs.rows.length) continue;
+
+      // Replace: clear this target day first, so copying twice doesn't double the exercises
+      if (mode === 'replace') {
+        await pool.query('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [req.params.pid, dstKey]);
+      }
 
       const maxOrd = await pool.query(
         'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
