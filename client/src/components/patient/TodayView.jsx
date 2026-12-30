@@ -5,6 +5,7 @@ import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay,
 import Lightbox from '../shared/Lightbox';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
+import AerobicCard from './AerobicCard';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -911,7 +912,21 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                     startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say }) => ({ label, seconds, say })));
 
                   return (
-                    <div key={ex.instance_id} className={`pt-card${done_ ? ' done' : ''}`}>
+                    <Fragment key={ex.instance_id}>
+                    <AerobicCard
+                      ex={ex} meta={meta} done={done_} intervals={intervals}
+                      equipLabels={equipLabels} incline={aerEquip?.incline || ''}
+                      durSec={durSec} restSec={restSec} ivSteps={ivSteps} ivTotal={ivTotal}
+                      onStartAll={() => startIntervalsFrom(0)}
+                      onStartFrom={startIntervalsFrom}
+                      onStartPlain={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }])}
+                      onStartRest={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}
+                      rating={getExRating(ex.name)}
+                      onRate={liked => toggleExRating(ex.name, liked)}
+                      onToggleDone={() => toggleDone(ex.instance_id)}
+                      onOpenImage={() => setLightbox(ex)}
+                    />
+                    <div className={`pt-card aer-desktop${done_ ? ' done' : ''}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>
                         <button className="p-ex-icon-btn" onClick={() => setLightbox(ex)}>
                           {ex.img_data || ex.img_url ? (
@@ -1045,6 +1060,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         </div>
                       )}
                     </div>
+                    </Fragment>
                   );
                 })
               )}

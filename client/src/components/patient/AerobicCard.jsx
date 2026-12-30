@@ -1,0 +1,124 @@
+// One aerobic exercise as a short card, for phones and tablets.
+// Same content as the desktop card: photo, name, how to / equipment, one Start button,
+// one small row per interval (empty intervals are left out), rest, notes, link, thumbs, Done.
+import { RPE } from '../../constants';
+import { formatSeconds } from '../../utils/duration';
+
+function sameForAll(rows, key) {
+  const vals = rows.map(r => (r[key] || '').trim()).filter(Boolean);
+  return vals.length === rows.length && vals.length > 0 && vals.every(v => v === vals[0]) ? vals[0] : null;
+}
+
+export default function AerobicCard({
+  ex, meta, done, intervals, equipLabels, incline,
+  durSec, restSec, ivSteps, ivTotal,
+  onStartAll, onStartFrom, onStartPlain, onStartRest,
+  rating, onRate, onToggleDone, onOpenImage,
+}) {
+  const imgSrc = ex.img_data || ex.img_url;
+  // Intervals that hold anything at all; a row with every field empty is left out
+  const rows = intervals
+    .map((r, i) => ({ ...r, i }))
+    .filter(r => ['intensity', 'duration', 'rpe', 'target_hr', 'equipment', 'incline', 'speed', 'description']
+      .some(k => r[k] != null && String(r[k]).trim() !== ''));
+  const commonEquip = rows.length > 1 ? sameForAll(rows, 'equipment') : (rows[0]?.equipment || null);
+  const equipment = [ex.equipment, commonEquip, ...equipLabels].filter(Boolean)
+    .filter((v, i, a) => a.indexOf(v) === i).join(', ');
+  const stepByRow = Object.fromEntries(ivSteps.map(st => [st.row, st]));
+  const minutes = d => (/^\d+(\.\d+)?$/.test(String(d).trim()) ? `${d} min` : d);
+
+  return (
+    <div className={`str-card aer-card${done ? ' done' : ''}`}>
+      <div className="str-card-top">
+        <button className="p-ex-icon-btn" onClick={onOpenImage} aria-label={`Show picture of ${ex.name}`}>
+          {imgSrc ? (
+            <img crossOrigin={/\/api\/img\//.test(imgSrc) ? 'anonymous' : undefined} src={imgSrc} alt=""
+              className="str-card-img" />
+          ) : (
+            <div className="ex-icon str-card-img" style={{ background: meta.bg, color: meta.color }}>
+              {ex.image || meta.icon}
+            </div>
+          )}
+        </button>
+        <div className="str-card-info">
+          <div className="str-card-name" dir="auto">{ex.name}</div>
+          {rows.length === 0 && ex.duration && <div className="str-card-desc">{ex.duration}</div>}
+        </div>
+        <button className={`check-btn${done ? ' done' : ''}`} onClick={onToggleDone}
+          aria-pressed={done} aria-label={done ? `${ex.name}: done` : `Mark ${ex.name} as done`}>
+          {done ? '✓' : ''}
+        </button>
+      </div>
+
+      {(ex.description || equipment || incline) && (
+        <dl className="str-info">
+          {ex.description && (<><dt>How to do it</dt><dd dir="auto">{ex.description}</dd></>)}
+          {equipment && (<><dt>Equipment</dt><dd dir="auto">{equipment}</dd></>)}
+          {incline && (<><dt>Incline</dt><dd dir="auto">{incline}</dd></>)}
+        </dl>
+      )}
+
+      {ivSteps.length > 0 ? (
+        <button className="aer-start" onClick={onStartAll}>
+          ▶ Start {ivSteps.length > 1 ? `${ivSteps.length} intervals` : ''} · {formatSeconds(ivTotal)}
+        </button>
+      ) : durSec ? (
+        <button className="aer-start" onClick={onStartPlain}>▶ Start · {ex.duration}</button>
+      ) : null}
+
+      {rows.length > 0 && (
+        <ol className="aer-rows">
+          {rows.map(r => {
+            const st = stepByRow[r.i];
+            const details = [
+              r.rpe != null && r.rpe !== '' ? `RPE ${r.rpe} ${RPE[r.rpe] || ''}`.trim() : null,
+              r.target_hr ? `HR ${r.target_hr}` : null,
+              r.speed ? `Speed ${r.speed}` : null,
+              r.incline ? `Incline ${r.incline}` : null,
+              r.equipment && !commonEquip ? r.equipment : null,
+            ].filter(Boolean);
+            return (
+              <li key={r.id || r.i} className="aer-row">
+                <span className="aer-row-num">{r.i + 1}</span>
+                <div className="aer-row-main">
+                  <div className="aer-row-title" dir="auto">{r.intensity || `Interval ${r.i + 1}`}</div>
+                  {details.length > 0 && <div className="aer-row-sub">{details.join(' · ')}</div>}
+                  {r.description && <div className="aer-row-sub" dir="auto">{r.description}</div>}
+                </div>
+                {st ? (
+                  <button className="timer-chip" title="Start from this interval" onClick={() => onStartFrom(r.i)}>
+                    ▶ {minutes(r.duration)}
+                  </button>
+                ) : r.duration ? <span className="aer-row-dur">{minutes(r.duration)}</span> : null}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {restSec > 0 && (
+        <div className="str-card-meta">
+          <button className="timer-chip rest" onClick={onStartRest}>⏱ Rest {ex.rest}</button>
+        </div>
+      )}
+
+      {ex.notes && <div className="str-card-note">📝 {ex.notes}</div>}
+
+      <div className="str-card-foot">
+        {ex.link ? <a href={ex.link} target="_blank" rel="noreferrer">🔗 Reference</a> : <span />}
+        <div className="str-rate">
+          {[true, false].map(liked => {
+            const active = rating === (liked ? 'liked' : 'disliked');
+            return (
+              <button key={liked ? 'up' : 'down'} aria-pressed={active}
+                className={`str-rate-btn${active ? (liked ? ' liked' : ' disliked') : ''}`}
+                onClick={() => onRate(liked)} title={liked ? 'Like this exercise' : 'Dislike this exercise'}>
+                {liked ? '👍' : '👎'}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
