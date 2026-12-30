@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SplitPhoto from '../shared/SplitPhoto';
 import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS } from '../../constants';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
@@ -564,6 +565,10 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                     <small>Left half is the start, right half is the end. The patient can play them in turn.</small>
                   </span>
                 </label>
+              )}
+              {form.img_data && form.img_split && (
+                <SplitPhoto small src={form.img_data} alt={form.name}
+                  crossOrigin={/\/api\/img\//.test(form.img_data || '') ? 'anonymous' : undefined} />
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
