@@ -871,3 +871,11 @@ select.form-input{cursor:pointer}
   .aer-card{display:block}
   .aer-desktop{display:none}
 }
+
+/* Therapist plan: the chosen day's treatments, reminders and events, only on touch screens (no hover tooltips there) */
+.day-info{display:none}
+@media (hover:none){
+  .day-info{display:flex;flex-direction:column;gap:6px;margin:-12px 0 18px;padding:10px 12px;background:#fff;border:1px solid var(--gray-200);border-radius:10px;font-size:14px;line-height:1.4;color:var(--gray-900)}
+  .day-info-row{display:flex;gap:8px;align-items:baseline}
+  .day-info-k{flex-shrink:0;min-width:78px;font-size:12px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.3px}
+}

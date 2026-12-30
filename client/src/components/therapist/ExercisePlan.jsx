@@ -872,6 +872,50 @@ export default function ExercisePlan({ patient }) {
             })}
           </div>
 
+          {/* Phones and tablets have no mouse to show the tooltips above, so the chosen day's
+              treatments, reminders and events are written out under the day strip instead */}
+          {(() => {
+            const ds   = localDateStr(selectedDay);
+            const txs  = (treatmentDates[ds] || []).filter(t => (t.display_mode || 'standard') !== 'hidden');
+            const pms  = pausedDates[ds] || [];
+            const rms  = reminderDates[ds] || [];
+            const evs  = eventWeekData.markers[ds] || [];
+            if (!txs.length && !pms.length && !rms.length && !evs.length) return null;
+            return (
+              <div className="day-info" role="note" aria-label="This day">
+                {txs.map((t, i) => (
+                  <div key={`t${i}`} className="day-info-row">
+                    <span className="day-info-k">Treatment</span>
+                    <span dir="auto">{t.name}{t.duration_days > 1 ? ` · day ${t.day_of_span} of ${t.duration_days}` : ''}{t.notes ? ` · ${t.notes}` : ''}</span>
+                  </div>
+                ))}
+                {pms.map((pm, i) => (
+                  <div key={`p${i}`} className="day-info-row">
+                    <span className="day-info-k">On hold</span>
+                    <span dir="auto">{pm.name}</span>
+                  </div>
+                ))}
+                {rms.map((r, i) => (
+                  <div key={`r${i}`} className="day-info-row">
+                    <span className="day-info-k">Reminder</span>
+                    <span dir="auto">{[r.message, r.treatment_name, r.timing].filter(Boolean).join(' · ')}</span>
+                  </div>
+                ))}
+                {evs.map((ev, i) => (
+                  <div key={`e${i}`} className="day-info-row">
+                    <span className="day-info-k" style={{ color: PRIORITY_COLORS[ev.priority] || undefined }}>Event</span>
+                    <span dir="auto">
+                      {ev.title}
+                      {ev.kind !== 'event_day' ? ` (${ev.offset_value} ${ev.offset_unit} ${ev.kind === 'before' ? 'before' : 'after'})` : ''}
+                      {ev.event_type ? ` · ${ev.event_type}` : ''}
+                      {ev.notes ? ` · ${ev.notes}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+
           {/* Treatment day tooltip */}
           {treatmentTooltip && treatmentDates[treatmentTooltip.dateStr] && (
             <div style={{
