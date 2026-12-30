@@ -87,26 +87,45 @@ function parseIntervals(str) {
   try { return JSON.parse(str); } catch { return []; }
 }
 
-// ── Interval plan: warm-up once at the start, steps that repeat, cool-down once at the end ──
-const BLANK_ONCE = { on: false, duration: '', rpe: '', speed: '', incline: '' };
-const BLANK_STEP = () => ({ id: uid(), intensity: 'Moderate', duration: '', rpe: '', speed: '', incline: '' });
-const BLANK_PLAN = () => ({ warmup: { ...BLANK_ONCE }, steps: [], repeat: 1, cooldown: { ...BLANK_ONCE } });
+// ── Interval plan: parts in order, each done once or repeated N times ──────
+// e.g. Warm-up (once) → Work + Rest (×4) → Long rest (once) → Work + Rest (×4) → Cool-down (once)
+const BLANK_STEP = (intensity = 'Moderate') => ({ id: uid(), intensity, duration: '', rpe: '', speed: '', incline: '' });
+const BLANK_PART = (times = 1, intensity) => ({ id: uid(), times, steps: [BLANK_STEP(intensity)] });
+const BLANK_PLAN = () => ({ parts: [] });
+
+// Plans saved before parts existed ({ warmup, steps, repeat, cooldown }) open as parts
+function normalizePlan(saved) {
+  if (!saved) return BLANK_PLAN();
+  if (Array.isArray(saved.parts)) {
+    return { parts: saved.parts.map(pt => ({ ...pt, id: uid(), steps: (pt.steps || []).map(st => ({ ...st, id: uid() })) })) };
+  }
+  const parts = [];
+  if (saved.warmup?.on) parts.push({ id: uid(), times: 1, steps: [{ ...BLANK_STEP('Warm-up'), ...saved.warmup, id: uid(), intensity: 'Warm-up' }] });
+  if (saved.steps?.length) parts.push({ id: uid(), times: saved.repeat || 1, steps: saved.steps.map(st => ({ ...st, id: uid() })) });
+  if (saved.cooldown?.on) parts.push({ id: uid(), times: 1, steps: [{ ...BLANK_STEP('Cool-down'), ...saved.cooldown, id: uid(), intensity: 'Cool-down' }] });
+  return { parts };
+}
 
 function planHasContent(plan) {
-  return plan.warmup.on || plan.cooldown.on || plan.steps.length > 0;
+  return plan.parts.some(pt => pt.steps.length > 0);
+}
+
+function planCount(plan) {
+  return plan.parts.reduce((n, pt) => n + pt.steps.length * Math.max(1, Number(pt.times) || 1), 0);
 }
 
 function planToRows(plan) {
-  const row = (intensity, p) => ({
-    id: uid(), intensity, duration: p.duration || '', rpe: p.rpe || '', target_hr: '',
-    equipment: '', incline: p.incline || '', speed: p.speed || '', description: '',
-  });
   const rows = [];
-  if (plan.warmup.on) rows.push(row('Warm-up', plan.warmup));
-  for (let r = 0; r < Math.max(1, Number(plan.repeat) || 1); r++) {
-    for (const st of plan.steps) rows.push(row(st.intensity || 'Moderate', st));
+  for (const pt of plan.parts) {
+    for (let r = 0; r < Math.max(1, Number(pt.times) || 1); r++) {
+      for (const st of pt.steps) {
+        rows.push({
+          id: uid(), intensity: st.intensity || '', duration: st.duration || '', rpe: st.rpe || '', target_hr: '',
+          equipment: '', incline: st.incline || '', speed: st.speed || '', description: '',
+        });
+      }
+    }
   }
-  if (plan.cooldown.on) rows.push(row('Cool-down', plan.cooldown));
   return rows;
 }
 
@@ -284,63 +303,64 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
 
 // ── Interval plan editor ──────────────────────────────────────────────────────
 function IntervalPlanEditor({ plan, onChange }) {
-  const setOnce = (which, k, v) => onChange(p => ({ ...p, [which]: { ...p[which], [k]: v } }));
-  const setStep = (id, k, v) => onChange(p => ({ ...p, steps: p.steps.map(st => st.id === id ? { ...st, [k]: v } : st) }));
-  const addStep = () => onChange(p => ({ ...p, steps: [...p.steps, BLANK_STEP()] }));
-  const delStep = id => onChange(p => ({ ...p, steps: p.steps.filter(st => st.id !== id) }));
-
-  const fields = (val, set) => (
-    <div className="ivp-fields">
-      <label>Duration<input className="form-input" value={val.duration} placeholder="e.g. 5 min" onChange={e => set('duration', e.target.value)} /></label>
-      <label>RPE<input className="form-input" type="number" min="1" max="10" value={val.rpe} placeholder="1-10" onChange={e => set('rpe', e.target.value)} /></label>
-      <label>Speed<input className="form-input" value={val.speed} placeholder="e.g. 6 km/h" onChange={e => set('speed', e.target.value)} /></label>
-      <label>Incline<input className="form-input" value={val.incline} placeholder="e.g. 2%" onChange={e => set('incline', e.target.value)} /></label>
-    </div>
-  );
-  const once = (which, title) => (
-    <div className={`ivp-box${plan[which].on ? ' on' : ''}`}>
-      <label className="ivp-check">
-        <input type="checkbox" checked={plan[which].on} onChange={e => setOnce(which, 'on', e.target.checked)} />
-        {title}
-      </label>
-      {plan[which].on && fields(plan[which], (k, v) => setOnce(which, k, v))}
-    </div>
-  );
-  const total = (plan.warmup.on ? 1 : 0) + plan.steps.length * Math.max(1, Number(plan.repeat) || 1) + (plan.cooldown.on ? 1 : 0);
+  const setPart = (pid, k, v) => onChange(p => ({ ...p, parts: p.parts.map(pt => pt.id === pid ? { ...pt, [k]: v } : pt) }));
+  const setStep = (pid, sid, k, v) => onChange(p => ({ ...p, parts: p.parts.map(pt => pt.id !== pid ? pt
+    : { ...pt, steps: pt.steps.map(st => st.id === sid ? { ...st, [k]: v } : st) }) }));
+  const addStep = pid => onChange(p => ({ ...p, parts: p.parts.map(pt => pt.id === pid ? { ...pt, steps: [...pt.steps, BLANK_STEP()] } : pt) }));
+  const delStep = (pid, sid) => onChange(p => ({ ...p, parts: p.parts
+    .map(pt => pt.id === pid ? { ...pt, steps: pt.steps.filter(st => st.id !== sid) } : pt)
+    .filter(pt => pt.steps.length > 0) }));
+  const addPart = (times, intensity) => onChange(p => ({ ...p, parts: [...p.parts, BLANK_PART(times, intensity)] }));
+  const delPart = pid => onChange(p => ({ ...p, parts: p.parts.filter(pt => pt.id !== pid) }));
+  const total = planCount(plan);
 
   return (
     <div className="ivp">
       <div className="ivp-title">Intervals (optional)</div>
-      {once('warmup', 'Warm-up at the start (once)')}
-
-      <div className={`ivp-box${plan.steps.length ? ' on' : ''}`}>
-        <div className="ivp-check" style={{ cursor: 'default' }}>Steps that repeat</div>
-        {plan.steps.map((st, i) => (
-          <div key={st.id} className="ivp-step">
-            <div className="ivp-step-hd">
-              <span>Step {i + 1}</span>
-              <select className="form-input" value={st.intensity} onChange={e => setStep(st.id, 'intensity', e.target.value)}>
-                {INTENSITY_OPTIONS.filter(o => o !== 'Warm-up' && o !== 'Cool-down').map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <button type="button" className="int-del-btn" aria-label={`Delete step ${i + 1}`} onClick={() => delStep(st.id)}>✕</button>
-            </div>
-            {fields(st, (k, v) => setStep(st.id, k, v))}
+      {plan.parts.map((pt, pi) => (
+        <div key={pt.id} className="ivp-box on">
+          <div className="ivp-part-hd">
+            <span className="ivp-part-name">Part {pi + 1}</span>
+            <select className="form-input" value={Number(pt.times) > 1 ? 'repeat' : 'once'}
+              onChange={e => setPart(pt.id, 'times', e.target.value === 'once' ? 1 : Math.max(2, Number(pt.times) || 2))}>
+              <option value="once">Once</option>
+              <option value="repeat">Repeat</option>
+            </select>
+            {Number(pt.times) > 1 && (
+              <label className="ivp-repeat">
+                <input className="form-input" type="number" min="2" max="20" value={pt.times}
+                  onChange={e => setPart(pt.id, 'times', Math.max(2, parseInt(e.target.value) || 2))} />
+                times
+              </label>
+            )}
+            <button type="button" className="int-del-btn" style={{ marginLeft: 'auto' }} aria-label={`Delete part ${pi + 1}`} onClick={() => delPart(pt.id)}>✕</button>
           </div>
-        ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={addStep}>+ Add step</button>
-          {plan.steps.length > 0 && (
-            <label className="ivp-repeat">Repeat
-              <input className="form-input" type="number" min="1" max="20" value={plan.repeat}
-                onChange={e => onChange(p => ({ ...p, repeat: Math.max(1, parseInt(e.target.value) || 1) }))} />
-              times
-            </label>
-          )}
+          {pt.steps.map((st, si) => (
+            <div key={st.id} className="ivp-step">
+              <div className="ivp-step-hd">
+                <select className="form-input" value={st.intensity} onChange={e => setStep(pt.id, st.id, 'intensity', e.target.value)}>
+                  {INTENSITY_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {pt.steps.length > 1 && (
+                  <button type="button" className="int-del-btn" aria-label={`Delete step ${si + 1}`} onClick={() => delStep(pt.id, st.id)}>✕</button>
+                )}
+              </div>
+              <div className="ivp-fields">
+                <label>Duration<input className="form-input" value={st.duration} placeholder="e.g. 2 min" onChange={e => setStep(pt.id, st.id, 'duration', e.target.value)} /></label>
+                <label>RPE<input className="form-input" type="number" min="1" max="10" value={st.rpe} placeholder="1-10" onChange={e => setStep(pt.id, st.id, 'rpe', e.target.value)} /></label>
+                <label>Speed<input className="form-input" value={st.speed} placeholder="e.g. 6 km/h" onChange={e => setStep(pt.id, st.id, 'speed', e.target.value)} /></label>
+                <label>Incline<input className="form-input" value={st.incline} placeholder="e.g. 2%" onChange={e => setStep(pt.id, st.id, 'incline', e.target.value)} /></label>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="btn btn-ghost" style={{ fontSize: 13, marginTop: 6 }} onClick={() => addStep(pt.id)}>+ Add step to part {pi + 1}</button>
         </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => addPart(1, plan.parts.length ? 'Rest' : 'Warm-up')}>+ Once</button>
+        <button type="button" className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => addPart(4)}>+ Repeat</button>
       </div>
-
-      {once('cooldown', 'Cool-down at the end (once)')}
-      {total > 0 && <div className="ivp-total">{total} intervals in all</div>}
+      {total > 0 && <div className="ivp-total">{total} intervals in all, in this order</div>}
     </div>
   );
 }
@@ -374,9 +394,7 @@ export default function GlobalRulesPanel({
     const saved = getRuleForScope(loadRules(patient.id), level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
     setStrRule({ ...STR_BLANK, sets: saved.sets || '', reps: saved.reps || '', weight: saved.weight || '', rest: saved.rest_strength ?? saved.rest ?? '' });
     setAerRule({ ...AER_BLANK, duration: saved.duration || '', rest: saved.rest_aerobic ?? saved.rest ?? '' });
-    setPlan(saved.intervalPlan
-      ? { ...BLANK_PLAN(), ...saved.intervalPlan, steps: (saved.intervalPlan.steps || []).map(st => ({ ...st, id: uid() })) }
-      : BLANK_PLAN());
+    setPlan(normalizePlan(saved.intervalPlan));
   }, [level, bodyArea, weekType, exerciseId, dayKey, weekOffset, patient.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Strength values go to strength exercises and aerobic values to aerobic ones,

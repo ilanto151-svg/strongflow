@@ -919,3 +919,6 @@ select.form-input{cursor:pointer}
 .ivp-repeat input{width:70px}
 .ivp-total{font-size:13px;color:var(--gray-500);margin-top:2px}
 @media (max-width:600px){ .ivp-fields{grid-template-columns:1fr 1fr} }
+.ivp-part-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ivp-part-hd select{width:auto}
+.ivp-part-name{font-size:14px;font-weight:700;color:var(--gray-800)}
