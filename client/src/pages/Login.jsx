@@ -160,11 +160,11 @@ export default function Login() {
             <div className="splash-prompt">Who are you?</div>
             <button className="role-card" onClick={() => { setError(''); go(isSetup ? 't-login' : 't-setup'); }}>
               <div className="role-icon t"><Icon name="stethoscope" size={26} /></div>
-              <div><div className="role-title">Therapist</div><div className="role-desc">Build exercise plans and manage your patients</div></div>
+              <div className="role-title">Therapist</div>
             </button>
             <button className="role-card" onClick={() => go('patient')}>
               <div className="role-icon p"><Icon name="activity" size={26} /></div>
-              <div><div className="role-title">Patient</div><div className="role-desc">View your plan and complete your daily check-in</div></div>
+              <div className="role-title">Patient</div>
             </button>
           </div>
         )}
