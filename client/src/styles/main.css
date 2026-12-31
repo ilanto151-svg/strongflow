@@ -1269,3 +1269,83 @@ h1,h2,h3{letter-spacing:-.01em}
 .str-stat-edit.changed .str-stat-in{color:var(--c-amber-text);border-bottom-color:var(--c-amber)}
 .str-stat-edit.changed small{color:var(--c-amber-text)}
 .str-stat-eq b{font-size:17px;font-weight:700;color:var(--gray-900);max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+
+/* Check-in report list: effort lines, one exercise table, the patient's note */
+.rp-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--c-line)}
+.rp-effort{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:15px;color:var(--gray-700);line-height:1.6}
+.rp-effort b{font-size:18px;font-weight:800;color:var(--gray-900)}
+.rp-effort-k{font-weight:700;color:var(--gray-900)}
+.rp-effort.up .rp-effort-v,.rp-effort.up .rp-effort-d{color:var(--c-red-text)}
+.rp-effort.down .rp-effort-v,.rp-effort.down .rp-effort-d{color:var(--c-cyan-text)}
+.rp-effort.ok .rp-effort-v{color:var(--c-lime-text)}
+.rp-effort-d{font-weight:700}
+.rp-arrow{color:var(--gray-400)}
+.rp-muted{color:var(--gray-400)}
+.rp-head{font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:6px}
+.rp-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rp-table th{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;text-align:center;padding:4px 4px 6px}
+.rp-table th:first-child{text-align:start}
+.rp-table td{padding:9px 4px;border-top:1px solid var(--c-line);vertical-align:middle}
+.rp-name{font-weight:600;color:var(--gray-900);font-size:15px;display:flex;align-items:center;gap:8px}
+.rp-tick{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--c-line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.rp-tick.on{background:var(--c-lime);border-color:var(--c-lime);color:#000}
+.rp-v{text-align:center;font-size:18px;font-weight:800;color:var(--gray-900);white-space:nowrap}
+.rp-v small{font-size:12px;font-weight:600;color:var(--gray-500)}
+.rp-v.chg{color:var(--c-amber-text)}
+.rp-sub td{border-top:none;padding-top:0;font-size:13px;color:var(--gray-500)}
+.rp-sub td:first-child{padding-inline-start:28px}
+.rp-sub .rp-v{font-size:15px}
+.rp-removed{color:var(--c-red-text);font-weight:600}
+.rp-added{color:var(--c-lime-text);font-weight:600}
+.rp-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--c-line);font-size:14px;color:var(--gray-700)}
+.rp-note b{color:var(--gray-900)}
+
+/* Plan screen: Add Exercise, Select and Rules as one row of same-size buttons */
+.plan-actions{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+.plan-actions .btn{flex:1 1 auto;min-height:48px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:none}
+.plan-actions .btn-primary{flex-grow:1.4}
+.btn-soft{background:var(--c-card);color:var(--gray-900);border:1px solid var(--c-line)}
+.btn-soft:hover{background:var(--c-surface-2);opacity:1}
+.btn-soft svg{color:var(--gray-500)}
+@media (max-width:380px){.plan-actions .btn{padding:0 10px;font-size:14px}}
+
+/* Plan screen exercise card: the patient's numbers in a small table, no bordered pills */
+.pc-done{flex:none;width:18px;height:18px;border-radius:50%;background:var(--c-lime);color:#000;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.pc-table{margin-top:8px;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:220px}
+.pc-table th,.pc-table td{padding:3px 10px 3px 0;text-align:start}
+.pc-table thead th{font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px}
+.pc-table tbody th{font-size:12px;font-weight:600;color:var(--gray-500);padding-inline-end:14px}
+.pc-table td{font-size:16px;font-weight:800;color:var(--gray-900);min-width:48px}
+.pc-table .pc-plan td{font-size:14px;font-weight:600;color:var(--gray-500)}
+.pc-table td.chg{color:var(--c-amber-text)}
+.pc-table.seen td.chg{color:var(--gray-900)}
+.pc-notes{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.pc-note{font-size:13px;font-weight:600;color:var(--c-amber-text)}
+.pc-note.removed{color:var(--c-red-text)}
+.pc-note.added{color:var(--c-lime-text)}
+.pc-note.rpe{color:var(--gray-700)}
+.pc-notes.seen .pc-note{color:var(--gray-500);font-weight:500}
+.pc-seen{font-size:11px;color:var(--gray-500);margin-top:4px}
+
+/* Manage Patients on a phone held upright: each patient is a card, nothing cut off on the right */
+@media (max-width:640px){
+  .pm-table thead{display:none}
+  .pm-table,.pm-table tbody{display:block}
+  .pm-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:14px 16px;border-bottom:1px solid var(--c-line)}
+  .pm-table tr:last-child{border-bottom:none}
+  .pm-table tr:hover td{background:none}
+  .pm-table td{display:block;padding:0;border:none;min-width:0}
+  .pm-table td.pm-who{grid-column:1 / -1}
+  .pm-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+  .pm-table td.pm-diag{max-width:none!important;white-space:normal!important}
+  .pm-table td:nth-child(3){display:none}
+  .pm-table td.pm-actions{grid-column:1 / -1;border-top:1px solid var(--c-line);padding-top:10px}
+}
+
+/* Patient Changes: Apply to plan / Keep plan under each change */
+.pchg-actions{display:flex;gap:8px;margin-top:10px}
+.pchg-actions .btn{min-height:40px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:none}
+.pchg-actions .btn:disabled{opacity:.6;cursor:default}
+.pchg-hint{font-size:12px;color:var(--gray-500);margin-top:6px}
+.pchg-done{font-size:13px;font-weight:600;color:var(--c-lime-text);margin-top:8px}
+.pchg-err{font-size:12px;font-weight:600;color:var(--c-red-text);margin-top:6px}

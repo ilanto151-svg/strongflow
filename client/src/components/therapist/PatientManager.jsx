@@ -94,7 +94,7 @@ export default function PatientManager({ onPatientsChanged }) {
             <tbody>
               {patients.map(p => (
                 <tr key={p.id}>
-                  <td>
+                  <td className="pm-who">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--blue-bg)', color: 'var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
                         {initials(p.name)}
@@ -105,10 +105,10 @@ export default function PatientManager({ onPatientsChanged }) {
                       </div>
                     </div>
                   </td>
-                  <td>{dobToAge(p.dob)}</td>
-                  <td>{p.phone || '—'}</td>
-                  <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.diagnosis || '—'}</td>
-                  <td>
+                  <td data-label="Age">{dobToAge(p.dob)}</td>
+                  <td data-label="Phone">{p.phone || '—'}</td>
+                  <td data-label="Diagnosis" className="pm-diag" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.diagnosis || '—'}</td>
+                  <td data-label="Status">
                     <span className={`status-badge ${p.status === 'active' ? 'status-active' : 'status-inactive'}`}>
                       {p.status === 'active' ? '● Active' : '○ Inactive'}
                     </span>
@@ -116,7 +116,7 @@ export default function PatientManager({ onPatientsChanged }) {
                       {p.pin_reset_requested_at ? 'Forgot code' : p.has_pin ? 'Code set' : 'No code yet'}
                     </div>
                   </td>
-                  <td>
+                  <td className="pm-actions">
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button className="icon-btn" title="Medical calendar (events and treatment cycles)" onClick={() => setCalendarPatient(p)}><Icon name="medical" size={18} /></button>
                       {p.has_pin && (

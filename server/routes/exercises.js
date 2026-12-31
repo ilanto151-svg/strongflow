@@ -810,4 +810,86 @@ router.post('/:src_pid/cross-copy-week', authTherapist, async (req, res, next) =
   } catch (err) { next(err); }
 });
 
+// ── Apply the patient's numbers to the plan ──────────────────────────────────
+// The patient changed sets / reps / weight on one day. The therapist taps "Apply to plan":
+// the same exercise on every later day already in the plan takes the patient's numbers.
+// The day the patient reported stays as it was (it is the record of what was planned),
+// and the change is marked as seen.
+router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) => {
+  try {
+    const { pid, iid } = req.params;
+    const allowed = await canAccessTherapist(req.user.id, pid);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden' });
+
+    const dayKey = Number(req.body && req.body.day_key);
+    if (!Number.isInteger(dayKey)) return res.status(400).json({ error: 'day_key required' });
+
+    const exQ = await pool.query(
+      'SELECT * FROM exercises WHERE patient_id = $1 AND instance_id = $2 AND day_key = $3 LIMIT 1',
+      [pid, iid, dayKey]);
+    const ex = exQ.rows[0];
+    if (!ex) return res.status(404).json({ error: 'Exercise not found' });
+
+    const repQ = await pool.query(
+      'SELECT session_data, acked_changes FROM reports WHERE patient_id = $1 AND day_key = $2 LIMIT 1',
+      [pid, dayKey]);
+    const rep = repQ.rows[0];
+    let entry = null;
+    try { entry = rep && rep.session_data ? JSON.parse(rep.session_data)[iid] : null; } catch { entry = null; }
+    if (!entry) return res.status(400).json({ error: 'The patient did not report this exercise' });
+
+    const blank = v => v == null || String(v).trim() === '';
+    const fields = {};
+    if (Array.isArray(entry.set_data) && entry.set_data.length > 0) {
+      let planned = [];
+      try { planned = ex.set_overrides ? JSON.parse(ex.set_overrides) : []; } catch { planned = []; }
+      const sets = entry.set_data
+        .map((s, i) => {
+          if (s.removed) return null;
+          const p = planned[i] || {};
+          return {
+            ...p,
+            reps: blank(s.reps) ? (p.reps == null ? '' : p.reps) : String(s.reps),
+            weight: blank(s.weight) ? (p.weight == null ? '' : p.weight) : String(s.weight),
+          };
+        })
+        .filter(Boolean);
+      if (sets.length === 0) return res.status(400).json({ error: 'No sets to apply' });
+      fields.set_overrides = JSON.stringify(sets);
+      fields.sets = String(sets.length);
+    } else {
+      ['sets', 'reps', 'weight'].forEach(k => { if (!blank(entry[k])) fields[k] = String(entry[k]).trim(); });
+    }
+    const cols = Object.keys(fields);
+    if (cols.length === 0) return res.status(400).json({ error: 'Nothing to apply' });
+
+    // Column names come only from the fixed list above, never from the request.
+    const assign = cols.map((c, i) => c + ' = $' + (i + 1)).join(', ');
+    const n = cols.length;
+    const upd = await pool.query(
+      'UPDATE exercises SET ' + assign +
+      ' WHERE patient_id = $' + (n + 1) + ' AND type = $' + (n + 2) +
+      ' AND lower(trim(name)) = lower(trim($' + (n + 3) + ')) AND day_key > $' + (n + 4) +
+      ' RETURNING day_key',
+      [...cols.map(c => fields[c]), pid, ex.type, ex.name, dayKey]);
+
+    // Mark the change as seen on the reported day
+    let acked = {};
+    try { acked = rep.acked_changes ? JSON.parse(rep.acked_changes) : {}; } catch { acked = {}; }
+    acked[iid] = new Date().toISOString();
+    await pool.query('UPDATE reports SET acked_changes = $1 WHERE patient_id = $2 AND day_key = $3',
+      [JSON.stringify(acked), pid, dayKey]);
+
+    res.json({
+      ok: true,
+      updated: upd.rowCount,
+      day_keys: [...new Set(upd.rows.map(r => r.day_key))].sort((a, b) => a - b),
+      applied: fields,
+      acked_changes: acked,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
