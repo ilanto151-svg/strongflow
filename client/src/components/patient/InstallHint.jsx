@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { track } from '../../utils/usage';
+import Icon from '../shared/Icon';
 
 // Small, dismissible tip that shows patients how to add StrongFlow to the home screen.
 // Hidden when the app is already installed (opened from the icon) or after "Not now".
@@ -49,21 +50,20 @@ export default function InstallHint() {
 
   return (
     <div className="pwa-banner">
-      <span style={{ fontSize: 22 }}>📲</span>
-      <div style={{ flex: 1 }}>
-        <strong>Add StrongFlow to your home screen</strong>
-        <div style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 2 }}>
+      <span className="pwa-icon"><Icon name="phone" size={20} /></span>
+      <div className="pwa-text">
+        <strong>Add to home screen</strong>
+        <div className="pwa-sub">
           {ios
             ? <>
-                {isInAppBrowser() && <>First open this page in <b>Safari</b>. </>}
-                In Safari, tap <b>Share ⬆︎</b>. If you don't see it, tap the <b>⋯</b> or <b>☰</b> menu next to the address, then <b>Share</b>.
-                Then choose <b>Add to Home Screen</b>, open StrongFlow from the new icon and sign in once.
+                {isInAppBrowser() && <>Open this page in <b>Safari</b> first. </>}
+                Tap <b>Share</b> (or <b>⋯</b>, then Share), then <b>Add to Home Screen</b>, and open StrongFlow from the new icon.
               </>
-            : <>Open it like an app, full screen, with your plan available offline.</>}
+            : <>Opens like an app, also offline</>}
         </div>
       </div>
-      {!ios && <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={install}>Install</button>}
-      <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={dismiss}>Not now</button>
+      {!ios && <button className="btn btn-primary" onClick={install}>Install</button>}
+      <button className="pwa-close" aria-label="Not now" onClick={dismiss}><Icon name="close" size={16} /></button>
     </div>
   );
 }

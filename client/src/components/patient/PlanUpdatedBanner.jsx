@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../../utils/api';
 import { track } from '../../utils/usage';
+import Icon from '../shared/Icon';
 
 // Shown at the top when the therapist pressed "plan updated" and the patient hasn't closed it yet.
 // Works for every patient, also those who didn't turn on notifications.
@@ -31,9 +32,9 @@ export default function PlanUpdatedBanner({ onPlanUpdated }) {
 
   return (
     <div className="pwa-banner pwa-banner-plan">
-      <span style={{ fontSize: 22 }}>📋</span>
-      <div style={{ flex: 1 }}><strong>Your exercise plan was updated.</strong></div>
-      <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={dismiss}>OK</button>
+      <span className="pwa-icon"><Icon name="plan" size={20} /></span>
+      <div className="pwa-text"><strong>Your plan was updated</strong></div>
+      <button className="btn btn-primary" onClick={dismiss}>OK</button>
     </div>
   );
 }

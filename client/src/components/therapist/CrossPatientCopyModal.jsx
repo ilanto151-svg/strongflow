@@ -217,7 +217,7 @@ export default function CrossPatientCopyModal({
             {mode === 'week' ? weekLabel(toWeek) : dayLabel(dstDayKey)}
           </div>
           {copyMode === 'replace' && (
-            <div style={{ color: 'var(--c-red-text)', fontSize: 11, marginTop: 4, fontWeight: 600 }}>
+            <div style={{ color: 'var(--c-red-text)', fontSize: 12, marginTop: 4, fontWeight: 600 }}>
               Existing exercises on the target day will be deleted.
             </div>
           )}

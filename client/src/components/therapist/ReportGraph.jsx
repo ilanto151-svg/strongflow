@@ -157,29 +157,29 @@ function MarkerTooltip({ tip }) {
     }}>
       {tip.type === 'treatment' ? (
         <>
-          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--c-red-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--c-red-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
             Treatment day
           </div>
           {tip.items.map((tx, i) => (
             <div key={i} style={{ marginBottom: i < tip.items.length - 1 ? 8 : 0 }}>
               <div style={{ fontWeight: 700, fontSize: 13 }}>{tx.name}</div>
               {tx.treatment_type && (
-                <div style={{ color: 'var(--c-muted)', fontSize: 11, marginTop: 1 }}>{tx.treatment_type}</div>
+                <div style={{ color: 'var(--c-muted)', fontSize: 12, marginTop: 1 }}>{tx.treatment_type}</div>
               )}
               {tx.duration_days > 1 && (
-                <div style={{ color: 'var(--c-red-line)', fontSize: 11, fontWeight: 600, marginTop: 2 }}>
+                <div style={{ color: 'var(--c-red-line)', fontSize: 12, fontWeight: 600, marginTop: 2 }}>
                   Day {tx.day_of_span} of {tx.duration_days}
                 </div>
               )}
               {tx.notes && (
-                <div style={{ color: 'var(--c-line-2)', fontSize: 11, marginTop: 3, fontStyle: 'italic' }}>{tx.notes}</div>
+                <div style={{ color: 'var(--c-line-2)', fontSize: 12, marginTop: 3, fontStyle: 'italic' }}>{tx.notes}</div>
               )}
             </div>
           ))}
         </>
       ) : (
         <>
-          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--c-amber-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--c-amber-line)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 7 }}>
             Reminder
           </div>
           {tip.items.map((rm, i) => (
@@ -187,15 +187,15 @@ function MarkerTooltip({ tip }) {
               {rm.message && (
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{rm.message}</div>
               )}
-              <div style={{ color: 'var(--c-muted)', fontSize: 11, marginTop: 1 }}>{rm.treatment_name}</div>
+              <div style={{ color: 'var(--c-muted)', fontSize: 12, marginTop: 1 }}>{rm.treatment_name}</div>
               {rm.timing && (
-                <div style={{ color: 'var(--c-amber-text)', fontSize: 11, marginTop: 2 }}>· {rm.timing}</div>
+                <div style={{ color: 'var(--c-amber-text)', fontSize: 12, marginTop: 2 }}>· {rm.timing}</div>
               )}
             </div>
           ))}
         </>
       )}
-      <div style={{ fontSize: 10, color: 'var(--c-muted)', marginTop: 7, borderTop: '1px solid var(--c-text-2)', paddingTop: 5 }}>
+      <div style={{ fontSize: 12, color: 'var(--c-muted)', marginTop: 7, borderTop: '1px solid var(--c-text-2)', paddingTop: 5 }}>
         {date}
       </div>
     </div>
@@ -281,7 +281,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           </g>
         ))}
 
-        {/* ── Treatment markers (red dashed, 🎗️; subtle = faint) ───────── */}
+        {/* ── Treatment markers (red dashed, ribbon icon; subtle = faint) ───────── */}
         {txMarkers.map((m, i) => {
           const isSubtle = markerMode(m.items) === 'subtle';
           return (
@@ -301,7 +301,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           );
         })}
 
-        {/* ── Reminder markers (amber dashed, 🔔, offset +2px) ─────────── */}
+        {/* ── Reminder markers (amber dashed, bell icon, offset +2px) ─────────── */}
         {rmMarkers.map((m, i) => {
           const rx = m.x + 2; // slight offset so both are visible on same-day overlap
           return (
@@ -392,7 +392,7 @@ function LineChart({ points, color, period, treatmentDates, reminderDates, pause
           boxShadow: '0 4px 16px rgba(0,0,0,.25)',
         }}>
           <div>{tip.value} / 10</div>
-          <div style={{ fontSize: 10, fontWeight: 400, color: 'var(--c-muted)', marginTop: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--c-muted)', marginTop: 1 }}>
             {tip.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
           </div>
         </div>
@@ -488,18 +488,18 @@ export default function ReportGraph({ patient, reports }) {
               <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
                 {trendVal !== null && (
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>TREND</div>
+                    <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>TREND</div>
                     <div style={{ fontSize: 16, fontWeight: 800, color: trendColor }}>
                       {trendIcon} {Math.abs(trendVal)}
                     </div>
                   </div>
                 )}
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>AVG</div>
+                  <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>AVG</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{avg ?? '—'}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>LAST</div>
+                  <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>LAST</div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: m.color }}>{last ?? '—'}</div>
                 </div>
               </div>
@@ -528,7 +528,7 @@ export default function ReportGraph({ patient, reports }) {
             return (
               <>
                 {hasStandard && (
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <svg width="18" height="12" style={{ flexShrink: 0 }}>
                       <line x1="0" y1="6" x2="18" y2="6" stroke="var(--c-red-line)" strokeWidth="1.5" strokeDasharray="4,3" />
                     </svg>
@@ -536,7 +536,7 @@ export default function ReportGraph({ patient, reports }) {
                   </span>
                 )}
                 {hasSubtle && (
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <svg width="18" height="12" style={{ flexShrink: 0 }}>
                       <line x1="0" y1="6" x2="18" y2="6" stroke="rgba(252,165,165,0.3)" strokeWidth="1" strokeDasharray="2,5" />
                     </svg>
@@ -547,7 +547,7 @@ export default function ReportGraph({ patient, reports }) {
             );
           })()}
           {rmCount > 0 && (
-            <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
                 <line x1="0" y1="6" x2="18" y2="6" stroke="var(--c-amber-line)" strokeWidth="1.5" strokeDasharray="3,3" />
               </svg>
@@ -555,7 +555,7 @@ export default function ReportGraph({ patient, reports }) {
             </span>
           )}
           {pauseCount > 0 && (
-            <span style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5 }}>
               <svg width="18" height="12" style={{ flexShrink: 0 }}>
                 <rect x="0" y="1" width="18" height="10" fill="var(--c-muted)" fillOpacity="0.15" stroke="var(--c-muted)" strokeWidth="0.5" />
               </svg>

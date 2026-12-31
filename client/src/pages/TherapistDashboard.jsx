@@ -88,12 +88,12 @@ export default function TherapistDashboard() {
           {editingName ? (
             <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
               <input className="form-input" value={nameInput} onChange={e => setNameInput(e.target.value)} style={{ fontSize: 13 }} />
-              <button className="btn btn-primary" style={{ padding: '5px 10px', fontSize: 12 }} onClick={saveName}>✓</button>
-              <button className="btn btn-ghost" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => { setNameInput(tname); setEditingName(false); }}>✕</button>
+              <button className="btn btn-primary" style={{ padding: '5px 10px', fontSize: 12 }} onClick={saveName} aria-label="Save name"><Icon name="check" size={15} /></button>
+              <button className="btn btn-ghost" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => { setNameInput(tname); setEditingName(false); }} aria-label="Cancel"><Icon name="close" size={15} /></button>
             </div>
           ) : (
             <button className="sidebar-name-btn" onClick={() => setEditingName(true)} title="Click to edit name">
-              {tname} ✏️
+              {tname} <Icon name="edit" size={14} style={{ color: 'var(--gray-400)' }} />
             </button>
           )}
 

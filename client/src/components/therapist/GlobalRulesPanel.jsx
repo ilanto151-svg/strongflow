@@ -292,7 +292,7 @@ function ConflictModal({ willFill, willConflict, onApplyAll, onKeepExisting, onC
           {willFill.length} other exercise{willFill.length !== 1 ? 's' : ''} with empty fields will also be filled.
         </div>
       )}
-      <div style={{ marginTop: 12, fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+      <div style={{ marginTop: 12, fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.5 }}>
         <strong>Keep existing</strong> — only fill exercises that have empty fields.<br />
         <strong>Apply to all</strong> — overwrite all conflicting exercises with the rule values.<br />
         <strong>Choose one by one</strong> — decide per exercise.
@@ -499,7 +499,7 @@ export default function GlobalRulesPanel({
         {/* ── Strength section ── */}
         {showStrength && (
           <>
-            <div style={{ margin: '12px 0 6px', fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+            <div style={{ margin: '12px 0 6px', fontSize: 12, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
               Strength exercises
             </div>
             <div className="ex-grid" style={{ marginBottom: 8 }}>
@@ -514,7 +514,7 @@ export default function GlobalRulesPanel({
         {/* ── Aerobic section ── */}
         {showAerobic && (
           <>
-            <div style={{ marginBottom: 6, fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+            <div style={{ marginBottom: 6, fontSize: 12, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
               Aerobic / Other exercises
             </div>
             <div className="ex-grid" style={{ marginBottom: 10 }}>
@@ -556,7 +556,7 @@ export default function GlobalRulesPanel({
           </div>
         )}
 
-        <div style={{ marginTop: 12, fontSize: 11, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+        <div style={{ marginTop: 12, fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.5 }}>
           Fills only <strong>empty</strong> fields. If an exercise already has a value, you are asked first.
         </div>
       </Modal>

@@ -339,14 +339,14 @@ export default function ClinicalEvents({ patient }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{ev.title}</span>
-                  {ev.event_type && <span style={{ fontSize: 11, background: 'var(--c-surface-2)', color: 'var(--gray-600)', borderRadius: 6, padding: '1px 7px' }}>{ev.event_type}</span>}
-                  <span style={{ fontSize: 11, background: pm.bg, color: pm.color, border: `1px solid ${pm.border}`, borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                  {ev.event_type && <span style={{ fontSize: 12, background: 'var(--c-surface-2)', color: 'var(--gray-600)', borderRadius: 6, padding: '1px 7px' }}>{ev.event_type}</span>}
+                  <span style={{ fontSize: 12, background: pm.bg, color: pm.color, border: `1px solid ${pm.border}`, borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                     {pm.label}
                   </span>
-                  <span style={{ fontSize: 11, background: ev.is_active ? 'var(--c-lime-bg)' : 'var(--c-surface-2)', color: ev.is_active ? 'var(--c-lime-text)' : 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                  <span style={{ fontSize: 12, background: ev.is_active ? 'var(--c-lime-bg)' : 'var(--c-surface-2)', color: ev.is_active ? 'var(--c-lime-text)' : 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                     {ev.is_active ? '● Active' : '○ Inactive'}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>
+                  <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>
                     {ev.event_mode === 'one_time' ? 'One-time' : `Every ${ev.recurrence_frequency_value} ${ev.recurrence_frequency_unit}`}
                   </span>
                 </div>

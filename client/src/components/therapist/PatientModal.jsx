@@ -238,7 +238,7 @@ export default function PatientModal({ initial, onSave, onClose }) {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>{fmtDate(entry.date)}</span>
-                  <button className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => openEdit(entry)}>
+                  <button className="btn btn-ghost" style={{ fontSize: 12, padding: '2px 8px' }} onClick={() => openEdit(entry)}>
                     Edit
                   </button>
                 </div>

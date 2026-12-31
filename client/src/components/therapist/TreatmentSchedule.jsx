@@ -333,7 +333,7 @@ function RuleForm({ initial, onSave, onCancel }) {
     <div style={{ background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)', borderRadius: 10, padding: 12, marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'flex-end' }}>
         <div>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Timing</label>
+          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Timing</label>
           <select className="form-input" value={form.trigger_type} onChange={e => set('trigger_type', e.target.value)} style={{ fontSize: 13 }}>
             <option value="before">Before treatment</option>
             <option value="on">On treatment day</option>
@@ -344,11 +344,11 @@ function RuleForm({ initial, onSave, onCancel }) {
         {needsOffset && (
           <>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Amount</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Amount</label>
               <input className="form-input" type="number" min="1" value={form.offset_value} onChange={e => set('offset_value', +e.target.value)} style={{ width: 60, fontSize: 13 }} />
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Unit</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Unit</label>
               <select className="form-input" value={form.offset_unit} onChange={e => set('offset_unit', e.target.value)} style={{ fontSize: 13 }}>
                 <option value="days">days</option>
                 <option value="weeks">weeks</option>
@@ -358,7 +358,7 @@ function RuleForm({ initial, onSave, onCancel }) {
         )}
       </div>
       <div style={{ marginBottom: 8 }}>
-        <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Reminder Message *</label>
+        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-600)', display: 'block', marginBottom: 2 }}>Reminder Message *</label>
         <textarea className="form-input" rows={2} value={form.message} onChange={e => set('message', e.target.value)}
           placeholder="e.g. Reduce back exercises and avoid long sessions" />
       </div>
@@ -482,23 +482,23 @@ export default function TreatmentSchedule({ patient }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{t.name}</span>
                   {t.treatment_type && (
-                    <span style={{ fontSize: 11, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>{t.treatment_type}</span>
+                    <span style={{ fontSize: 12, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>{t.treatment_type}</span>
                   )}
                   {isPaused ? (
-                    <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 12, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       Paused
                     </span>
                   ) : t.is_active ? (
-                    <span style={{ fontSize: 11, background: 'var(--c-lime-bg)', color: 'var(--c-lime-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 12, background: 'var(--c-lime-bg)', color: 'var(--c-lime-text)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       ● Active
                     </span>
                   ) : (
-                    <span style={{ fontSize: 11, background: 'var(--c-surface-2)', color: 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 12, background: 'var(--c-surface-2)', color: 'var(--gray-500)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       ○ Inactive
                     </span>
                   )}
                   {t.display_mode && t.display_mode !== 'standard' && (
-                    <span style={{ fontSize: 11, background: DISPLAY_MODE_META[t.display_mode]?.bg, color: DISPLAY_MODE_META[t.display_mode]?.color, borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
+                    <span style={{ fontSize: 12, background: DISPLAY_MODE_META[t.display_mode]?.bg, color: DISPLAY_MODE_META[t.display_mode]?.color, borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>
                       {DISPLAY_MODE_META[t.display_mode]?.badge} {DISPLAY_MODE_META[t.display_mode]?.label}
                     </span>
                   )}
@@ -582,7 +582,7 @@ export default function TreatmentSchedule({ patient }) {
                               {triggerDesc(rule)}
                             </div>
                             <div style={{ fontSize: 13, color: 'var(--gray-700)' }}>{rule.message}</div>
-                            <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>
+                            <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
                               {rule.repeat_each_cycle ? 'Repeats every cycle' : 'One-time'}
                               {!rule.is_active && ' · Inactive'}
                             </div>

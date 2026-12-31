@@ -1,3 +1,4 @@
+import Icon from '../shared/Icon';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { formatSeconds } from '../../utils/duration';
 import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
@@ -162,11 +163,11 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
           <button className="ex-timer-size" onClick={toggleFull}
             aria-label={full ? 'Small timer' : 'Full screen timer'}>{full ? 'Small' : 'Full screen'}</button>
-          <button className="ex-timer-close" style={{ fontSize: 18 }} onClick={toggleVoice}
-            aria-label={voice ? 'Turn voice off' : 'Turn voice on'} title={voice ? 'Voice on' : 'Voice off'}>
-            {voice ? '🔊' : '🔇'}
+          <button className="ex-timer-size ex-timer-sound" onClick={toggleVoice} aria-pressed={voice}
+            aria-label={voice ? 'Turn sound off' : 'Turn sound on'}>
+            <Icon name={voice ? 'sound' : 'soundOff'} size={15} />{voice ? 'Sound on' : 'Sound off'}
           </button>
-          <button className="ex-timer-close" onClick={close} aria-label="Close timer">×</button>
+          <button className="ex-timer-close" onClick={close} aria-label="Close timer"><Icon name="close" size={18} /></button>
         </div>
       </div>
 
@@ -207,15 +208,15 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         ) : (
           <>
             {running
-              ? <button className="btn btn-primary" onClick={pause}>❚❚ Pause</button>
-              : <button className="btn btn-primary" onClick={resume}>▶ Resume</button>}
+              ? <button className="btn btn-primary" onClick={pause}><Icon name="pause" size={16} /> Pause</button>
+              : <button className="btn btn-primary" onClick={resume}><Icon name="play" size={16} /> Resume</button>}
             <button className="btn btn-ghost" onClick={reset}>Reset</button>
             {multi && idx < steps.length - 1 && <button className="btn btn-ghost" onClick={skip}>Skip ▶▶</button>}
           </>
         )}
       </div>
 
-      {running && screenOn && <div className="ex-timer-note">🔆 Screen stays on while the timer runs</div>}
+      {running && screenOn && <div className="ex-timer-note"><Icon name="sun" size={15} /> Screen stays on</div>}
     </div>
   );
 }

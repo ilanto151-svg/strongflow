@@ -662,7 +662,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                         return (
                           <div key={ex.instance_id} style={{ fontSize: 13, color: 'var(--c-amber-text)', marginBottom: 3 }}>
                             <strong>{ex.name}:</strong> {parts.join(' × ')}
-                            <span style={{ fontSize: 11, color: 'var(--c-amber-text)', marginLeft: 6 }}>({dateLabel})</span>
+                            <span style={{ fontSize: 12, color: 'var(--c-amber-text)', marginLeft: 6 }}>({dateLabel})</span>
                           </div>
                         );
                       })}
@@ -1013,14 +1013,14 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                             {ex.equipment && <span dir="auto" style={{ fontSize: 13, color: 'var(--gray-900)' }}><span style={{ color: 'var(--gray-500)' }}>Equipment</span> {ex.equipment}</span>}
                             {equipLabels.map(label => (
                               <span key={label} style={{
-                                fontSize: 11, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)',
+                                fontSize: 12, background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)',
                                 border: '1px solid var(--c-cyan-line)', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 500, whiteSpace: 'nowrap',
                               }}>{label}</span>
                             ))}
                             {aerEquip?.incline && (
                               <span style={{
-                                fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
+                                fontSize: 12, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
                                 border: '1px solid var(--c-amber-line)', borderRadius: 8,
                                 padding: '1px 7px', fontWeight: 600, whiteSpace: 'nowrap',
                               }}>Incline {aerEquip.incline}</span>
