@@ -125,7 +125,7 @@ export default function Reports({ patient }) {
                         const tone    = diff == null ? '' : diff > 1 ? ' up' : diff < -1 ? ' down' : ' ok';
                         return (
                           <div key={type || 'all'} className={`rp-effort${tone}`}>
-                            <span className="rp-effort-k">Effort{type ? ` · ${type[0].toUpperCase()}${type.slice(1)}` : ''}:</span>
+                            <span className="rp-effort-k">RPE{type ? ` · ${type[0].toUpperCase()}${type.slice(1)}` : ''}:</span>
                             {planned != null && <span>planned <b>{planned}</b></span>}
                             {planned != null && actual != null && <span className="rp-arrow">→</span>}
                             {actual != null
@@ -207,7 +207,7 @@ function ExerciseRows({ ex }) {
   const effort = (ex.p_rpe != null || ex.actual_rpe) && (
     <tr className="rp-sub">
       <td colSpan={4}>
-        Effort: {ex.p_rpe != null && <>planned <b>{ex.p_rpe}</b></>}
+        RPE: {ex.p_rpe != null && <>planned <b>{ex.p_rpe}</b></>}
         {ex.p_rpe != null && ex.actual_rpe && ' → '}
         {ex.actual_rpe ? <>reported <b>{ex.actual_rpe}</b></> : <span className="rp-muted"> not reported</span>}
       </td>

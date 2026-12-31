@@ -1326,3 +1326,18 @@ h1,h2,h3{letter-spacing:-.01em}
 .pc-note.rpe{color:var(--gray-700)}
 .pc-notes.seen .pc-note{color:var(--gray-500);font-weight:500}
 .pc-seen{font-size:11px;color:var(--gray-500);margin-top:4px}
+
+/* Manage Patients on a phone held upright: each patient is a card, nothing cut off on the right */
+@media (max-width:640px){
+  .pm-table thead{display:none}
+  .pm-table,.pm-table tbody{display:block}
+  .pm-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:14px 16px;border-bottom:1px solid var(--c-line)}
+  .pm-table tr:last-child{border-bottom:none}
+  .pm-table tr:hover td{background:none}
+  .pm-table td{display:block;padding:0;border:none;min-width:0}
+  .pm-table td.pm-who{grid-column:1 / -1}
+  .pm-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+  .pm-table td.pm-diag{max-width:none!important;white-space:normal!important}
+  .pm-table td:nth-child(3){display:none}
+  .pm-table td.pm-actions{grid-column:1 / -1;border-top:1px solid var(--c-line);padding-top:10px}
+}
