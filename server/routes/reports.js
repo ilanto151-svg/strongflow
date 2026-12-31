@@ -3,6 +3,7 @@ const router = require('express').Router();
 const { pool } = require('../pg');
 const { canAccessPatient: canAccess } = require('../services/access');
 const { authAny } = require('../middleware/auth');
+const { alertTherapistIfNeeded } = require('../services/reportAlert');
 
 
 function parseReport(r) {
@@ -119,6 +120,10 @@ router.post(
         ]
       );
     }
+
+    // A patient's own report with high pain / fatigue / effort: a short push to the therapist.
+    // Not awaited, so the patient's save never waits for the push.
+    if (req.user.role === 'patient') alertTherapistIfNeeded(pid, day_key);
 
     res.json({ ok: true });
   })
