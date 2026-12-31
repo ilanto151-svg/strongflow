@@ -233,3 +233,40 @@ test('start & end in one picture: the setting is saved, kept on copy, and the pa
   assert.ok(birds.every(e => e.img_split === true));
   assert.equal(seen.data.find(e => e.instance_id === plain.instance_id).img_split, false);
 });
+
+test('apply to plan: the patient\'s numbers go to the same exercise on later days, not earlier ones', async () => {
+  const W = 3100 * 7;                       // a week nobody else uses
+  const mk = (day, name, sets, reps, weight) => call('POST', `/exercises/${A.id}`, {
+    token: therapistToken, body: { day_key: day, name, type: 'resistance', sets, reps, weight } });
+  const before = (await mk(W, 'Glute bridge', '4', '4', '5')).data;
+  const today  = (await mk(W + 2, 'Glute bridge', '4', '4', '5')).data;
+  const later  = (await mk(W + 4, 'glute Bridge ', '4', '4', '5')).data;   // same exercise, other spelling
+  const other  = (await mk(W + 4, 'Wall squat', '4', '4', '5')).data;
+  const nextWk = (await mk(W + 9, 'Glute bridge', '4', '4', '5')).data;
+
+  // The patient did 6 x 2 at 8 on day W+2
+  const rep = await call('POST', `/reports/${A.id}`, { token: A.token, body: {
+    day_key: W + 2, session_data: { [today.instance_id]: { name: 'Glute bridge', done: true, sets: '6', reps: '2', weight: '8' } } } });
+  assert.equal(rep.status, 200);
+
+  // Only the therapist can apply
+  const asPatient = await call('POST', `/exercises/${A.id}/${today.instance_id}/apply-patient`, { token: A.token, body: { day_key: W + 2 } });
+  assert.ok(asPatient.status === 401 || asPatient.status === 403);
+
+  const r = await call('POST', `/exercises/${A.id}/${today.instance_id}/apply-patient`, { token: therapistToken, body: { day_key: W + 2 } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.updated, 2);
+  assert.deepEqual(r.data.day_keys, [W + 4, W + 9]);
+  assert.ok(r.data.acked_changes[today.instance_id], 'marked as seen');
+
+  const row = async id => (await pool.query('SELECT sets, reps, weight FROM exercises WHERE instance_id = $1', [id])).rows[0];
+  assert.deepEqual(await row(later.instance_id),  { sets: '6', reps: '2', weight: '8' });
+  assert.deepEqual(await row(nextWk.instance_id), { sets: '6', reps: '2', weight: '8' });
+  assert.deepEqual(await row(today.instance_id),  { sets: '4', reps: '4', weight: '5' }, 'the reported day keeps its plan');
+  assert.deepEqual(await row(before.instance_id), { sets: '4', reps: '4', weight: '5' }, 'earlier days are not changed');
+  assert.deepEqual(await row(other.instance_id),  { sets: '4', reps: '4', weight: '5' }, 'other exercises are not changed');
+
+  // Nothing reported for an exercise: refused, nothing changes
+  const none = await call('POST', `/exercises/${A.id}/${other.instance_id}/apply-patient`, { token: therapistToken, body: { day_key: W + 4 } });
+  assert.equal(none.status, 400);
+});

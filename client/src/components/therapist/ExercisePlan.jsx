@@ -243,6 +243,22 @@ export default function ExercisePlan({ patient }) {
   );
   const unackedCount = dayChanges.filter(({ ex }) => !ackedChanges[ex.instance_id]).length;
 
+  // "Apply to plan": the patient's numbers go to the same exercise on every later day in the plan.
+  const [applied, setApplied] = useState({});   // instance_id -> { busy } or { n } or { error }
+  async function applyChange(instanceId) {
+    setApplied(a => ({ ...a, [instanceId]: { busy: true } }));
+    try {
+      const r = await api.post(`/exercises/${patient.id}/${instanceId}/apply-patient`, { day_key: dayKey });
+      setReports(prev => prev.map(rep =>
+        rep.day_key === dayKey ? { ...rep, acked_changes: r.data.acked_changes } : rep
+      ));
+      setApplied(a => ({ ...a, [instanceId]: { n: r.data.updated } }));
+      load();
+    } catch (err) {
+      setApplied(a => ({ ...a, [instanceId]: { error: err?.response?.data?.error || 'Could not apply. Try again.' } }));
+    }
+  }
+
   async function ackChange(instanceId) {
     const next = { ...ackedChanges, [instanceId]: new Date().toISOString() };
     setReports(prev => prev.map(r =>
@@ -1142,7 +1158,7 @@ export default function ExercisePlan({ patient }) {
                         style={{ fontSize: 11, color: 'var(--c-cyan-text)', background: 'none', border: '1px solid var(--c-cyan-line)', borderRadius: 6, padding: '2px 9px', cursor: 'pointer', marginLeft: 4 }}
                         onClick={e => { e.stopPropagation(); ackAllChanges(); }}
                       >
-                        Mark all seen
+                        Keep plan for all
                       </button>
                     )}
                     <span style={{ fontSize: 11, color: 'var(--gray-400)', marginLeft: 2 }}>{showChanges ? '▲' : '▼'}</span>
@@ -1183,15 +1199,39 @@ export default function ExercisePlan({ patient }) {
                                   </div>
                                 )}
                               </div>
-                              {!acked && (
-                                <button
-                                  style={{ fontSize: 11, color: 'var(--c-cyan-text)', background: 'none', border: '1px solid var(--c-cyan-line)', borderRadius: 6, padding: '3px 10px', cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap' }}
-                                  onClick={() => ackChange(ex.instance_id)}
-                                >
-                                  Mark seen
-                                </button>
-                              )}
                             </div>
+                            {(() => {
+                              const st = applied[ex.instance_id];
+                              const canApply = diffs.some(d => d.type !== 'rpe');
+                              if (st?.n != null) {
+                                return (
+                                  <div className="pchg-done">
+                                    {st.n > 0
+                                      ? `Applied to plan: ${st.n} later ${st.n === 1 ? 'day' : 'days'} now use the patient's numbers.`
+                                      : 'No later days with this exercise in the plan yet, so nothing changed.'}
+                                  </div>
+                                );
+                              }
+                              if (acked) return null;
+                              return (
+                                <>
+                                  <div className="pchg-actions">
+                                    {canApply && (
+                                      <button className="btn btn-primary" disabled={st?.busy}
+                                        onClick={() => applyChange(ex.instance_id)}>
+                                        {st?.busy ? 'Applying…' : 'Apply to plan'}
+                                      </button>
+                                    )}
+                                    <button className="btn btn-soft" disabled={st?.busy}
+                                      onClick={() => ackChange(ex.instance_id)}>
+                                      Keep plan
+                                    </button>
+                                  </div>
+                                  {canApply && <div className="pchg-hint">Apply changes this exercise on the later days already in the plan.</div>}
+                                  {st?.error && <div className="pchg-err">{st.error}</div>}
+                                </>
+                              );
+                            })()}
                           </div>
                         );
                       })}
