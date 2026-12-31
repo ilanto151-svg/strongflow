@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../utils/api';
-import { DAYS, TYPE_META, RPE } from '../../constants';
+import { DAYS, TYPE_META, RPE, isSetType } from '../../constants';
 import { targetForType, targetTypesForDay } from '../../utils/rpeTargets';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekLabel, fmtDate, isSameDay, today, uid, localDateStr, currentWeekOffset } from '../../utils/calendar';
 import ExerciseCard from './ExerciseCard';
@@ -27,7 +27,7 @@ function computeDiffs(ex, entry) {
   if (!entry) return [];
   const diffs = [];
 
-  if (ex.type === 'resistance') {
+  if (isSetType(ex.type)) {
     const setOvr = (() => { try { return ex.set_overrides ? JSON.parse(ex.set_overrides) : []; } catch { return []; } })();
 
     if (setOvr.length > 0 && entry.set_data?.length) {

@@ -524,6 +524,36 @@ async function initDB() {
     WHERE img_data IS NOT NULL AND img_data <> '' AND img_hash IS NULL;
   `);
 
+
+  // The therapist's exercise library (routes/library.js); its photo hash is kept like the exercises'.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS exercise_library (
+      id TEXT PRIMARY KEY,
+      therapist_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      equipment TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      link TEXT,
+      body_area TEXT DEFAULT '',
+      aerobic_equipment TEXT,
+      img_data TEXT,
+      img_hash TEXT,
+      img_split BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_library_therapist ON exercise_library(therapist_id);`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_library_img_hash ON exercise_library(img_hash);`);
+  // Same trigger function as exercises (defined in pg.js): keeps img_hash = SHA-256 of img_data.
+  await pool.query(`DROP TRIGGER IF EXISTS trg_library_img_hash ON exercise_library;`);
+  await pool.query(`
+    CREATE TRIGGER trg_library_img_hash BEFORE INSERT OR UPDATE OF img_data ON exercise_library
+    FOR EACH ROW EXECUTE FUNCTION exercises_set_img_hash();
+  `);
+
   console.log('✅ Tables ready');
 }
 

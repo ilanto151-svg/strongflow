@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TYPE_META, RPE } from '../../constants';
+import { TYPE_META, RPE, isSetType } from '../../constants';
 import Modal from '../shared/Modal';
 import ExerciseForm from './ExerciseForm';
 import Icon from '../shared/Icon';
@@ -42,7 +42,7 @@ export default function ExerciseCard({
 
   // The patient's numbers next to the plan (plain sets only; sets that change per set keep their lines)
   const blank = v => v == null || String(v).trim() === '';
-  const table = (ex.type === 'resistance' && setOverrides.length === 0 && did &&
+  const table = (isSetType(ex.type) && setOverrides.length === 0 && did &&
     ['sets', 'reps', 'weight'].some(k => !blank(did[k])))
     ? ['sets', 'reps', 'weight'].map(k => ({
         k, plan: ex[k], did: blank(did[k]) ? '' : did[k],
@@ -161,12 +161,12 @@ export default function ExerciseCard({
               </p>
             )}
             <div className="ex-grid">
-              {ex.type === 'resistance' && <>
+              {isSetType(ex.type) && <>
                 {ex.sets   && <div className="stat-box"><span className="stat-label">Sets</span><span className="stat-val">{ex.sets}</span></div>}
                 {!setOverrides.length && ex.reps   && <div className="stat-box"><span className="stat-label">Reps</span><span className="stat-val">{ex.reps}</span></div>}
                 {!setOverrides.length && ex.weight && <div className="stat-box"><span className="stat-label">Weight</span><span className="stat-val">{ex.weight}</span></div>}
                 {ex.rest   && <div className="stat-box"><span className="stat-label">Rest</span><span className="stat-val">{ex.rest}</span></div>}
-                {ex.duration && <div className="stat-box"><span className="stat-label">Work time</span><span className="stat-val">{ex.duration}</span></div>}
+                {ex.duration && <div className="stat-box"><span className="stat-label">{ex.type === 'resistance' ? 'Work time' : 'Hold'}</span><span className="stat-val">{ex.duration}</span></div>}
               </>}
               {(ex.type === 'aerobic' || ex.type === 'other') && ex.duration && (
                 <div className="stat-box"><span className="stat-label">Duration</span><span className="stat-val">{ex.duration}</span></div>
@@ -179,7 +179,7 @@ export default function ExerciseCard({
               )}
             </div>
 
-            {ex.type === 'resistance' && setOverrides.length > 0 && (
+            {isSetType(ex.type) && setOverrides.length > 0 && (
               <div style={{ marginTop: 10 }}>
                 <table className="interval-table">
                   <thead>

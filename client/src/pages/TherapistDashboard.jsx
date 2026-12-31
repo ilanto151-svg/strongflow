@@ -4,6 +4,7 @@ import api from '../utils/api';
 import ExercisePlan from '../components/therapist/ExercisePlan';
 import PatientManager from '../components/therapist/PatientManager';
 import Reports from '../components/therapist/Reports';
+import ExerciseLibrary from '../components/therapist/ExerciseLibrary';
 import Insights from '../components/therapist/Insights';
 import { initials, currentWeekOffset } from '../utils/calendar';
 import Ring from '../components/shared/Ring';
@@ -67,6 +68,7 @@ export default function TherapistDashboard() {
 
   const navItems = [
     { id: 'plan',     label: 'Exercise Plans', icon: 'plan' },
+    { id: 'library',  label: 'Library', icon: 'library' },
     { id: 'patients', label: 'Manage Patients', icon: 'users' },
     { id: 'reports',  label: 'Reports', icon: 'reports' },
     { id: 'insights', label: 'Insights', icon: 'insights' },
@@ -181,6 +183,7 @@ export default function TherapistDashboard() {
           {view === 'patients' && <PatientManager onPatientsChanged={handlePatientsChanged} />}
           {view === 'reports'  && <Reports patient={activePatient} />}
           {view === 'insights' && <Insights />}
+          {view === 'library'  && <ExerciseLibrary />}
         </div>
       </main>
     </div>

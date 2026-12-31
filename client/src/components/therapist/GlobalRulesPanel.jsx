@@ -401,7 +401,7 @@ export default function GlobalRulesPanel({
   // so the two "Rest" fields never overwrite each other.
   const strSplit = computeAffectedSplit(exercises.filter(e => e.type === 'resistance'), strRule,
     level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
-  const aerSplit = computeAffectedSplit(exercises.filter(e => e.type !== 'resistance'),
+  const aerSplit = computeAffectedSplit(exercises.filter(e => e.type === 'aerobic' || e.type === 'other'),
     { ...aerRule, ...(intervalExpanded ? { intervalExpanded } : {}) },
     level, dayKey, bodyArea, weekOffset, weekType, exerciseId);
   const preview   = [...strSplit.willFill, ...aerSplit.willFill];

@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { authTherapist, authAny } = require('../middleware/auth');
 const { imgLink, resolveImgInput } = require('../services/images');
 const { q, atomic } = require('../services/tx');
+const { EXERCISE_TYPES } = require('../services/exerciseTypes');
 
 
 
@@ -53,7 +54,7 @@ function parseTypeTargets(text) {
 function cleanTypeTargets(obj) {
   const out = {};
   if (!obj || typeof obj !== 'object') return out;
-  ['resistance', 'aerobic', 'other'].forEach(t => {
+  EXERCISE_TYPES.forEach(t => {
     const v = obj[t];
     if (v === null || v === undefined || v === '') return;
     const n = Number(v);

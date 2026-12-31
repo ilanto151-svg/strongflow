@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import api from '../../utils/api';
-import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel } from '../../constants';
+import { DAYS, TYPE_META, RPE, BODY_AREA_ORDER, bodyAreaLabel, isSetType } from '../../constants';
 import { dateToKey, keyToDate, sundayOfWeekOffset, weekSunday, today, isSameDay, fmtDate, currentWeekOffset } from '../../utils/calendar';
 import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
@@ -324,7 +324,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     const rpeFields = actual_rpe ? { ...(p_rpe != null && { p_rpe }), actual_rpe } : {};
 
     // Aerobic / other — only include if patient logged actual RPE
-    if (ex.type !== 'resistance') {
+    if (!isSetType(ex.type)) {
       if (!actual_rpe) return null;
       return { name: ex.name, ...rpeFields };
     }
@@ -461,7 +461,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   // Suggest only when: same calendar week as the previous entry, different day, no values entered yet today
   // Progressive exercises are excluded — they have per-set plans that don't map to simple suggestions
   const suggestions = dayExercises.filter(ex => {
-    if (ex.type !== 'resistance') return false;
+    if (!isSetType(ex.type)) return false;
     if (ex.set_overrides) return false; // has progressive sets — skip
     const prev = getPrev(ex.name);
     if (!prev) return false;
@@ -627,7 +627,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           const BODY_ORDER = BODY_AREA_ORDER;
 
           const sortedExs =
-            type === 'resistance'
+            isSetType(type)
               ? [...exs].sort((a, b) => {
                   const ai = BODY_ORDER.indexOf(a.body_area || '');
                   const bi = BODY_ORDER.indexOf(b.body_area || '');
@@ -637,7 +637,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                 })
               : exs;
           // Strength exercises given as work time instead of reps get a "Work" column
-          const hasWork = type === 'resistance' && sortedExs.some(e => parseDuration(e.duration, 'rest'));
+          const hasWork = isSetType(type) && sortedExs.some(e => parseDuration(e.duration, 'rest'));
           const span = hasWork ? 9 : 8;
 
           return (
@@ -647,7 +647,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                 <span style={{ fontWeight: 800, fontSize: 20, color: 'var(--gray-900)' }}>{meta.label}</span>
               </div>
 
-              {type === 'resistance' ? (
+              {isSetType(type) ? (
                 <>
                   {/* Suggestion banner — previous session values */}
                   {suggestions.length > 0 && (

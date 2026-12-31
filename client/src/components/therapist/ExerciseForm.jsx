@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SplitPhoto from '../shared/SplitPhoto';
-import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS } from '../../constants';
+import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS, isSetType } from '../../constants';
+import api from '../../utils/api';
+import LibraryGrid from './LibraryGrid';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
 
@@ -33,7 +35,7 @@ function serializeAerobicEquipment(obj) {
 }
 
 function blankFor(t) {
-  if (t === 'resistance') return { ...BLANK_RES };
+  if (isSetType(t)) return { ...BLANK_RES, type: t };
   if (t === 'aerobic') return { ...BLANK_AER, intervals: [] };
   return { ...BLANK_OTH };
 }
@@ -41,7 +43,43 @@ function blankFor(t) {
 export default function ExerciseForm({ initial, onSave, onClose }) {
   const editing = !!initial;
   const [tab, setTab] = useState(initial?.type || 'resistance');
-  const [mode, setMode] = useState('custom');
+  // Adding: start from the library when it has exercises; 'custom' is a new exercise.
+  const [mode, setMode] = useState(editing ? 'custom' : 'loading');
+  const [library, setLibrary] = useState([]);
+  const [fromLibrary, setFromLibrary] = useState(false);
+  const [saveToLib, setSaveToLib] = useState(true);
+
+  useEffect(() => {
+    if (editing) return;
+    let gone = false;
+    api.get('/library')
+      .then(r => { if (gone) return; setLibrary(r.data || []); setMode((r.data || []).length ? 'library' : 'custom'); })
+      .catch(() => { if (!gone) setMode('custom'); });
+    return () => { gone = true; };
+  }, [editing]);
+
+  // Picture, name, instructions and equipment come from the library; every number stays empty.
+  function pickFromLibrary(x) {
+    setTab(x.type);
+    setForm({
+      ...blankFor(x.type),
+      name: x.name, description: x.description || '', equipment: x.equipment || '', notes: x.notes || '',
+      link: x.link || '', body_area: x.body_area || '', aerobic_equipment: x.aerobic_equipment || null,
+      img_data: x.img_data || '', img_url: '', img_split: !!x.img_split,
+      ...(x.type === 'aerobic' ? { intervals: [] } : {}),
+    });
+    setAerEquip(parseAerobicEquipment(x.aerobic_equipment));
+    setProgressive(false);
+    setFromLibrary(true);
+    setMode('custom');
+  }
+
+  function startNew() {
+    setForm(blankFor(tab));
+    setAerEquip({ selected: [], other: '', incline: '' });
+    setFromLibrary(false);
+    setMode('custom');
+  }
 
   // Parse set_overrides from initial if editing
   const initialOverrides = (() => {
@@ -71,6 +109,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     setTab(t);
     if (!editing) {
       setForm(blankFor(t));
+      setProgressive(false);
       setMode('custom');
       setAerEquip({ selected: [], other: '', incline: '' });
     }
@@ -151,7 +190,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     if (saving) return;
     if (!form.name?.trim()) return setErr('Please write or choose an exercise name.');
     setErr('');
-    const overrides = progressive && (form.set_overrides || []).length > 0
+    const overrides = tab === 'resistance' && progressive && (form.set_overrides || []).length > 0
       ? form.set_overrides
       : [];
     const saved = {
@@ -163,12 +202,37 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
       aerobic_equipment: (tab === 'aerobic' || tab === 'other') ? serializeAerobicEquipment(aerEquip) : null,
     };
     setSaving(true);
-    try { await onSave(saved); } finally { setSaving(false); }
+    try {
+      await onSave(saved);
+      // A new exercise also goes to the library (picture and words only, no numbers).
+      if (!editing && !fromLibrary && saveToLib) {
+        api.post('/library', {
+          type: tab, name: form.name, description: form.description, equipment: form.equipment, notes: form.notes,
+          link: form.link, body_area: form.body_area, aerobic_equipment: saved.aerobic_equipment,
+          img_data: form.img_data, img_split: form.img_split,
+        }).catch(() => {});
+      }
+    } finally { setSaving(false); }
   }
+
+  if (mode === 'loading') return <p style={{ color: 'var(--gray-500)', fontSize: 14, padding: '20px 0' }}>Loading your library…</p>;
+
+  if (mode === 'library') return (
+    <div>
+      <div className="lib-head">
+        <div style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>Choose from your library</div>
+        <button type="button" className="btn btn-primary" onClick={startNew}>+ New exercise</button>
+      </div>
+      <LibraryGrid items={library} onPick={pickFromLibrary} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 16 }}>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  );
 
   return (
     <div>
-      {!editing && (
+      {!editing && !fromLibrary && (
         <div className="type-tabs">
           {Object.entries(TYPE_META).map(([k, m]) => (
             <button
@@ -186,15 +250,20 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
       <div style={{ padding: editing ? 0 : '18px 0 0' }}>
         {(mode === 'custom' || editing) && (
           <div>
-            {!editing && (
+            {!editing && library.length > 0 && (
               <button
                 type="button"
                 className="link-btn"
                 style={{ marginBottom: 12 }}
-                onClick={() => setMode('library')}
+                onClick={() => { setFromLibrary(false); setMode('library'); }}
               >
                 ← Back to library
               </button>
+            )}
+            {fromLibrary && (
+              <div className="exc-meta" style={{ marginBottom: 10 }}>
+                {TYPE_META[tab]?.label} from your library. Fill in the numbers for this patient.
+              </div>
             )}
 
             <div className="form-row">
@@ -227,7 +296,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
               />
             </div>
 
-            {tab === 'resistance' && (
+            {isSetType(tab) && (
               <>
                 <div className="ex-grid" style={{ marginBottom: 8 }}>
                   <div className="form-row">
@@ -252,6 +321,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                     />
                   </div>
 
+                  {tab === 'resistance' && (
                   <div className="form-row">
                     <label className="form-label">Weight{progressive ? ' (default)' : ''}</label>
                     <input
@@ -261,6 +331,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                       placeholder="kg / lb"
                     />
                   </div>
+                  )}
 
                   <div className="form-row">
                     <label className="form-label">Rest</label>
@@ -273,12 +344,12 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                   </div>
 
                   <div className="form-row">
-                    <label className="form-label">Work time</label>
+                    <label className="form-label">{tab === 'resistance' ? 'Work time' : 'Hold time'}</label>
                     <input
                       className="form-input"
                       value={form.duration || ''}
                       onChange={e => set('duration', e.target.value)}
-                      placeholder="e.g. 40s (instead of reps)"
+                      placeholder={tab === 'resistance' ? 'e.g. 40s (instead of reps)' : 'e.g. 30s'}
                     />
                   </div>
 
@@ -297,8 +368,8 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                   </div>
                 </div>
 
-                {/* Progressive sets toggle */}
-                <div style={{ marginBottom: 12 }}>
+                {/* Progressive sets toggle (strength only) */}
+                {tab === 'resistance' && <div style={{ marginBottom: 12 }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13 }}>
                     <input
                       type="checkbox"
@@ -310,7 +381,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
                       Progressive sets (different reps / weight per set)
                     </span>
                   </label>
-                </div>
+                </div>}
 
                 {/* Per-set table */}
                 {progressive && (form.set_overrides || []).length > 0 && (
@@ -592,6 +663,12 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
         )}
       </div>
 
+      {!editing && !fromLibrary && (
+        <label className="lib-save">
+          <input type="checkbox" checked={saveToLib} onChange={e => setSaveToLib(e.target.checked)} />
+          Also save to my library (picture and words, no numbers)
+        </label>
+      )}
       {(mode === 'custom' || editing) && err && <div className="form-error" role="alert">{err}</div>}
       {(mode === 'custom' || editing) && (
         <div

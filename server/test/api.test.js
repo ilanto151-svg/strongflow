@@ -338,3 +338,58 @@ test('whole or nothing: Global Rules saves all exercises at once, or none', asyn
     assert.equal((await call('PUT', `/exercises/${A.id}/bulk`, { token: therapistToken, body: { exercises: [] } })).status, 400);
   } finally { stopFailing(); }
 });
+
+test('exercise library: picture kept once, no numbers, filled from plans without repeats, closed to patients', async () => {
+  const pic = 'data:image/png;base64,' + Buffer.from('library-photo-1').toString('base64');
+  const W = 3400 * 7;
+  // An exercise already in a plan, with numbers and a picture
+  const planned = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W,
+    instance_id: 'lib-src-1', type: 'resistance', name: 'Step up', equipment: 'Step', sets: '3', reps: '10', weight: '2 kg',
+    img_data: pic, intervals: '[]' } });
+  assert.equal(planned.status, 200, JSON.stringify(planned.data));
+  await call('POST', `/exercises/${B.id}`, { token: therapistToken, body: { day_key: W,
+    instance_id: 'lib-src-2', type: 'resistance', name: 'step up ', sets: '2', reps: '5', intervals: '[]' } });
+
+  assert.equal((await call('GET', '/library', { token: A.token })).status, 403, 'patients cannot open the library');
+
+  const count = await call('GET', '/library/from-plans', { token: therapistToken });
+  assert.equal(count.status, 200);
+  const before = count.data.count;
+  assert.ok(before >= 1);
+
+  const fill = await call('POST', '/library/from-plans', { token: therapistToken });
+  assert.equal(fill.data.added, before);
+  assert.equal((await call('GET', '/library/from-plans', { token: therapistToken })).data.count, 0, 'a second fill adds nothing');
+
+  const list = (await call('GET', '/library', { token: therapistToken })).data;
+  const step = list.filter(x => x.name.toLowerCase() === 'step up');
+  assert.equal(step.length, 1, 'the same exercise in two plans comes in once');
+  assert.match(step[0].img_data, /\/api\/img\/[a-f0-9]{64}$/, 'the picture comes as a link');
+  assert.equal(step[0].equipment, 'Step');
+  assert.equal(step[0].sets, undefined, 'no sets/reps/weight in the library');
+
+  // A new library exercise of a new type, then added to a patient's day with the picture link
+  const pic2 = 'data:image/png;base64,' + Buffer.from('library-photo-2').toString('base64');
+  const made = await call('POST', '/library', { token: therapistToken, body: { type: 'balance', name: 'Single leg stand', equipment: 'Chair', img_data: pic2, sets: '9' } });
+  assert.equal(made.status, 201, JSON.stringify(made.data));
+  assert.equal((await call('POST', '/library', { token: therapistToken, body: { type: 'yoga', name: 'x' } })).status, 400);
+
+  const img = await fetch(made.data.img_data);
+  assert.equal(img.status, 200, 'the library picture can be shown');
+
+  const add = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W + 1,
+    instance_id: 'lib-use-1', type: 'balance', name: made.data.name, equipment: made.data.equipment, img_data: made.data.img_data, intervals: '[]' } });
+  assert.equal(add.status, 200, JSON.stringify(add.data));
+  const row = (await pool.query("SELECT type, img_data, sets FROM exercises WHERE instance_id = 'lib-use-1'")).rows[0];
+  assert.equal(row.type, 'balance');
+  assert.equal(row.img_data, pic2, 'the plan gets the library picture');
+  assert.equal(row.sets || '', '', 'numbers stay empty for the therapist to fill');
+
+  // Changing or deleting the library exercise does not touch the plan
+  const edited = await call('PUT', `/library/${made.data.id}`, { token: therapistToken, body: { ...made.data, name: 'One leg stand', img_data: '' } });
+  assert.equal(edited.status, 200);
+  assert.equal((await call('DELETE', `/library/${made.data.id}`, { token: therapistToken })).status, 200);
+  const still = (await pool.query("SELECT name, img_data FROM exercises WHERE instance_id = 'lib-use-1'")).rows[0];
+  assert.equal(still.name, 'Single leg stand');
+  assert.equal(still.img_data, pic2);
+});

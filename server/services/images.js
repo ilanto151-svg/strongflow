@@ -20,8 +20,20 @@ async function resolveImgInput(value) {
   const s = String(value);
   const m = s.match(LINK_RE);
   if (!m) return s.startsWith('data:') ? s : null;
-  const { rows } = await pool.query('SELECT img_data FROM exercises WHERE img_hash = $1 LIMIT 1', [m[1]]);
-  return rows[0]?.img_data || null;
+  return findImg(m[1]);
 }
 
-module.exports = { imgLink, resolveImgInput, LINK_RE };
+// The photo with this SHA-256: from a plan's exercise, or else from the therapist's library.
+async function findImg(hash) {
+  const { rows } = await pool.query('SELECT img_data FROM exercises WHERE img_hash = $1 LIMIT 1', [hash]);
+  if (rows[0]?.img_data) return rows[0].img_data;
+  try {
+    const lib = await pool.query('SELECT img_data FROM exercise_library WHERE img_hash = $1 LIMIT 1', [hash]);
+    return lib.rows[0]?.img_data || null;
+  } catch (err) {
+    if (err.code === '42P01') return null; // library table not made yet
+    throw err;
+  }
+}
+
+module.exports = { imgLink, resolveImgInput, findImg, LINK_RE };
