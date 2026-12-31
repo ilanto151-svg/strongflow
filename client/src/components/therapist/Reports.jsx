@@ -95,11 +95,12 @@ export default function Reports({ patient }) {
 
                 {/* Fatigue / Pain / Wellbeing */}
                 <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-                  {[['Fatigue', r.fatigue], ['Pain', r.pain], ['Wellbeing', r.wellbeing]].map(([label, val]) => (
+                  {[['Fatigue', r.fatigue, false], ['Pain', r.pain, false], ['Wellbeing', r.wellbeing, true]].map(([label, val, higherIsBetter]) => (
                     <div key={label} style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: 11, color: 'var(--gray-400)', marginBottom: 2 }}>{label}</div>
-                      <div style={{ fontSize: 26, fontWeight: 800, color: rpeColor(val) }}>{val ?? '—'}</div>
-                      <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>{val != null ? RPE[val] : ''}</div>
+                      {/* Wellbeing: the patient answers 0 = very bad, 10 = very good, so high is green */}
+                      <div style={{ fontSize: 26, fontWeight: 800, color: val == null ? 'var(--gray-300)' : rpeColor(higherIsBetter ? 10 - val : val) }}>{val ?? '—'}</div>
+                      <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>{val != null ? (higherIsBetter ? wellbeingWord(val) : RPE[val]) : ''}</div>
                     </div>
                   ))}
                 </div>
@@ -168,6 +169,16 @@ export default function Reports({ patient }) {
 // Session RPE keys can carry a prefix ("day_resistance"); the type is the part after it.
 function cleanType(key) {
   return key.includes('_') ? key.split('_').slice(1).join('_') : key;
+}
+
+// Words for the wellbeing answer, on the patient's own scale (0 very bad, 10 very good)
+function wellbeingWord(v) {
+  const n = Number(v);
+  if (n <= 2) return 'Very bad';
+  if (n <= 4) return 'Bad';
+  if (n <= 6) return 'OK';
+  if (n <= 8) return 'Good';
+  return 'Very good';
 }
 
 const blank = v => v == null || String(v).trim() === '';
