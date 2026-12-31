@@ -3,6 +3,7 @@ import SplitPhoto from '../shared/SplitPhoto';
 import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS, isSetType } from '../../constants';
 import api from '../../utils/api';
 import LibraryGrid from './LibraryGrid';
+import Icon from '../shared/Icon';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
 
@@ -43,8 +44,9 @@ function blankFor(t) {
 export default function ExerciseForm({ initial, onSave, onClose }) {
   const editing = !!initial;
   const [tab, setTab] = useState(initial?.type || 'resistance');
-  // Adding: start from the library when it has exercises; 'custom' is a new exercise.
-  const [mode, setMode] = useState(editing ? 'custom' : 'loading');
+  // Adding: first the type, then the library of that type (when it has some), or the form.
+  const [mode, setMode] = useState(editing ? 'custom' : 'type');
+  const [libLoaded, setLibLoaded] = useState(false);
   const [library, setLibrary] = useState([]);
   const [fromLibrary, setFromLibrary] = useState(false);
   const [saveToLib, setSaveToLib] = useState(true);
@@ -53,8 +55,9 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     if (editing) return;
     let gone = false;
     api.get('/library')
-      .then(r => { if (gone) return; setLibrary(r.data || []); setMode((r.data || []).length ? 'library' : 'custom'); })
-      .catch(() => { if (!gone) setMode('custom'); });
+      .then(r => { if (!gone) setLibrary(r.data || []); })
+      .catch(() => {})
+      .finally(() => { if (!gone) setLibLoaded(true); });
     return () => { gone = true; };
   }, [editing]);
 
@@ -72,6 +75,22 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     setProgressive(false);
     setFromLibrary(true);
     setMode('custom');
+  }
+
+  const libOfType = library.filter(x => x.type === tab);
+
+  function chooseType(t) {
+    setTab(t);
+    setForm(blankFor(t));
+    setProgressive(false);
+    setAerEquip({ selected: [], other: '', incline: '' });
+    setFromLibrary(false);
+    setMode(library.some(x => x.type === t) ? 'library' : 'custom');
+  }
+
+  async function deleteFromLibrary(ids) {
+    await api.post('/library/delete-many', { ids });
+    setLibrary(l => l.filter(x => !ids.includes(x.id)));
   }
 
   function startNew() {
@@ -103,16 +122,6 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
       const already = prev.selected.includes(option);
       return { ...prev, selected: already ? prev.selected.filter(x => x !== option) : [...prev.selected, option] };
     });
-  }
-
-  function switchTab(t) {
-    setTab(t);
-    if (!editing) {
-      setForm(blankFor(t));
-      setProgressive(false);
-      setMode('custom');
-      setAerEquip({ selected: [], other: '', incline: '' });
-    }
   }
 
   function set(k, v) {
@@ -215,15 +224,32 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     } finally { setSaving(false); }
   }
 
-  if (mode === 'loading') return <p style={{ color: 'var(--gray-500)', fontSize: 14, padding: '20px 0' }}>Loading your library…</p>;
+  if (mode === 'type') return (
+    <div>
+      <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 12 }}>What kind of exercise?</div>
+      <div className="type-pick">
+        {Object.entries(TYPE_META).map(([k, m]) => (
+          <button key={k} type="button" onClick={() => chooseType(k)} disabled={!libLoaded}>
+            <span className="tp-icon" style={{ color: m.color }}><Icon name={m.iconName} size={22} /></span>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {!libLoaded && <p className="exc-meta" style={{ marginTop: 10 }}>Loading your library…</p>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 16 }}>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+      </div>
+    </div>
+  );
 
   if (mode === 'library') return (
     <div>
       <div className="lib-head">
-        <div style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>Choose from your library</div>
+        <button type="button" className="link-btn" onClick={() => setMode('type')}>← Type</button>
+        <div style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>{TYPE_META[tab]?.label}</div>
         <button type="button" className="btn btn-primary" onClick={startNew}>+ New exercise</button>
       </div>
-      <LibraryGrid items={library} onPick={pickFromLibrary} />
+      <LibraryGrid items={libOfType} type={tab} onPick={pickFromLibrary} onDelete={deleteFromLibrary} />
       <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 16 }}>
         <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
       </div>
@@ -232,37 +258,26 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
 
   return (
     <div>
-      {!editing && !fromLibrary && (
-        <div className="type-tabs">
-          {Object.entries(TYPE_META).map(([k, m]) => (
-            <button
-              type="button"
-              key={k}
-              className={`type-tab${tab === k ? ' active' : ''}`}
-              onClick={() => switchTab(k)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div style={{ padding: editing ? 0 : '18px 0 0' }}>
         {(mode === 'custom' || editing) && (
           <div>
-            {!editing && library.length > 0 && (
+            {!editing && (
               <button
                 type="button"
                 className="link-btn"
                 style={{ marginBottom: 12 }}
-                onClick={() => { setFromLibrary(false); setMode('library'); }}
+                onClick={() => { setFromLibrary(false); setMode(libOfType.length ? 'library' : 'type'); }}
               >
-                ← Back to library
+                {libOfType.length ? `← Back to ${TYPE_META[tab]?.label} library` : '← Change type'}
               </button>
+            )}
+            {!editing && !fromLibrary && (
+              <div className="exc-meta" style={{ marginBottom: 10 }}>New {TYPE_META[tab]?.label} exercise</div>
             )}
             {fromLibrary && (
               <div className="exc-meta" style={{ marginBottom: 10 }}>
-                {TYPE_META[tab]?.label} from your library. Fill in the numbers for this patient.
+                From your library. Fill in the numbers for this patient.
               </div>
             )}
 

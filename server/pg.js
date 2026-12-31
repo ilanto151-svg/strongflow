@@ -554,6 +554,17 @@ async function initDB() {
     FOR EACH ROW EXECUTE FUNCTION exercises_set_img_hash();
   `);
 
+  // Exercises the therapist removed from the library or said "Not now" to: never offered again from plans.
+  // key = 'h:' + picture SHA-256, or 'n:' + name without capitals, spaces and punctuation.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS library_dismissed (
+      therapist_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (therapist_id, key)
+    );
+  `);
+
   console.log('✅ Tables ready');
 }
 

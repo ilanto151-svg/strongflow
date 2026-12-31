@@ -410,3 +410,31 @@ test('exercise library: picture kept once, no numbers, filled from plans without
   assert.equal(still.name, 'Single leg stand');
   assert.equal(still.img_data, pic2);
 });
+
+test('exercise library: deleted or "Not now" exercises are not offered again; delete several at once', async () => {
+  const W = 3500 * 7;
+  const pic = n => 'data:image/png;base64,' + Buffer.from('lib-again-' + n).toString('base64');
+  for (const n of [1, 2, 3]) {
+    const r = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W, instance_id: `again-${n}`,
+      type: 'stretching', name: `Stretch ${n}`, body_area: 'רגליים', img_data: pic(n), intervals: '[]' } });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+  }
+  const offered = async () => (await call('GET', '/library/from-plans', { token: therapistToken })).data.count;
+  assert.ok(await offered() >= 3);
+  await call('POST', '/library/from-plans', { token: therapistToken });
+  const mine = (await call('GET', '/library', { token: therapistToken })).data.filter(x => /^Stretch /.test(x.name));
+  assert.equal(mine.length, 3);
+  assert.equal(mine[0].body_area, 'רגליים', 'the body area comes along');
+
+  const del = await call('POST', '/library/delete-many', { token: therapistToken, body: { ids: mine.map(x => x.id) } });
+  assert.equal(del.data.removed, 3);
+  assert.equal(await offered(), 0, 'deleted exercises are not offered back');
+  assert.equal((await pool.query("SELECT count(*)::int n FROM exercises WHERE instance_id LIKE 'again-%'")).rows[0].n, 3, 'plans keep them');
+
+  await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W, instance_id: 'again-4',
+    type: 'balance', name: 'Tandem stand', img_data: pic(4), intervals: '[]' } });
+  assert.equal(await offered(), 1);
+  assert.equal((await call('POST', '/library/from-plans/dismiss', { token: therapistToken })).data.dismissed, 1);
+  assert.equal(await offered(), 0, '"Not now" keeps it from coming back');
+  assert.equal((await call('POST', '/library/delete-many', { token: B.token, body: { ids: ['x'] } })).status, 403);
+});

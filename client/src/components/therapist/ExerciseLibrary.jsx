@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../utils/api';
-import { TYPE_META } from '../../constants';
+import { TYPE_META, BODY_AREAS, isSetType } from '../../constants';
 import { shrinkImageFile } from '../../utils/imageResize';
 import Modal, { ConfirmModal } from '../shared/Modal';
 import Icon from '../shared/Icon';
@@ -19,7 +19,6 @@ export default function ExerciseLibrary() {
   const [editing, setEditing]   = useState(null); // item or BLANK
   const [msg, setMsg]           = useState('');
   const [dups, setDups]         = useState([]);
-  const [toDelete, setToDelete] = useState(null);   // one exercise, from the grid
   const [askDups, setAskDups]   = useState(false);
 
   const load = useCallback(() => {
@@ -40,10 +39,19 @@ export default function ExerciseLibrary() {
     finally { setImporting(false); }
   }
 
-  async function deleteOne() {
-    const x = toDelete; setToDelete(null); setMsg('');
-    try { await api.delete(`/library/${x.id}`); setMsg(`Deleted "${x.name}" from your library.`); load(); }
-    catch { setMsg('Could not delete. Please try again.'); }
+  async function deleteMany(ids) {
+    setMsg('');
+    try {
+      const r = await api.post('/library/delete-many', { ids });
+      setMsg(`Deleted ${r.data.removed} exercise${r.data.removed === 1 ? '' : 's'} from your library.`);
+    } catch { setMsg('Could not delete. Please try again.'); }
+    load();
+  }
+
+  async function notNow() {
+    setMsg('');
+    try { await api.post('/library/from-plans/dismiss'); setFromPlans(0); }
+    catch { setMsg('Could not save that. Please try again.'); }
   }
 
   async function removeDups() {
@@ -79,6 +87,7 @@ export default function ExerciseLibrary() {
             <div className="pwa-sub">Only ones with a picture, once each, without numbers</div>
           </div>
           <button className="btn btn-primary" onClick={importFromPlans} disabled={importing}>{importing ? 'Adding…' : 'Add them'}</button>
+          <button className="pwa-close" aria-label="Not now" title="Not now" onClick={notNow} disabled={importing}><Icon name="close" size={16} /></button>
         </div>
       )}
       {dups.length > 0 && (
@@ -100,13 +109,9 @@ export default function ExerciseLibrary() {
           <div>Tap + New exercise to add a picture, name, instructions and equipment. Exercises you add to a patient's day are saved here too.</div>
         </div>
       ) : (
-        <LibraryGrid items={items} onPick={x => setEditing({ ...x })} onDelete={x => setToDelete(x)} actionLabel="Edit" />
+        <LibraryGrid items={items} onPick={x => setEditing({ ...x })} onDelete={deleteMany} actionLabel="Edit" />
       )}
 
-      {toDelete && (
-        <ConfirmModal title="Delete from library" message={`Delete "${toDelete.name}" from your library? Patients' plans keep it.`}
-          onConfirm={deleteOne} onClose={() => setToDelete(null)} />
-      )}
       {askDups && (
         <ConfirmModal title="Remove duplicates" confirmLabel="Remove"
           message={`Remove ${dups.length} repeat${dups.length === 1 ? '' : 's'}: ${dups.slice(0, 6).map(d => d.name).join(', ')}${dups.length > 6 ? '…' : ''}? The first one of each stays, and patients' plans keep theirs.`}
@@ -180,6 +185,15 @@ function LibraryItemForm({ item, onClose, onSaved }) {
         <label className="form-label">Equipment</label>
         <input className="form-input" value={f.equipment || ''} onChange={e => set('equipment', e.target.value)} />
       </div>
+      {isSetType(f.type) && (
+        <div className="form-row">
+          <label className="form-label">Body area</label>
+          <select className="form-input" value={f.body_area || ''} onChange={e => set('body_area', e.target.value)}>
+            <option value="">Select area</option>
+            {BODY_AREAS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </select>
+        </div>
+      )}
       <div className="form-row">
         <label className="form-label">Notes</label>
         <textarea className="form-input" rows={2} value={f.notes || ''} onChange={e => set('notes', e.target.value)} />

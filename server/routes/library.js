@@ -108,14 +108,37 @@ router.put('/:id', async (req, res) => {
 // DELETE /api/library/:id -> remove from the library only (plans keep their exercises)
 router.delete('/:id', async (req, res) => {
   try {
-    const { rowCount } = await pool.query('DELETE FROM exercise_library WHERE id=$1 AND therapist_id=$2', [req.params.id, req.user.id]);
-    if (!rowCount) return res.status(404).json({ error: 'Not found' });
+    const removed = await deleteItems(req.user.id, [req.params.id]);
+    if (!removed) return res.status(404).json({ error: 'Not found' });
     res.json({ ok: true });
   } catch (err) {
     console.error('[library] delete:', err.message);
     res.status(500).json({ error: 'Could not delete the exercise' });
   }
 });
+
+// Delete library exercises and, unless they were repeats, remember their picture and name
+// so "Add them" from plans does not offer them again. Plans keep their own exercises.
+async function deleteItems(therapistId, ids, { remember = true } = {}) {
+  const { rows } = await pool.query(
+    'DELETE FROM exercise_library WHERE therapist_id = $1 AND id = ANY($2) RETURNING name, img_hash', [therapistId, ids]);
+  if (remember) await dismissKeys(therapistId, rows);
+  return rows.length;
+}
+
+async function dismissKeys(therapistId, items) {
+  const keys = new Set();
+  for (const r of items) {
+    if (r.img_hash) keys.add('h:' + r.img_hash);
+    const n = normName(r.name);
+    if (n) keys.add('n:' + n);
+  }
+  if (keys.size) {
+    await pool.query(
+      `INSERT INTO library_dismissed (therapist_id, key) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`,
+      [therapistId, [...keys]]);
+  }
+}
 
 // Two exercises are the same when they have the same picture (same SHA-256)
 // or the same name, ignoring capitals, spaces and punctuation.
@@ -127,6 +150,8 @@ async function plansToAdd(therapistId) {
   const lib = await pool.query('SELECT name, img_hash FROM exercise_library WHERE therapist_id = $1', [therapistId]);
   const seenHash = new Set(lib.rows.map(r => r.img_hash).filter(Boolean));
   const seenName = new Set(lib.rows.map(r => normName(r.name)).filter(Boolean));
+  const gone = await pool.query('SELECT key FROM library_dismissed WHERE therapist_id = $1', [therapistId]);
+  for (const { key } of gone.rows) (key.startsWith('h:') ? seenHash : seenName).add(key.slice(2));
   const { rows } = await pool.query(
     `SELECT e.id, e.type, trim(e.name) AS name, e.img_hash
        FROM exercises e JOIN patients p ON p.id = e.patient_id
@@ -200,11 +225,35 @@ router.post('/remove-duplicates', async (req, res) => {
   if (!sent.size) return res.status(400).json({ error: 'Nothing to remove' });
   try {
     const ids = (await duplicates(req.user.id)).map(d => d.id).filter(id => sent.has(id));
-    if (ids.length) await pool.query('DELETE FROM exercise_library WHERE therapist_id = $1 AND id = ANY($2)', [req.user.id, ids]);
-    res.json({ removed: ids.length });
+    const removed = ids.length ? await deleteItems(req.user.id, ids, { remember: false }) : 0;
+    res.json({ removed });
   } catch (err) {
     console.error('[library] remove-duplicates:', err.message);
     res.status(500).json({ error: 'Could not remove the repeats' });
+  }
+});
+
+// POST /api/library/from-plans/dismiss -> "Not now": stop offering the exercises offered now
+router.post('/from-plans/dismiss', async (req, res) => {
+  try {
+    const picks = await plansToAdd(req.user.id);
+    await dismissKeys(req.user.id, picks);
+    res.json({ dismissed: picks.length });
+  } catch (err) {
+    console.error('[library] dismiss:', err.message);
+    res.status(500).json({ error: 'Could not save that' });
+  }
+});
+
+// POST /api/library/delete-many { ids } -> delete several library exercises at once
+router.post('/delete-many', async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? [...new Set(req.body.ids.map(String))].slice(0, 2000) : [];
+  if (!ids.length) return res.status(400).json({ error: 'Nothing to delete' });
+  try {
+    res.json({ removed: await deleteItems(req.user.id, ids) });
+  } catch (err) {
+    console.error('[library] delete-many:', err.message);
+    res.status(500).json({ error: 'Could not delete them' });
   }
 });
 
