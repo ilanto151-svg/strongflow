@@ -5,6 +5,7 @@ import { targetForType } from '../../utils/rpeTargets';
 import { keyToDate, fmtDate } from '../../utils/calendar';
 import ReportGraph from './ReportGraph';
 import Icon from '../shared/Icon';
+import Loading from '../shared/Loading';
 
 export default function Reports({ patient }) {
   const [reports, setReports] = useState([]);
@@ -54,7 +55,7 @@ export default function Reports({ patient }) {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+        <Loading variant="report" rows={2} label="Loading reports" />
 
       ) : view === 'graph' ? (
         reports.length === 0 ? (

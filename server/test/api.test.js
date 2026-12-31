@@ -270,3 +270,71 @@ test('apply to plan: the patient\'s numbers go to the same exercise on later day
   const none = await call('POST', `/exercises/${A.id}/${other.instance_id}/apply-patient`, { token: therapistToken, body: { day_key: W + 4 } });
   assert.equal(none.status, 400);
 });
+
+// ── Whole or nothing ────────────────────────────────────────────────────────
+
+const { hooks } = require('../services/tx');
+
+// Makes the n-th query that matches `re` fail, as if the connection dropped halfway.
+function failOn(re, n = 1) {
+  let seen = 0;
+  hooks.beforeQuery = text => {
+    if (re.test(text) && ++seen === n) throw new Error('simulated failure halfway');
+  };
+}
+function stopFailing() { hooks.beforeQuery = null; }
+
+test('whole or nothing: a copy that fails halfway leaves both days as they were', async () => {
+  const W = 3200 * 7;
+  try {
+    for (const name of ['Step up', 'Calf raise', 'Lunge']) await addExercise(A.id, W + 1, name);
+    await addExercise(A.id, W + 2, 'Old exercise');
+
+    // Replace the next day: the old exercise is deleted first, then the third insert fails
+    failOn(/INSERT INTO exercises/, 3);
+    const r = await call('POST', `/exercises/${A.id}/copy-selected`, { token: therapistToken, body: {
+      instance_ids: (await pool.query('SELECT instance_id FROM exercises WHERE patient_id = $1 AND day_key = $2', [A.id, W + 1])).rows.map(x => x.instance_id),
+      dst_day_key: W + 2, mode: 'replace' } });
+    stopFailing();
+    assert.equal(r.status, 500);
+    assert.deepEqual(await exercisesOn(A.id, W + 2), ['Old exercise'], 'nothing deleted, nothing half copied');
+    assert.deepEqual(await exercisesOn(A.id, W + 1), ['Step up', 'Calf raise', 'Lunge']);
+
+    // Copy week, failing on the second day's insert: no day of the target week changes
+    await addExercise(A.id, W + 3, 'Row');
+    failOn(/INSERT INTO exercises/, 4);
+    const wk = await call('POST', `/exercises/${A.id}/copy`, { token: therapistToken, body: { src_week_offset: 3200, dst_week_offset: 3201, mode: 'append' } });
+    stopFailing();
+    assert.equal(wk.status, 500);
+    const target = await pool.query('SELECT count(*)::int AS n FROM exercises WHERE patient_id = $1 AND day_key BETWEEN $2 AND $3', [A.id, 3201 * 7, 3201 * 7 + 6]);
+    assert.equal(target.rows[0].n, 0, 'target week still empty');
+
+    // Without a failure the same copy works
+    const ok = await call('POST', `/exercises/${A.id}/copy`, { token: therapistToken, body: { src_week_offset: 3200, dst_week_offset: 3201, mode: 'append' } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await exercisesOn(A.id, 3201 * 7 + 2), ['Old exercise']);
+  } finally { stopFailing(); }
+});
+
+test('whole or nothing: Global Rules saves all exercises at once, or none', async () => {
+  const W = 3300 * 7;
+  try {
+    const a = await addExercise(A.id, W, 'Press');
+    const b = await addExercise(A.id, W, 'Pull');
+    const set = (ex, reps) => ({ ...ex, reps, intervals: '[]' });
+
+    failOn(/UPDATE exercises/, 2);
+    const bad = await call('PUT', `/exercises/${A.id}/bulk`, { token: therapistToken, body: { exercises: [set(a, '12'), set(b, '12')] } });
+    stopFailing();
+    assert.equal(bad.status, 500);
+    const reps = async () => (await pool.query('SELECT name, reps FROM exercises WHERE patient_id = $1 AND day_key = $2 ORDER BY sort_order', [A.id, W])).rows.map(r => r.reps);
+    assert.deepEqual(await reps(), ['10', '10'], 'the first one was not saved alone');
+
+    const good = await call('PUT', `/exercises/${A.id}/bulk`, { token: therapistToken, body: { exercises: [set(a, '12'), set(b, '15')] } });
+    assert.equal(good.status, 200, JSON.stringify(good.data));
+    assert.deepEqual(await reps(), ['12', '15']);
+
+    assert.equal((await call('PUT', `/exercises/${A.id}/bulk`, { token: A.token, body: { exercises: [set(a, '1')] } })).status === 200, false, 'patients cannot use it');
+    assert.equal((await call('PUT', `/exercises/${A.id}/bulk`, { token: therapistToken, body: { exercises: [] } })).status, 400);
+  } finally { stopFailing(); }
+});

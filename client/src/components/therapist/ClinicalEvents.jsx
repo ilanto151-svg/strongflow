@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Icon from '../shared/Icon';
 import api from '../../utils/api';
 import { ConfirmModal } from '../shared/Modal';
+import Loading from '../shared/Loading';
 
 // Get today's date in local timezone (not UTC) to avoid off-by-one in UTC- timezones
 const TODAY = new Intl.DateTimeFormat('en-CA').format(new Date());
@@ -299,7 +300,7 @@ export default function ClinicalEvents({ patient }) {
     load();
   }
 
-  if (loading) return <p style={{ color: 'var(--gray-400)', padding: 8 }}>Loading…</p>;
+  if (loading) return <Loading variant="list" rows={2} label="Loading events" />;
 
   return (
     <div>
@@ -316,7 +317,8 @@ export default function ClinicalEvents({ patient }) {
       {events.length === 0 && !showAdd && (
         <div className="empty" style={{ padding: '32px 0' }}>
           <div className="empty-icon"><Icon name="calendar" size={36} /></div>
-          <div>No clinical events recorded yet.</div>
+          <div className="empty-title">No events yet</div>
+          <div>Scans, blood tests and other clinical events will show here.</div>
         </div>
       )}
 

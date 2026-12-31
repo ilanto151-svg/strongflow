@@ -12,6 +12,7 @@ import { savePatientData, loadPatientData, isNetworkError } from '../utils/offli
 import Icon from '../components/shared/Icon';
 import { ConfirmModal } from '../components/shared/Modal';
 import { startUsage, track } from '../utils/usage';
+import { PageLoading } from '../components/shared/Loading';
 
 const TABS = [
   { id: 'today',    label: 'Today',     icon: 'today' },
@@ -93,16 +94,13 @@ export default function PatientDashboard() {
     setTimer(t);
   }
 
-  if (loading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: 'var(--gray-500)' }}>
-      Loading your program…
-    </div>
-  );
+  if (loading) return <PageLoading text="Loading your program" />;
 
   if (!patient) return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 16 }}>
-      <div style={{ fontSize: 48 }}>⚠️</div>
-      <p>Could not load your profile. Please try logging in again.</p>
+      <div className="empty-icon"><Icon name="alert" size={30} /></div>
+      <div className="empty-title">Your program did not load</div>
+      <p style={{ color: 'var(--gray-500)', textAlign: 'center', padding: '0 24px' }}>Please sign out and sign in again.</p>
       <button className="btn btn-ghost" onClick={logout}>Sign Out</button>
     </div>
   );

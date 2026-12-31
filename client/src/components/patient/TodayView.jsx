@@ -609,8 +609,9 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (
         <div className="empty">
-          <div className="empty-icon">🌿</div>
-          <div>No exercises scheduled for this day.</div>
+          <div className="empty-icon"><Icon name="sparkle" size={30} /></div>
+          <div className="empty-title">Rest day</div>
+          <div>No exercises planned for this day.</div>
           {!isFutureDay && (
             <div style={{ marginTop: 16 }}>
               {daySent && <div style={{ color: 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>}

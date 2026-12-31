@@ -19,6 +19,7 @@ import GlobalRulesPanel, {
 } from './GlobalRulesPanel';
 import Icon from '../shared/Icon';
 import { syncRulesFromServer } from '../../utils/rulesSync';
+import Loading from '../shared/Loading';
 
 // Compute the list of patient modifications for one exercise vs its session_data entry.
 // Returns [] when nothing changed.
@@ -161,11 +162,10 @@ export default function ExercisePlan({ patient }) {
 
   async function handleApplyRules(preview) {
     // preview: [{ex, fields, updates}]
-    const ok = await runWithRetry(() => Promise.all(
-      preview.map(({ ex, updates }) =>
-        api.put(`/exercises/${patient.id}/${ex.instance_id}`, { ...ex, ...updates })
-      )
-    ), 'apply the rule');
+    // One save for all of them: either every exercise gets the rule, or none does
+    const ok = await runWithRetry(() => api.put(`/exercises/${patient.id}/bulk`, {
+      exercises: preview.map(({ ex, updates }) => ({ ...ex, ...updates })),
+    }), 'apply the rule');
     if (!ok) { load(); return; }
     const newIds = new Set([...autoFilledIds, ...preview.map(({ ex }) => ex.instance_id)]);
     setAutoFilledIds(newIds);
@@ -645,7 +645,8 @@ export default function ExercisePlan({ patient }) {
     return (
       <div className="empty">
         <div className="empty-icon"><Icon name="arrowLeft" size={36} /></div>
-        <div>Select a patient from the sidebar to view their exercise plan.</div>
+        <div className="empty-title">Choose a patient</div>
+        <div>Pick a patient from the list to see their plan.</div>
       </div>
     );
   }
@@ -1058,17 +1059,19 @@ export default function ExercisePlan({ patient }) {
 
           {/* Exercises for selected day */}
           {loading ? (
-            <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+            <Loading label="Loading the plan" />
           ) : loadError ? (
             <div className="empty">
               <div className="empty-icon"><Icon name="alert" size={36} /></div>
-              <div>Could not load the plan. Please check your internet connection.</div>
+              <div className="empty-title">The plan did not load</div>
+              <div>Check the internet connection and try again.</div>
               <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={load}>Try again</button>
             </div>
           ) : Object.keys(typedGroups).length === 0 ? (
             <div className="empty">
               <div className="empty-icon"><Icon name="plan" size={36} /></div>
-              <div>No exercises planned for this day.</div>
+              <div className="empty-title">Nothing planned yet</div>
+              <div>Add an exercise for this day, or use Rules to fill it in.</div>
               <div className="plan-actions" style={{ marginTop: 16, justifyContent: 'center' }}>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
                 <button className="btn btn-soft" onClick={() => setShowGlobalRules(true)} title="Global Rules"><Icon name="bolt" size={16} /> Rules</button>
