@@ -6,7 +6,7 @@ const push = require('./push');
 const { todayKey } = require('./weeklySummary');
 const { TYPE_LABELS } = require('./exerciseTypes');
 
-const LIMITS = { pain: 7, fatigue: 7, rpeAbovePlan: 2 };
+const LIMITS = { pain: 8, fatigue: 8, rpeAbovePlan: 2 };
 
 function parseJson(text, fallback) {
   if (!text) return fallback;

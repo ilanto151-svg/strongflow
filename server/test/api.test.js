@@ -500,8 +500,8 @@ test('report alert: high pain, fatigue or effort above plan sends one short push
   try {
     const day = todayKey();
     await call('PUT', `/exercises/${A.id}/day-plan/${day}`, { token: therapistToken, body: { planned_rpe_types: { resistance: 5 } } });
-    // calm day: nothing
-    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, pain: 3, fatigue: 4, session_rpe: { resistance: 6 } } });
+    // pain 7 and fatigue 7 are below the limit of 8: nothing
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, pain: 7, fatigue: 7, session_rpe: { resistance: 6 } } });
     assert.equal((await alertTherapistIfNeeded(A.id, day)).sent, false);
     assert.equal(sent.length, 0);
 
