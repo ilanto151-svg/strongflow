@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isPushSupported, getPublicKey, subscribeThisDevice } from '../../utils/push';
 import { track } from '../../utils/usage';
+import Icon from '../shared/Icon';
 
 // Asks the patient once to allow notifications, with a short explanation first.
 // On iPhone this only appears in the app opened from the home-screen icon (Safari has no push otherwise).
@@ -43,15 +44,13 @@ export default function NotificationPrompt() {
 
   return (
     <div className="pwa-banner">
-      <span style={{ fontSize: 22 }}>🔔</span>
-      <div style={{ flex: 1 }}>
-        <strong>Get notified when your plan changes</strong>
-        <div style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 2 }}>
-          Your therapist can send you a short notification when your exercise plan is updated. No other details are sent.
-        </div>
+      <span className="pwa-icon"><Icon name="bell" size={20} /></span>
+      <div className="pwa-text">
+        <strong>Plan updates</strong>
+        <div className="pwa-sub">Get a note when your plan changes</div>
       </div>
-      <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={turnOn} disabled={busy}>Turn on</button>
-      <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={notNow} disabled={busy}>Not now</button>
+      <button className="btn btn-primary" onClick={turnOn} disabled={busy}>Turn on</button>
+      <button className="pwa-close" aria-label="Not now" onClick={notNow} disabled={busy}><Icon name="close" size={16} /></button>
     </div>
   );
 }

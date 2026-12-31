@@ -8,8 +8,7 @@ export default function PlanView({ exercises }) {
   const [mode, setMode] = useState('week');
   const btn = (id, label) => (
     <button
-      className={`btn ${mode === id ? 'btn-primary' : 'btn-ghost'}`}
-      style={{ flex: 1, fontSize: 14 }}
+      className={`view-toggle-btn${mode === id ? ' active' : ''}`}
       onClick={() => { if (id !== mode) track('plan_mode', id); setMode(id); }}
       aria-pressed={mode === id}
     >
@@ -18,9 +17,12 @@ export default function PlanView({ exercises }) {
   );
   return (
     <div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        {btn('week', 'Week')}
-        {btn('month', 'Month')}
+      <div className="today-head">
+        <div className="sf-title">Plan</div>
+        <div className="view-toggle" role="group" aria-label="Plan view">
+          {btn('week', 'Week')}
+          {btn('month', 'Month')}
+        </div>
       </div>
       {mode === 'week' ? <WeekView exercises={exercises} /> : <MonthView exercises={exercises} />}
     </div>

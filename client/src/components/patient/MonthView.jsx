@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TYPE_META } from '../../constants';
 import { dateToKey, today, isSameDay, fmtDate, localDateStr } from '../../utils/calendar';
 import Icon from '../shared/Icon';
+import PlanExRow from './PlanExRow';
 
 export default function MonthView({
   exercises,
@@ -53,16 +54,16 @@ export default function MonthView({
   return (
     <div>
       {/* Month navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <button className="icon-btn" onClick={prevMonth}>◀</button>
-        <h2 style={{ fontSize: 17, fontWeight: 700, flex: 1, textAlign: 'center' }}>{monthName}</h2>
-        <button className="icon-btn" onClick={nextMonth}>▶</button>
+      <div className="plan-nav">
+        <div className="sf-kicker" style={{ flex: 1, fontSize: 15, color: 'var(--gray-900)' }}>{monthName}</div>
+        <button className="icon-btn" aria-label="Previous month" onClick={prevMonth}><Icon name="chevronLeft" size={18} /></button>
+        <button className="icon-btn" aria-label="Next month" onClick={nextMonth}><Icon name="chevronRight" size={18} /></button>
       </div>
 
       {/* Day-of-week headers */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 4 }}>
         {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
-          <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', padding: '4px 0' }}>{d}</div>
+          <div key={d} style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'var(--gray-500)', padding: '4px 0' }}>{d}</div>
         ))}
       </div>
 
@@ -87,60 +88,20 @@ export default function MonthView({
           const pmList     = pausedDates[dateStr];
           const hasPause   = pmList && pmList.length > 0;
 
-          // Border and background — subtle treatments use softer gray styling
-          const borderColor = isSel
-            ? 'var(--blue)'
-            : hasTx && !subtleOnly && isStartDay ? 'var(--c-red-line)'
-            : hasTx && !subtleOnly ? 'var(--c-red-line)'
-            : hasTx && subtleOnly ? 'var(--c-line)'
-            : hasRm ? 'var(--c-amber-line)'
-            : hasPause ? 'var(--c-line-2)'
-            : 'var(--gray-200)';
-          const borderWidth = isSel ? 2 : (hasTx || hasRm || hasPause) ? 1.5 : 1;
-          const bgColor     = isToday
-            ? 'var(--blue-bg)'
-            : hasTx && !subtleOnly && isStartDay ? 'var(--c-red-bg)'
-            : hasTx && !subtleOnly ? 'var(--c-red-bg)'
-            : hasTx && subtleOnly ? 'var(--c-surface-2)'
-            : hasRm ? 'var(--c-amber-bg)'
-            : hasPause ? 'var(--c-surface-2)'
-            : 'var(--c-card)';
-
           return (
             <button key={i}
+              className={`mcell${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${hasTx && !subtleOnly ? ' tx' : ''}`}
+              aria-pressed={isSel}
               onClick={() => setSelected(isSel ? null : d)}
-              style={{
-                padding: '6px 4px', borderRadius: 10,
-                border: `${borderWidth}px solid ${borderColor}`,
-                background: bgColor,
-                cursor: 'pointer', minHeight: 56,
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                boxShadow: isSel ? '0 0 0 2px rgba(29,78,216,.2)' : 'none',
-              }}
             >
-              <span style={{ fontSize: 13, fontWeight: isToday ? 800 : 500, color: isToday ? 'var(--blue)' : 'var(--gray-700)' }}>
-                {d.getDate()}
+              <span className="mcell-num">{d.getDate()}</span>
+              <span className="mcell-dots">
+                {types.map(tp => <span key={tp} className="plan-dot" style={{ background: TYPE_META[tp]?.ring }} />)}
+                {hasTx && !subtleOnly && <span className="plan-dot" title={isStartDay ? 'Treatment starts' : 'Treatment'} style={{ background: 'var(--c-red)' }} />}
+                {hasTx && subtleOnly && <span className="plan-dot" style={{ background: 'var(--gray-400)' }} />}
+                {hasRm && <span className="plan-dot" title="Reminder" style={{ background: 'var(--c-amber)' }} />}
+                {hasPause && !hasTx && <span className="plan-dot" title="On hold" style={{ background: 'var(--gray-400)' }} />}
               </span>
-
-              {/* Exercise type icons */}
-              {types.length > 0 && (
-                <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
-                  {types.map(tp => (
-                    <Icon key={tp} name={TYPE_META[tp]?.iconName} size={11} style={{ color: TYPE_META[tp]?.ring }} />
-                  ))}
-                </div>
-              )}
-
-              {/* Treatment / reminder / pause badges row */}
-              {(hasTx || hasRm || hasPause) && (
-                <div style={{ display: 'flex', gap: 3, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-                  {hasTx && !subtleOnly && isStartDay  && <span style={{ fontSize: 11, lineHeight: 1 }}>🎗️</span>}
-                  {hasTx && !subtleOnly && !isStartDay && <span style={{ width: 14, height: 3, background: 'var(--c-red-line)', borderRadius: 2, display: 'inline-block' }} />}
-                  {hasTx && subtleOnly  && <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--c-muted)', display: 'inline-block' }} />}
-                  {hasRm && <span style={{ fontSize: 11, lineHeight: 1 }}>🔔</span>}
-                  {hasPause && !hasTx && <span style={{ fontSize: 11, lineHeight: 1 }}>⏸</span>}
-                </div>
-              )}
             </button>
           );
         })}
@@ -148,7 +109,7 @@ export default function MonthView({
 
       {/* Selected day detail panel */}
       {selected && (
-        <div style={{ marginTop: 20, padding: 16, background: 'var(--c-card)', borderRadius: 16, border: '1px solid var(--gray-200)', boxShadow: 'var(--shadow)' }}>
+        <div style={{ marginTop: 16, padding: 16, background: 'var(--c-card)', borderRadius: 18 }}>
 
           {/* Date heading */}
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>{fmtDate(selected)}</div>
@@ -156,23 +117,23 @@ export default function MonthView({
           {/* ── Pause section ── */}
           {selPm.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-muted)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
-                ⏸ Treatment Hold
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-muted)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Icon name="pause" size={14} /> On hold
               </div>
               {selPm.map((pm, i) => (
                 <div key={i} style={{
                   background: 'var(--c-surface-2)', border: '1px solid var(--c-line-2)',
-                  borderRadius: 8, padding: '8px 10px',
+                  borderRadius: 12, padding: '10px 12px',
                   marginBottom: i < selPm.length - 1 ? 6 : 0,
                 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-muted)' }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--c-muted)' }}>
                     {pm.name}
                     {pm.treatment_type && (
                       <span style={{ fontWeight: 400, color: 'var(--c-muted)', marginLeft: 6 }}>{pm.treatment_type}</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--c-muted)', marginTop: 2 }}>
-                    Scheduled cycle — currently on hold
+                  <div style={{ fontSize: 13, color: 'var(--c-muted)', marginTop: 2 }}>
+                    On hold for now
                   </div>
                 </div>
               ))}
@@ -182,24 +143,23 @@ export default function MonthView({
           {/* ── Treatment section ── */}
           {selTx.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-red-text)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
-                🎗️ Treatment Day
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-red-text)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Icon name="ribbon" size={14} /> Treatment day
               </div>
               {selTx.map((tx, i) => (
                 <div key={i} style={{
-                  background: tx.day_of_span === 1 ? 'var(--c-red-bg)' : 'var(--c-red-bg)',
-                  border: `1px solid ${tx.day_of_span === 1 ? 'var(--c-red-line)' : 'var(--c-red-line)'}`,
-                  borderRadius: 8, padding: '8px 10px',
+                  background: 'var(--c-red-bg)',
+                  borderRadius: 12, padding: '10px 12px',
                   marginBottom: i < selTx.length - 1 ? 6 : 0,
                 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--c-red-text)' }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--c-red-text)' }}>
                     {tx.name}
                     {tx.treatment_type && (
                       <span style={{ fontWeight: 400, color: 'var(--c-red-text)', marginLeft: 6 }}>{tx.treatment_type}</span>
                     )}
                   </div>
                   {tx.duration_days > 1 && (
-                    <div style={{ fontSize: 11, color: 'var(--c-red-text)', marginTop: 2, fontWeight: 600 }}>
+                    <div style={{ fontSize: 13, color: 'var(--c-red-text)', marginTop: 2, fontWeight: 600 }}>
                       Day {tx.day_of_span} of {tx.duration_days}
                     </div>
                   )}
@@ -214,13 +174,13 @@ export default function MonthView({
           {/* ── Hidden (background) treatments section ── */}
           {selTxHidden.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
-                ○ Background Treatments
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gray-500)', marginBottom: 6 }}>
+                Background treatments
               </div>
               {selTxHidden.map((tx, i) => (
                 <div key={i} style={{
-                  background: 'var(--c-surface-2)', border: '1px solid var(--c-line)',
-                  borderRadius: 8, padding: '8px 10px',
+                  background: 'var(--c-surface-2)',
+                  borderRadius: 12, padding: '10px 12px',
                   marginBottom: i < selTxHidden.length - 1 ? 6 : 0,
                 }}>
                   <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--c-muted)' }}>
@@ -229,7 +189,7 @@ export default function MonthView({
                       <span style={{ fontWeight: 400, color: 'var(--gray-400)', marginLeft: 6 }}>{tx.treatment_type}</span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>Hidden from calendar markers</div>
+                  <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 2 }}>Hidden from calendar markers</div>
                 </div>
               ))}
             </div>
@@ -238,13 +198,13 @@ export default function MonthView({
           {/* ── Reminder section ── */}
           {selRm.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>
-                🔔 Reminders
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-amber-text)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Icon name="bell" size={14} /> Reminders
               </div>
               {selRm.map((rm, i) => (
                 <div key={i} style={{
-                  background: 'var(--c-amber-bg)', border: '1px solid var(--c-amber-line)',
-                  borderRadius: 8, padding: '8px 10px',
+                  background: 'var(--c-amber-bg)',
+                  borderRadius: 12, padding: '10px 12px',
                   marginBottom: i < selRm.length - 1 ? 6 : 0,
                 }}>
                   {rm.message && (
@@ -265,25 +225,9 @@ export default function MonthView({
 
           {/* ── Exercises section ── */}
           {selExs.length === 0 ? (
-            <p style={{ color: 'var(--gray-400)', fontSize: 13 }}>No exercises scheduled.</p>
+            <p style={{ color: 'var(--gray-500)', fontSize: 14, margin: 0 }}>Rest day</p>
           ) : (
-            selExs.map(ex => {
-              const meta = TYPE_META[ex.type];
-              return (
-                <div key={ex.instance_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--gray-100)' }}>
-                  <div className="ex-icon" style={{ background: meta.bg, color: meta.color, width: 36, height: 36 }}>
-                    {ex.image || <Icon name={meta.iconName} size={22} />}
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{ex.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>
-                      {ex.sets ? `${ex.sets}×${ex.reps}` : ''}{ex.duration || ''}
-                      {ex.equipment ? ` · ${ex.equipment}` : ''}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+            selExs.map(ex => <PlanExRow key={ex.instance_id} ex={ex} />)
           )}
         </div>
       )}

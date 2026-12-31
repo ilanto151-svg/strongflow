@@ -753,7 +753,7 @@ export default function ExercisePlan({ patient }) {
                       {r.message && (
                         <div style={{ fontSize: 13, color: 'var(--gray-700)' }}>{r.message}</div>
                       )}
-                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
                         Treatment cycle: {new Date(r.cycle_date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </div>
                     </div>
@@ -792,7 +792,7 @@ export default function ExercisePlan({ patient }) {
                         {r.event_type && <span style={{ fontWeight: 400, color: 'var(--gray-500)', marginLeft: 6 }}>({r.event_type})</span>}
                       </div>
                       {r.notes && <div style={{ fontSize: 13, color: 'var(--gray-700)' }}>{r.notes}</div>}
-                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
                         {r.reminder_kind === 'before' && `Event on ${new Date(r.occurrence_date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
                         {r.reminder_kind === 'after'  && `Event was on ${new Date(r.occurrence_date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
                       </div>
@@ -809,7 +809,7 @@ export default function ExercisePlan({ patient }) {
           )}
 
           {/* Day strip */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 24, flexWrap: 'wrap' }}>
+          <div className="tday-strip">
             {weekDays.map(d => {
               const key        = dateToKey(d);
               const dateStr    = localDateStr(d);
@@ -833,21 +833,17 @@ export default function ExercisePlan({ patient }) {
                 : null;
               return (
                 <button key={key}
-                  className={`day-tab${isSelected ? ' active' : ''}`}
+                  className={`day-tab${isSelected ? ' active' : ''}${isToday ? ' is-today' : ''}`}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedDay(d)}
-                  style={{ position: 'relative', paddingBottom: (hasTx || hasRm || hasEv) ? 4 : undefined }}
                 >
-                  {DAYS[d.getDay()].slice(0, 3)} {d.getDate()}
-
-                  {/* Today indicator dot */}
-                  {isToday && !isSelected && (
-                    <span style={{ position: 'absolute', top: -4, right: -4, width: 8, height: 8, borderRadius: '50%', background: 'var(--blue)', border: '2px solid white' }} />
-                  )}
+                  <span className="pday-name">{DAYS[d.getDay()].slice(0, 3)}</span>
+                  <span className="pday-num">{d.getDate()}</span>
 
                   {/* Exercise dot */}
                   {hasPlan && <span className="rdot" />}
 
-                  {/* Treatment day badge — 🎗️ for start days, pill for continuation, dot for subtle-only */}
+                  {/* Treatment day badge: ribbon for start days, pill for continuation, dot for subtle-only */}
                   {hasTx && (
                     <span
                       style={{ display: 'block', lineHeight: 1, marginTop: 3, textAlign: 'center' }}
@@ -863,10 +859,10 @@ export default function ExercisePlan({ patient }) {
                     </span>
                   )}
 
-                  {/* Reminder day badge (🔔) */}
+                  {/* Reminder day badge (bell) */}
                   {hasRm && (
                     <span
-                      style={{ display: 'block', fontSize: 10, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.85 }}
+                      style={{ display: 'block', fontSize: 12, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.85 }}
                       onMouseEnter={e => { e.stopPropagation(); setReminderTooltip({ dateStr, rect: e.currentTarget.getBoundingClientRect() }); setTreatmentTooltip(null); }}
                       onMouseLeave={() => setReminderTooltip(null)}
                     ><Icon name="bell" size={11} style={{ color: 'var(--c-amber-text)' }} /></span>
@@ -875,7 +871,7 @@ export default function ExercisePlan({ patient }) {
                   {/* Pause badge (⏸) — only when no active treatment badge shown */}
                   {hasPause && !hasTx && (
                     <span
-                      style={{ display: 'block', fontSize: 10, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.7 }}
+                      style={{ display: 'block', fontSize: 12, lineHeight: 1, marginTop: 2, textAlign: 'center', opacity: 0.7 }}
                       title={pmList.map(p => `${p.name} — on hold`).join(', ')}
                     ><Icon name="pause" size={11} style={{ color: 'var(--c-muted)' }} /></span>
                   )}
@@ -956,7 +952,7 @@ export default function ExercisePlan({ patient }) {
               maxWidth: 270,
               pointerEvents: 'none',
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-red-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--c-red-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Treatment day
               </div>
               {treatmentDates[treatmentTooltip.dateStr].map((t, i) => {
@@ -966,14 +962,14 @@ export default function ExercisePlan({ patient }) {
                   <div key={i} style={{ marginBottom: i < treatmentDates[treatmentTooltip.dateStr].length - 1 ? 8 : 0, opacity: isHidden ? 0.6 : 1 }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: isHidden ? 'var(--gray-500)' : undefined }}>
                       {t.name}
-                      {isHidden && <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--c-muted)', marginLeft: 5 }}>(background)</span>}
-                      {isSubtle && <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--c-muted)', marginLeft: 5 }}>(subtle)</span>}
+                      {isHidden && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--c-muted)', marginLeft: 5 }}>(background)</span>}
+                      {isSubtle && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--c-muted)', marginLeft: 5 }}>(subtle)</span>}
                     </div>
                     {t.treatment_type && (
                       <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>{t.treatment_type}</div>
                     )}
                     {t.duration_days > 1 && (
-                      <div style={{ fontSize: 11, color: 'var(--c-red-text)', fontWeight: 600, marginTop: 2 }}>
+                      <div style={{ fontSize: 12, color: 'var(--c-red-text)', fontWeight: 600, marginTop: 2 }}>
                         Day {t.day_of_span} of {t.duration_days}
                       </div>
                     )}
@@ -1002,7 +998,7 @@ export default function ExercisePlan({ patient }) {
               maxWidth: 290,
               pointerEvents: 'none',
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--c-amber-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--c-amber-text)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Reminder
               </div>
               {reminderDates[reminderTooltip.dateStr].map((r, i) => (
@@ -1044,13 +1040,13 @@ export default function ExercisePlan({ patient }) {
                     <div style={{ fontWeight: 700, fontSize: 13, color: textColor }}>
                       <Icon name={icon} size={14} style={{ marginRight: 4, marginTop: -2 }} />{ev.title}
                       {isReminder && (
-                        <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 4 }}>
+                        <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 4 }}>
                           ({`${ev.offset_value} ${ev.offset_unit} ${ev.reminder_kind}`})
                         </span>
                       )}
                     </div>
-                    {ev.event_type && <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{ev.event_type}</div>}
-                    {ev.notes      && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>{ev.notes}</div>}
+                    {ev.event_type && <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>{ev.event_type}</div>}
+                    {ev.notes      && <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{ev.notes}</div>}
                   </div>
                 );
               })}
@@ -1144,27 +1140,27 @@ export default function ExercisePlan({ patient }) {
                     }}
                     onClick={() => setShowChanges(s => !s)}
                   >
-                    <span style={{ fontSize: 15 }}>✏️</span>
-                    <span style={{ fontWeight: 700, fontSize: 13, color: unackedCount > 0 ? 'var(--c-amber)' : 'var(--gray-600)', flex: 1 }}>
+                    <Icon name="note" size={17} style={{ color: unackedCount > 0 ? 'var(--c-amber-text)' : 'var(--gray-500)' }} />
+                    <span style={{ fontWeight: 700, fontSize: 14, color: unackedCount > 0 ? 'var(--c-amber-text)' : 'var(--gray-600)', flex: 1 }}>
                       Patient Changes
                     </span>
                     {unackedCount > 0 && (
-                      <span style={{ background: 'var(--c-orange)', color: '#000', borderRadius: 9999, padding: '1px 9px', fontSize: 11, fontWeight: 700 }}>
+                      <span style={{ background: 'var(--c-orange)', color: '#000', borderRadius: 9999, padding: '1px 9px', fontSize: 12, fontWeight: 700 }}>
                         {unackedCount} new
                       </span>
                     )}
                     {unackedCount === 0 && (
-                      <span style={{ fontSize: 11, color: 'var(--c-lime-text)', fontWeight: 600 }}>✓ All reviewed</span>
+                      <span style={{ fontSize: 13, color: 'var(--c-lime-text)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={14} /> All reviewed</span>
                     )}
                     {unackedCount > 0 && showChanges && (
                       <button
-                        style={{ fontSize: 11, color: 'var(--c-cyan-text)', background: 'none', border: '1px solid var(--c-cyan-line)', borderRadius: 6, padding: '2px 9px', cursor: 'pointer', marginLeft: 4 }}
+                        style={{ fontSize: 13, fontWeight: 600, color: 'var(--c-cyan-text)', background: 'var(--c-card)', border: 'none', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', marginLeft: 4 }}
                         onClick={e => { e.stopPropagation(); ackAllChanges(); }}
                       >
                         Keep plan for all
                       </button>
                     )}
-                    <span style={{ fontSize: 11, color: 'var(--gray-400)', marginLeft: 2 }}>{showChanges ? '▲' : '▼'}</span>
+                    <span style={{ fontSize: 12, color: 'var(--gray-400)', marginLeft: 2 }}>{showChanges ? '▲' : '▼'}</span>
                   </div>
 
                   {/* Body */}
@@ -1192,12 +1188,12 @@ export default function ExercisePlan({ patient }) {
                                       <span style={{ color: acked ? 'var(--gray-400)' : (d.type === 'removed' ? 'var(--c-red)' : d.type === 'added' ? 'var(--c-lime)' : 'var(--c-amber)'), fontWeight: acked ? 400 : 600 }}>
                                         {d.label}
                                       </span>
-                                      <span style={{ fontSize: 11, color: 'var(--gray-400)', fontStyle: 'italic' }}>(patient)</span>
+                                      <span style={{ fontSize: 12, color: 'var(--gray-400)', fontStyle: 'italic' }}>(patient)</span>
                                     </div>
                                   ))}
                                 </div>
                                 {dayReport?.submitted_at && (
-                                  <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 5 }}>
+                                  <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 5 }}>
                                     {new Date(dayReport.submitted_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                                   </div>
                                 )}
@@ -1306,7 +1302,7 @@ export default function ExercisePlan({ patient }) {
                 <Icon name="target" size={18} style={{ color: 'var(--gray-700)' }} />
                 <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--gray-900)' }}>Target Session RPE</span>
                 {plannedRpeSaving && (
-                  <span style={{ fontSize: 11, color: 'var(--gray-500)', marginLeft: 4 }}>Saving…</span>
+                  <span style={{ fontSize: 12, color: 'var(--gray-500)', marginLeft: 4 }}>Saving…</span>
                 )}
               </div>
               {targetTypesForDay(dayExercises).map(type => {

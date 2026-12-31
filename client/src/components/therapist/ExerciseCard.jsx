@@ -100,145 +100,20 @@ export default function ExerciseCard({
               )}
             </div>
 
-            {/* Subtitle row: type pill · equipment · alert badges */}
-            <div style={{
-              fontSize: 12,
-              color: 'var(--gray-500)',
-              marginTop: 1,
-              display: 'flex',
-              gap: 6,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-            }}>
-              <span style={{
-                background: 'var(--surface-2)',
-                color: 'var(--gray-700)',
-                borderRadius: 8,
-                padding: '1px 7px',
-                fontWeight: 600,
-              }}>
-                {meta.label}
-              </span>
-
-              {ex.equipment && <span style={{ marginLeft: 2 }}>{ex.equipment}</span>}
-
-              {/* Aerobic equipment badges */}
-              {equipLabels.map(label => (
-                <span key={label} style={{
-                  background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)',
-                  border: '1px solid var(--c-cyan-line)', borderRadius: 8,
-                  padding: '1px 7px', fontWeight: 500, fontSize: 11,
-                  whiteSpace: 'nowrap',
-                }}>{label}</span>
-              ))}
-              {aerEquip?.incline && (
-                <span style={{
-                  background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)',
-                  border: '1px solid var(--c-amber-line)', borderRadius: 8,
-                  padding: '1px 7px', fontWeight: 600, fontSize: 11,
-                  whiteSpace: 'nowrap',
-                }}>Incline {aerEquip.incline}</span>
-              )}
-
-              {/* Progression alert — amber */}
-              {noProgression && (
-                <span
-                  title="Sets / reps / weight / duration / RPE have not changed in 2+ weeks"
-                  style={{
-                    background: 'var(--c-amber-bg)',
-                    color: 'var(--c-amber-text)',
-                    border: '1px solid var(--c-amber-line)',
-                    borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  No progression
-                </span>
-              )}
-
-              {/* Variation alert — purple */}
-              {noVariation && (
-                <span
-                  title="Same exercise has been in the plan for 2+ weeks — consider introducing a variation"
-                  style={{
-                    background: 'var(--c-violet-bg)',
-                    color: 'var(--c-violet-text)',
-                    border: '1px solid var(--c-violet-line)',
-                    borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  No variation
-                </span>
-              )}
-
-              {/* Auto-filled badge — teal (hidden once manually overridden) */}
-              {autoFilled && !overridden && (
-                <span
-                  title="One or more fields were auto-filled by Global Rules"
-                  style={{
-                    background: 'var(--lime)',
-                    color: '#000',
-                    borderRadius: 8,
-                    padding: '1px 8px',
-                    fontWeight: 700,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Auto-filled
-                </span>
-              )}
-
-              {/* Overridden badge — shown when therapist manually edited an auto-filled exercise */}
-              {overridden && (
-                <span
-                  title="Started from Global Rules then manually customised"
-                  style={{
-                    background: 'var(--c-violet-bg)',
-                    color: 'var(--c-violet-text)',
-                    border: '1px solid var(--c-violet-line)',
-                    borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Custom
-                </span>
-              )}
-
-              {/* Patient modified badge — only when no diffs computed (fallback) */}
-              {patientModified && diffs.length === 0 && !table && (
-                <span
-                  title="Patient submitted actual sets / reps / weight for this exercise"
-                  style={{
-                    background: 'var(--c-amber-bg)',
-                    color: 'var(--c-amber-text)',
-                    border: '1px solid var(--c-amber-line)',
-                    borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Patient modified
-                </span>
-              )}
+            {/* One grey line: type · equipment; then the alerts as words with a small coloured dot */}
+            <div className="exc-meta">
+              {[meta.label, ex.equipment, ...equipLabels, aerEquip?.incline ? `Incline ${aerEquip.incline}` : null]
+                .filter(Boolean).join(' · ')}
             </div>
+            {(noProgression || noVariation || (autoFilled && !overridden) || overridden || (patientModified && diffs.length === 0 && !table)) && (
+              <div className="exc-flags">
+                {noProgression && <span title="Sets / reps / weight / duration / RPE have not changed in 2+ weeks"><i style={{ background: 'var(--c-amber)' }} />No change 2+ weeks</span>}
+                {noVariation && <span title="Same exercise has been in the plan for 2+ weeks: consider a variation"><i style={{ background: 'var(--c-violet)' }} />Same exercise 2+ weeks</span>}
+                {autoFilled && !overridden && <span title="One or more fields were filled by Global Rules"><i style={{ background: 'var(--lime)' }} />From Rules</span>}
+                {overridden && <span title="Started from Global Rules, then changed by you"><i style={{ background: 'var(--gray-400)' }} />Changed from Rules</span>}
+                {patientModified && diffs.length === 0 && !table && <span title="Patient sent their own sets / reps / weight"><i style={{ background: 'var(--c-amber)' }} />Patient changed</span>}
+              </div>
+            )}
 
             {/* What the patient did: a small table, plan row in gray, changed numbers in amber */}
             {table && (

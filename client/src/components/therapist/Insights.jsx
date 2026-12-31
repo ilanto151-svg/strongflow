@@ -63,14 +63,14 @@ function Tile({ label, value, sub }) {
     <div style={{ background: 'var(--gray-50)', borderRadius: 10, padding: '12px 14px', minWidth: 0 }}>
       <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>{label}</div>
       <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }
 
 function Legend() {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 11, color: 'var(--gray-500)', margin: '8px 0 0' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 12, color: 'var(--gray-500)', margin: '8px 0 0' }}>
       {Object.entries(KIND_STYLE).map(([k, s]) => (
         <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <span style={{ width: 10, height: 10, borderRadius: 3, background: s.bg, border: `1px solid color-mix(in srgb, ${s.color} 20%, transparent)` }} />{s.label}
@@ -85,7 +85,7 @@ function ActivityChart({ buckets }) {
   const max = Math.max(1, ...buckets.map(b => Math.max(b.workouts, b.opens)));
   return (
     <div>
-      <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--gray-500)', marginBottom: 6 }}>
+      <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--gray-500)', marginBottom: 6 }}>
         <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--c-lime)', marginRight: 4 }} />Workouts</span>
         <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--c-cyan-line)', marginRight: 4 }} />App opens</span>
       </div>
@@ -98,7 +98,7 @@ function ActivityChart({ buckets }) {
               <div style={{ width: '40%', maxWidth: 12, height: `${(b.workouts / max) * 100}%`, minHeight: b.workouts ? 3 : 0, background: 'var(--c-lime)', borderRadius: '3px 3px 0 0' }} />
               <div style={{ width: '40%', maxWidth: 12, height: `${(b.opens / max) * 100}%`, minHeight: b.opens ? 3 : 0, background: 'var(--c-cyan-line)', borderRadius: '3px 3px 0 0' }} />
             </div>
-            <div style={{ fontSize: 10, color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>{b.short}</div>
+            <div style={{ fontSize: 12, color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>{b.short}</div>
           </div>
         ))}
       </div>
@@ -155,7 +155,7 @@ function PatientCalendar({ period, range, days }) {
   for (let d = new Date(range.start); d <= range.end; d.setDate(d.getDate() + 1)) cells.push(iso(d));
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-      {WD.map(w => <div key={w} style={{ fontSize: 10, color: 'var(--gray-400)', textAlign: 'center' }}>{w}</div>)}
+      {WD.map(w => <div key={w} style={{ fontSize: 12, color: 'var(--gray-400)', textAlign: 'center' }}>{w}</div>)}
       {cells.map((k, i) => {
         if (!k) return <div key={`e${i}`} />;
         const d = byDate[k];
@@ -170,7 +170,7 @@ function PatientCalendar({ period, range, days }) {
         return (
           <div key={k} title={tip} style={{
             height: 34, borderRadius: 6, background: st ? st.bg : 'var(--gray-50)', color: st ? st.color : 'var(--gray-400)',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 11, position: 'relative',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 12, position: 'relative',
           }}>
             <span style={{ fontWeight: 600 }}>{parseIso(k).getDate()}</span>
             {d?.opens > 0 && <span style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, background: 'var(--c-cyan)' }} />}
@@ -381,7 +381,7 @@ export default function Insights() {
                 ))}
               </div>
             </div>
-            {since && <p style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 12 }}>App use is recorded from {since.toLocaleDateString('en-GB')}. Training reports go back further.</p>}
+            {since && <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 12 }}>App use is recorded from {since.toLocaleDateString('en-GB')}. Training reports go back further.</p>}
           </div>
 
           <div className="metric-card">
@@ -395,14 +395,14 @@ export default function Insights() {
                   <button onClick={() => setOpen(isOpen ? null : p.id)} aria-expanded={isOpen}
                     style={{ width: '100%', background: 'none', border: 'none', padding: '10px 0', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textAlign: 'left' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{p.name}{p.status !== 'active' && <span style={{ fontSize: 11, color: 'var(--gray-400)' }}> · inactive</span>}</div>
+                      <div style={{ fontWeight: 600, fontSize: 14 }}>{p.name}{p.status !== 'active' && <span style={{ fontSize: 12, color: 'var(--gray-400)' }}> · inactive</span>}</div>
                       <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>
                         {p.workouts.length} of {p.planned_days} planned days trained · {p.missed_planned_days.length} missed · {u.opens + u.returns_to_app} opens
                         {u.last_seen && ` · last seen ${fmtShort(u.active_days[u.active_days.length - 1])}`}
                       </div>
                     </div>
-                    {p.flagged_days.length > 0 && <span style={{ fontSize: 11, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
-                    {!u.opened && <span style={{ fontSize: 11, background: 'var(--gray-100)', color: 'var(--gray-500)', borderRadius: 6, padding: '2px 8px' }}>no app use</span>}
+                    {p.flagged_days.length > 0 && <span style={{ fontSize: 12, background: 'var(--c-amber-bg)', color: 'var(--c-amber-text)', borderRadius: 6, padding: '2px 8px' }}>{p.flagged_days.length} high</span>}
+                    {!u.opened && <span style={{ fontSize: 12, background: 'var(--gray-100)', color: 'var(--gray-500)', borderRadius: 6, padding: '2px 8px' }}>no app use</span>}
                     <span className="chevron" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}>▼</span>
                   </button>
                   {isOpen && <PatientDetail p={p} period={period} range={range} />}

@@ -98,10 +98,10 @@ export default function Reports({ patient }) {
                 <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                   {[['Fatigue', r.fatigue, false], ['Pain', r.pain, false], ['Wellbeing', r.wellbeing, true]].map(([label, val, higherIsBetter]) => (
                     <div key={label} style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginBottom: 2 }}>{label}</div>
+                      <div style={{ fontSize: 12, color: 'var(--gray-400)', marginBottom: 2 }}>{label}</div>
                       {/* Wellbeing: the patient answers 0 = very bad, 10 = very good, so high is green */}
                       <div style={{ fontSize: 26, fontWeight: 800, color: val == null ? 'var(--gray-300)' : rpeColor(higherIsBetter ? 10 - val : val) }}>{val ?? '—'}</div>
-                      <div style={{ fontSize: 10, color: 'var(--gray-400)' }}>{val != null ? (higherIsBetter ? wellbeingWord(val) : RPE[val]) : ''}</div>
+                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>{val != null ? (higherIsBetter ? wellbeingWord(val) : RPE[val]) : ''}</div>
                     </div>
                   ))}
                 </div>

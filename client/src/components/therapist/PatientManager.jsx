@@ -113,7 +113,7 @@ export default function PatientManager({ onPatientsChanged }) {
                     <span className={`status-badge ${p.status === 'active' ? 'status-active' : 'status-inactive'}`}>
                       {p.status === 'active' ? '● Active' : '○ Inactive'}
                     </span>
-                    <div style={{ fontSize: 11, marginTop: 4, color: p.pin_reset_requested_at ? 'var(--c-amber)' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
+                    <div style={{ fontSize: 12, marginTop: 4, color: p.pin_reset_requested_at ? 'var(--c-amber)' : 'var(--gray-400)', fontWeight: p.pin_reset_requested_at ? 700 : 400 }}>
                       {p.pin_reset_requested_at ? 'Forgot code' : p.has_pin ? 'Code set' : 'No code yet'}
                     </div>
                   </td>

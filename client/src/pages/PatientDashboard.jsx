@@ -125,8 +125,12 @@ export default function PatientDashboard() {
       <div className="p-main">
         {offlineSince && (
           <div className="pwa-banner pwa-banner-offline">
-            📴 You're offline. Showing your plan saved on {new Date(offlineSince).toLocaleDateString()}.
-            <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={load}>Try again</button>
+            <span className="pwa-icon"><Icon name="wifiOff" size={20} /></span>
+            <div className="pwa-text">
+              <strong>You're offline</strong>
+              <div className="pwa-sub">Plan saved on {new Date(offlineSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+            </div>
+            <button className="btn btn-ghost" onClick={load}>Try again</button>
           </div>
         )}
         <PlanUpdatedBanner onPlanUpdated={load} />
