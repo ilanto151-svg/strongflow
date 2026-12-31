@@ -488,3 +488,47 @@ test('shared pictures: each picture kept once, copies keep it, removing clears i
   assert.equal(moved.length, 2, 'both old rows point to the shared picture');
   assert.ok(moved.every(r => r.own === null && r.img_data === old), 'the picture is the same one, kept once');
 });
+
+test('report alert: high pain, fatigue or effort above plan sends one short push to the therapist, once per reason', async () => {
+  const push = require('../services/push');
+  const { alertTherapistIfNeeded } = require('../services/reportAlert');
+  const { todayKey } = require('../services/weeklySummary');
+  const sent = [];
+  const saved = { enabled: push.enabled, send: push.sendToTherapist };
+  push.enabled = true;
+  push.sendToTherapist = async (tid, payload) => { sent.push({ tid, payload }); return { devices: 1, sent: 1 }; };
+  try {
+    const day = todayKey();
+    await call('PUT', `/exercises/${A.id}/day-plan/${day}`, { token: therapistToken, body: { planned_rpe_types: { resistance: 5 } } });
+    // pain 7 and fatigue 7 are below the limit of 8: nothing
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, pain: 7, fatigue: 7, session_rpe: { resistance: 6 } } });
+    assert.equal((await alertTherapistIfNeeded(A.id, day)).sent, false);
+    assert.equal(sent.length, 0);
+
+    // pain 8 and effort 8 against a plan of 5
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, pain: 8, fatigue: 4, session_rpe: { resistance: 8 } } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1, 'one push');
+    assert.equal(sent[0].payload.title, 'Patient A', 'with the patient name');
+    assert.match(sent[0].payload.body, /Pain 8/);
+    assert.match(sent[0].payload.body, /RPE Resistance 8 \(plan 5\)/);
+    assert.doesNotMatch(sent[0].payload.body, /Fatigue/);
+
+    // sending the same day again: only a new reason alerts
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, pain: 9 } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1, 'no second push for the same reasons');
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day, fatigue: 9 } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].payload.body, 'Fatigue 9');
+
+    // an old day edited later does not alert
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day - 10, pain: 10 } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 2);
+  } finally {
+    push.enabled = saved.enabled;
+    push.sendToTherapist = saved.send;
+  }
+});

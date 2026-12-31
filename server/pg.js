@@ -212,6 +212,9 @@ async function initDB() {
     ADD COLUMN IF NOT EXISTS acked_changes TEXT DEFAULT NULL;
   `);
 
+  // Which alerts the therapist already got for this day (services/reportAlert.js)
+  await pool.query(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS alerts_sent TEXT DEFAULT NULL;`);
+
   // share_pages
   await pool.query(`
     CREATE TABLE IF NOT EXISTS share_pages (
