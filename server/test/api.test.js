@@ -594,6 +594,10 @@ test('daily reminder: the patient picks a time; one push on a day with a plan th
     assert.equal((await call('PUT', '/push/reminder', { token: therapistToken, body: { time: '08:00' } })).status, 403, 'patients only');
     assert.equal((await call('PUT', '/push/reminder', { token: A.token, body: { time: '08:00' } })).status, 200);
     assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, '08:00');
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1, 'a short note right away when the time is saved');
+    assert.equal(sent[0].payload.body, 'Daily reminder set for 08:00');
+    sent.length = 0;
 
     // no plan that day: nothing
     await sendDueReminders(at);

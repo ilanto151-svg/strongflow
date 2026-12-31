@@ -66,7 +66,7 @@ export default function DailyReminder() {
             {time && <button className="btn btn-ghost" disabled={busy} onClick={() => save(null)}>Turn off</button>}
             <button className="btn btn-primary" disabled={busy || !draft} onClick={() => save(draft)}>{busy ? 'Saving…' : 'Save'}</button>
           </>}>
-          <p style={{ marginTop: 0 }}>A short note on your phone on days with exercises, if you have not sent the day yet.</p>
+          <p style={{ marginTop: 0 }}>A short note on your phone on days with exercises. It is not sent on a day you already sent.</p>
           <label className="form-label" htmlFor="reminder-time">Time</label>
           <input id="reminder-time" className="form-input" type="time" value={draft} onChange={e => setDraft(e.target.value)} />
           {error && <div className="unwell-error">{error}</div>}

@@ -636,7 +636,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           <button className="btn btn-ghost" disabled={unwellSaving} onClick={() => markUnwell(false)}>Undo</button>
           {unwellError && <div className="unwell-error">{unwellError}</div>}
         </div>
-      ) : !daySent && (
+      ) : (
         <div className="unwell-ask">
           <button className="unwell-btn" disabled={unwellSaving} onClick={() => markUnwell(true)}>
             {unwellSaving ? 'Sending…' : 'Not feeling well today?'}

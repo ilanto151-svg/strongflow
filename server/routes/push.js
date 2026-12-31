@@ -75,6 +75,11 @@ router.put('/reminder', authPatient, ah(async (req, res) => {
   if (time !== null && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(time)) return res.status(400).json({ error: 'Time must be HH:MM' });
   // A new time can go out today if today's reminder has not been sent yet.
   await pool.query('UPDATE patients SET reminder_time = $1 WHERE id = $2', [time, patientIdOf(req)]);
+  // A short note right away, so the patient sees that notifications reach this phone.
+  if (time && push.enabled) {
+    push.sendToPatient(patientIdOf(req), { title: 'StrongFlow', body: `Daily reminder set for ${time}`, url: '/patient', tag: 'daily-reminder' })
+      .catch(err => console.error('[daily reminder] confirm failed:', err.message));
+  }
   res.json({ ok: true, time });
 }));
 
