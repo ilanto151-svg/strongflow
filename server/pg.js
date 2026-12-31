@@ -212,6 +212,9 @@ async function initDB() {
     ADD COLUMN IF NOT EXISTS acked_changes TEXT DEFAULT NULL;
   `);
 
+  // "Not feeling well today": the day is not counted as missed
+  await pool.query(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS unwell BOOLEAN NOT NULL DEFAULT FALSE;`);
+
   // Which alerts the therapist already got for this day (services/reportAlert.js)
   await pool.query(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS alerts_sent TEXT DEFAULT NULL;`);
 

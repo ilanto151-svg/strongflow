@@ -1483,3 +1483,12 @@ h1,h2,h3{letter-spacing:-.01em}
 .type-pick button{display:flex;align-items:center;gap:10px;border:none;border-radius:16px;background:var(--surface-2);padding:16px 14px;font:700 16px var(--font);color:var(--gray-900);cursor:pointer;text-align:start;-webkit-tap-highlight-color:transparent}
 .type-pick button:hover{background:var(--line)}
 .type-pick .tp-icon{width:40px;height:40px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* "Not feeling well today" on the patient's Today screen */
+.unwell-ask{text-align:center;margin:-4px 0 18px}
+.unwell-btn{background:none;border:none;color:var(--gray-500);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;cursor:pointer;min-height:44px}
+.unwell-btn:disabled{opacity:.6}
+.unwell-card{background:var(--c-cyan-bg);color:var(--c-cyan-text);border-radius:18px;padding:16px;margin-bottom:20px;text-align:center}
+.unwell-title{font-weight:800;font-size:17px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:6px}
+.unwell-text{font-size:14px;margin-bottom:10px;color:var(--gray-700)}
+.unwell-error{color:var(--c-red-text);font-size:13px;margin-top:6px}

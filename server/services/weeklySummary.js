@@ -91,7 +91,7 @@ async function buildSummary({ fromKey, toKey, therapistId = null, withInactive =
       [fromKey, toKey]
     ),
     pool.query(
-      `SELECT r.patient_id, r.day_key, r.pain, r.fatigue, r.wellbeing,
+      `SELECT r.patient_id, r.day_key, r.pain, r.fatigue, r.wellbeing, r.unwell,
               r.notes, r.session_rpe, r.session_data,
               dp.planned_rpe, dp.planned_rpe_types
        FROM reports r
@@ -150,6 +150,7 @@ async function buildSummary({ fromKey, toKey, therapistId = null, withInactive =
       const workout = Object.keys(effort).length > 0 || done > 0;
 
       const flags = [];
+      if (r.unwell) flags.push('not_feeling_well');
       if (r.pain != null && r.pain >= LIMITS.pain) flags.push('high_pain');
       if (r.fatigue != null && r.fatigue >= LIMITS.fatigue) flags.push('high_fatigue');
       if (r.wellbeing != null && r.wellbeing <= LIMITS.wellbeingLow) flags.push('low_wellbeing');

@@ -68,6 +68,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const [finishMode, setFinishMode]     = useState(null);   // null | 'workout' | 'checkin'
   // Reports sent from this phone in this session, by day_key (so the screen updates without a reload)
   const [sentByDay, setSentByDay]       = useState({});
+  // "Not feeling well today" set on this phone just now (day_key -> true/false)
+  const [unwellByDay, setUnwellByDay]   = useState({});
+  const [unwellSaving, setUnwellSaving] = useState(false);
+  const [unwellError, setUnwellError]   = useState('');
   // Session-local override — populated after each submit so same-session cross-day suggestions stay fresh
   const [sessionPrev, setSessionPrev]   = useState({});
   const [dismissed, setDismissed]       = useState(() => new Set());
@@ -419,8 +423,25 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   const dayReport  = reports.find(r => r.day_key === dayKey);
+  const dayUnwell = dayKey in unwellByDay ? unwellByDay[dayKey] : !!dayReport?.unwell;
+
+  // One tap: the therapist hears about it, and the day is not counted as missed
+  async function markUnwell(value) {
+    setUnwellSaving(true);
+    setUnwellError('');
+    try {
+      await api.post(`/reports/${patient.id}`, { day_key: dayKey, unwell: value });
+      setUnwellByDay(prev => ({ ...prev, [dayKey]: value }));
+      track(value ? 'unwell_sent' : 'unwell_undo');
+    } catch (e) {
+      setUnwellError('Could not send. Please check your internet and try again.');
+    } finally {
+      setUnwellSaving(false);
+    }
+  }
+
   // This week: a workout is a day that has a plan (see utils/weekCount.js)
-  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done });
+  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done, unwellByDay });
   const weekPlanned = { length: weekStat.planned };
   const weekDone = weekStat.done;
   const isFutureDay = selectedDate > today();
@@ -605,6 +626,23 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         )}
       </div>
       )}
+
+      {/* ── Not feeling well today ───────────────────────────────────────── */}
+      {dayExercises.length > 0 && !isFutureDay && (dayUnwell ? (
+        <div className="unwell-card" role="status">
+          <div className="unwell-title"><Icon name="check" size={17} /> Rest today</div>
+          <div className="unwell-text">Your therapist knows you are not feeling well. This day will not count as missed.</div>
+          <button className="btn btn-ghost" disabled={unwellSaving} onClick={() => markUnwell(false)}>Undo</button>
+          {unwellError && <div className="unwell-error">{unwellError}</div>}
+        </div>
+      ) : !daySent && (
+        <div className="unwell-ask">
+          <button className="unwell-btn" disabled={unwellSaving} onClick={() => markUnwell(true)}>
+            {unwellSaving ? 'Sending…' : 'Not feeling well today?'}
+          </button>
+          {unwellError && <div className="unwell-error">{unwellError}</div>}
+        </div>
+      ))}
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (

@@ -532,3 +532,47 @@ test('report alert: high pain, fatigue or effort above plan sends one short push
     push.sendToTherapist = saved.send;
   }
 });
+
+test('"Not feeling well today": one tap tells the therapist, and the day is neither done nor missed', async () => {
+  const push = require('../services/push');
+  const { todayKey } = require('../services/weeklySummary');
+  const sent = [];
+  const saved = { enabled: push.enabled, send: push.sendToTherapist };
+  push.enabled = true;
+  push.sendToTherapist = async (tid, payload) => { sent.push(payload); return { devices: 1, sent: 1 }; };
+  try {
+    const day = todayKey() + 7 * 300;          // keep clear of other tests' days
+    const W = day - (day % 7);
+    // the push only goes for today or yesterday, so use today for that part
+    const today = todayKey();
+    await addExercise(B.id, today, 'Squat');
+    assert.equal((await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } })).status, 200);
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].body, 'Not feeling well today');
+    assert.equal(sent[0].title, 'Patient B');
+    const rep = (await call('GET', `/reports/${B.id}`, { token: therapistToken })).data.find(r => r.day_key === today);
+    assert.equal(rep.unwell, true);
+
+    // tapping again does not push again
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1);
+
+    // other values sent later keep the mark; Undo clears it
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, pain: 2 } });
+    assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, true);
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
+    assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, false);
+
+    // weekly ring: the unwell day is left out
+    await addExercise(B.id, W + 1, 'Row');
+    await addExercise(B.id, W + 2, 'Walk');
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: W + 1, unwell: true } });
+    const ring = await call('GET', `/therapist/week?week_key=${W}`, { token: therapistToken });
+    assert.deepEqual(ring.data[B.id], { planned: 1, done: 0 });
+  } finally {
+    push.enabled = saved.enabled;
+    push.sendToTherapist = saved.send;
+  }
+});

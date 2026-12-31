@@ -62,8 +62,8 @@ router.get('/week', authTherapist, asyncHandler(async (req, res) => {
   if (!Number.isInteger(start)) return res.status(400).json({ error: 'week_key required' });
   const { rows } = await pool.query(
     `SELECT e.patient_id,
-            COUNT(DISTINCT e.day_key)::int AS planned,
-            COUNT(DISTINCT CASE WHEN r.id IS NOT NULL AND (
+            COUNT(DISTINCT CASE WHEN COALESCE(r.unwell, FALSE) THEN NULL ELSE e.day_key END)::int AS planned,
+            COUNT(DISTINCT CASE WHEN r.id IS NOT NULL AND NOT COALESCE(r.unwell, FALSE) AND (
                 r.fatigue IS NOT NULL OR r.pain IS NOT NULL OR r.wellbeing IS NOT NULL
                 OR COALESCE(r.notes, '') <> ''
                 OR COALESCE(r.session_rpe, '{}') NOT IN ('{}', 'null', '')
