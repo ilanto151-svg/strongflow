@@ -576,3 +576,55 @@ test('"Not feeling well today": one tap tells the therapist, and the day is neit
     push.sendToTherapist = saved.send;
   }
 });
+
+test('daily reminder: the patient picks a time; one push on a day with a plan that is not sent yet', async () => {
+  const push = require('../services/push');
+  const { sendDueReminders } = require('../services/dailyReminder');
+  const { todayKey } = require('../services/weeklySummary');
+  const sent = [];
+  const saved = { enabled: push.enabled, send: push.sendToPatient };
+  push.enabled = true;
+  push.sendToPatient = async (pid, payload) => { sent.push({ pid, payload }); return { devices: 1, sent: 1 }; };
+  // 2027-06-01 08:10 in Israel (UTC+3 in summer)
+  const at = new Date('2027-06-01T05:10:00Z');
+  const day = todayKey(at);
+  try {
+    assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, null, 'off until the patient picks a time');
+    assert.equal((await call('PUT', '/push/reminder', { token: A.token, body: { time: '8:00' } })).status, 400);
+    assert.equal((await call('PUT', '/push/reminder', { token: therapistToken, body: { time: '08:00' } })).status, 403, 'patients only');
+    assert.equal((await call('PUT', '/push/reminder', { token: A.token, body: { time: '08:00' } })).status, 200);
+    assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, '08:00');
+
+    // no plan that day: nothing
+    await sendDueReminders(at);
+    assert.equal(sent.filter(s => s.pid === A.id).length, 0);
+
+    await addExercise(A.id, day, 'Squat');
+    // before the time: nothing; more than an hour late: nothing
+    await sendDueReminders(new Date('2027-06-01T04:55:00Z'));
+    await sendDueReminders(new Date('2027-06-01T06:30:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 0);
+
+    await sendDueReminders(at);
+    const mine = sent.filter(s => s.pid === A.id);
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0].payload.body, "Time for today's exercises");
+    await sendDueReminders(new Date('2027-06-01T05:20:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1, 'once a day');
+
+    // next day the patient already sent before the time: nothing
+    await addExercise(A.id, day + 1, 'Row');
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day + 1, pain: 2 } });
+    await sendDueReminders(new Date('2027-06-02T05:10:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1);
+
+    // turned off: nothing
+    await addExercise(A.id, day + 2, 'Row');
+    await call('PUT', '/push/reminder', { token: A.token, body: { time: null } });
+    await sendDueReminders(new Date('2027-06-03T05:10:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1);
+  } finally {
+    push.enabled = saved.enabled;
+    push.sendToPatient = saved.send;
+  }
+});

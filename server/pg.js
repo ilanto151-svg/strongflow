@@ -212,6 +212,10 @@ async function initDB() {
     ADD COLUMN IF NOT EXISTS acked_changes TEXT DEFAULT NULL;
   `);
 
+  // Daily reminder: the time the patient picked (HH:MM, Israel time) and the last day it went out
+  await pool.query(`ALTER TABLE patients ADD COLUMN IF NOT EXISTS reminder_time TEXT;`);
+  await pool.query(`ALTER TABLE patients ADD COLUMN IF NOT EXISTS reminder_sent_key INTEGER;`);
+
   // "Not feeling well today": the day is not counted as missed
   await pool.query(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS unwell BOOLEAN NOT NULL DEFAULT FALSE;`);
 

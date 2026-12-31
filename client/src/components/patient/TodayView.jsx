@@ -6,6 +6,7 @@ import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
 import { weekWorkouts } from '../../utils/weekCount';
 import DayComplete from './DayComplete';
+import DailyReminder from './DailyReminder';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
@@ -1199,6 +1200,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           onClose={() => { track('finish_close'); setFinishMode(null); setSendError(''); }}
         />
       )}
+
+      <DailyReminder />
 
       {lightbox && <Lightbox exercise={lightbox} onClose={() => setLightbox(null)} />}
     </div>

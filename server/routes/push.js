@@ -63,6 +63,21 @@ router.post('/plan-seen', authPatient, ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// The daily reminder time the patient picked (null = off).
+router.get('/reminder', authPatient, ah(async (req, res) => {
+  const { rows } = await pool.query('SELECT reminder_time FROM patients WHERE id = $1', [patientIdOf(req)]);
+  res.set('Cache-Control', 'no-store');
+  res.json({ time: rows[0]?.reminder_time || null });
+}));
+
+router.put('/reminder', authPatient, ah(async (req, res) => {
+  const time = req.body?.time ?? null;
+  if (time !== null && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(time)) return res.status(400).json({ error: 'Time must be HH:MM' });
+  // A new time can go out today if today's reminder has not been sent yet.
+  await pool.query('UPDATE patients SET reminder_time = $1 WHERE id = $2', [time, patientIdOf(req)]);
+  res.json({ ok: true, time });
+}));
+
 // ── Therapist ──────────────────────────────────────────────────────────────
 
 async function ownPatient(req) {

@@ -1492,3 +1492,8 @@ h1,h2,h3{letter-spacing:-.01em}
 .unwell-title{font-weight:800;font-size:17px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:6px}
 .unwell-text{font-size:14px;margin-bottom:10px;color:var(--gray-700)}
 .unwell-error{color:var(--c-red-text);font-size:13px;margin-top:6px}
+
+/* Daily reminder at the bottom of Today */
+.reminder-row{text-align:center;margin-top:22px}
+.reminder-btn{background:none;border:none;color:var(--gray-500);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:10px 12px;min-height:44px;cursor:pointer}
+.reminder-btn strong{color:var(--gray-900)}

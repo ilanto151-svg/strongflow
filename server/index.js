@@ -28,6 +28,7 @@ if (typeof checkAndSendNotifications === 'function') {
 testPgConnection()
   .then(() => require('./services/shrinkImages').shrinkStoredImages())
   .then(() => require('./services/nightlyBackup').startNightlyBackup())
+  .then(() => require('./services/dailyReminder').startDailyReminders())
   .catch(err => {
     console.error('❌ Startup database step failed:', err.message);
   });
