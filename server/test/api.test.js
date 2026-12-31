@@ -350,6 +350,12 @@ test('exercise library: picture kept once, no numbers, filled from plans without
   await call('POST', `/exercises/${B.id}`, { token: therapistToken, body: { day_key: W,
     instance_id: 'lib-src-2', type: 'resistance', name: 'step up ', sets: '2', reps: '5', intervals: '[]' } });
 
+  // Same picture under another name, and an exercise with no picture
+  await call('POST', `/exercises/${B.id}`, { token: therapistToken, body: { day_key: W,
+    instance_id: 'lib-src-3', type: 'resistance', name: 'Step-up (box)', img_data: pic, intervals: '[]' } });
+  await call('POST', `/exercises/${B.id}`, { token: therapistToken, body: { day_key: W,
+    instance_id: 'lib-src-4', type: 'resistance', name: 'No picture here', intervals: '[]' } });
+
   assert.equal((await call('GET', '/library', { token: A.token })).status, 403, 'patients cannot open the library');
 
   const count = await call('GET', '/library/from-plans', { token: therapistToken });
@@ -362,11 +368,22 @@ test('exercise library: picture kept once, no numbers, filled from plans without
   assert.equal((await call('GET', '/library/from-plans', { token: therapistToken })).data.count, 0, 'a second fill adds nothing');
 
   const list = (await call('GET', '/library', { token: therapistToken })).data;
-  const step = list.filter(x => x.name.toLowerCase() === 'step up');
-  assert.equal(step.length, 1, 'the same exercise in two plans comes in once');
+  const step = list.filter(x => /step/i.test(x.name));
+  assert.equal(step.length, 1, 'the same exercise in two plans, and the same picture under another name, come in once');
   assert.match(step[0].img_data, /\/api\/img\/[a-f0-9]{64}$/, 'the picture comes as a link');
-  assert.equal(step[0].equipment, 'Step');
+  assert.equal(step[0].name, 'Step-up (box)', 'the newest one is kept');
   assert.equal(step[0].sets, undefined, 'no sets/reps/weight in the library');
+  assert.ok(!list.some(x => x.name === 'No picture here'), 'exercises without a picture are not offered');
+
+  // Repeats already in the library are found and removed only when asked
+  const repeat = await call('POST', '/library', { token: therapistToken, body: { type: 'resistance', name: 'Another name', img_data: step[0].img_data } });
+  assert.equal(repeat.status, 201);
+  const dups = (await call('GET', '/library/duplicates', { token: therapistToken })).data;
+  assert.deepEqual(dups.map(d => d.id), [repeat.data.id], 'the newer repeat is the one to remove');
+  assert.equal((await call('GET', '/library', { token: therapistToken })).data.length, list.length + 1, 'nothing removed before asking');
+  const rm = await call('POST', '/library/remove-duplicates', { token: therapistToken, body: { ids: [repeat.data.id, step[0].id] } });
+  assert.equal(rm.data.removed, 1, 'only the repeat goes, not the original sent by mistake');
+  assert.equal((await call('GET', '/library', { token: therapistToken })).data.length, list.length);
 
   // A new library exercise of a new type, then added to a patient's day with the picture link
   const pic2 = 'data:image/png;base64,' + Buffer.from('library-photo-2').toString('base64');

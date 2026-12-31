@@ -4,7 +4,7 @@ import Icon from '../shared/Icon';
 
 // The therapist's exercises as big pictures, two in a row, with search and a type filter.
 // Used to pick an exercise for a patient's day, and on the Library screen to edit them.
-export default function LibraryGrid({ items, onPick, actionLabel = 'Add' }) {
+export default function LibraryGrid({ items, onPick, onDelete, actionLabel = 'Add' }) {
   const [query, setQuery] = useState('');
   const [type, setType]   = useState('all');
 
@@ -44,7 +44,8 @@ export default function LibraryGrid({ items, onPick, actionLabel = 'Add' }) {
           {shown.map(x => {
             const meta = TYPE_META[x.type] || TYPE_META.other;
             return (
-              <button key={x.id} type="button" className="lib-tile" onClick={() => onPick(x)} aria-label={`${actionLabel} ${x.name}`}>
+              <div key={x.id} className="lib-cell">
+              <button type="button" className="lib-tile" onClick={() => onPick(x)} aria-label={`${actionLabel} ${x.name}`}>
                 <span className="lib-pic">
                   {x.img_data
                     ? <img src={x.img_data} alt="" loading="lazy" crossOrigin={/\/api\/img\//.test(x.img_data) ? 'anonymous' : undefined}
@@ -54,6 +55,12 @@ export default function LibraryGrid({ items, onPick, actionLabel = 'Add' }) {
                 <span className="lib-name">{x.name}</span>
                 <span className="lib-meta"><span className="plan-dot" style={{ background: meta.ring }} />{[meta.label, x.equipment].filter(Boolean).join(' · ')}</span>
               </button>
+              {onDelete && (
+                <button type="button" className="lib-del" onClick={() => onDelete(x)} aria-label={`Delete ${x.name}`}>
+                  <Icon name="trash" size={16} />
+                </button>
+              )}
+              </div>
             );
           })}
         </div>

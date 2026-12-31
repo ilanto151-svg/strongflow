@@ -117,25 +117,37 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// The exercises already in this therapist's plans, one per name + type (the newest),
-// that are not in the library yet.
-const FROM_PLANS_SQL = `
-  SELECT DISTINCT ON (e.type, lower(trim(e.name)))
-         e.type, trim(e.name) AS name, e.description, e.equipment, e.notes, e.link, e.body_area,
-         e.aerobic_equipment, e.img_data, e.img_split
-    FROM exercises e
-    JOIN patients p ON p.id = e.patient_id
-   WHERE p.therapist_id = $1 AND trim(e.name) <> ''
-     AND NOT EXISTS (
-       SELECT 1 FROM exercise_library l
-        WHERE l.therapist_id = $1 AND l.type = e.type AND lower(trim(l.name)) = lower(trim(e.name)))
-   ORDER BY e.type, lower(trim(e.name)), (e.img_data IS NOT NULL AND e.img_data <> '') DESC, e.day_key DESC, e.created_at DESC`;
+// Two exercises are the same when they have the same picture (same SHA-256)
+// or the same name, ignoring capitals, spaces and punctuation.
+const normName = n => String(n || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+// The exercises already in this therapist's plans that have a picture and are not in the
+// library yet: one per picture and one per name (the newest).
+async function plansToAdd(therapistId) {
+  const lib = await pool.query('SELECT name, img_hash FROM exercise_library WHERE therapist_id = $1', [therapistId]);
+  const seenHash = new Set(lib.rows.map(r => r.img_hash).filter(Boolean));
+  const seenName = new Set(lib.rows.map(r => normName(r.name)).filter(Boolean));
+  const { rows } = await pool.query(
+    `SELECT e.id, e.type, trim(e.name) AS name, e.img_hash
+       FROM exercises e JOIN patients p ON p.id = e.patient_id
+      WHERE p.therapist_id = $1 AND trim(e.name) <> '' AND e.img_hash IS NOT NULL
+      ORDER BY e.day_key DESC, e.created_at DESC`,
+    [therapistId]
+  );
+  const out = [];
+  for (const r of rows) {
+    const n = normName(r.name);
+    if (!EXERCISE_TYPES.includes(r.type) || !n || seenHash.has(r.img_hash) || seenName.has(n)) continue;
+    seenHash.add(r.img_hash); seenName.add(n);
+    out.push(r);
+  }
+  return out;
+}
 
 // GET /api/library/from-plans -> how many could be added
 router.get('/from-plans', async (req, res) => {
   try {
-    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM (${FROM_PLANS_SQL}) x`, [req.user.id]);
-    res.json({ count: rows[0].n });
+    res.json({ count: (await plansToAdd(req.user.id)).length });
   } catch (err) {
     console.error('[library] from-plans count:', err.message);
     res.status(500).json({ error: 'Could not check your plans' });
@@ -145,23 +157,54 @@ router.get('/from-plans', async (req, res) => {
 // POST /api/library/from-plans -> add them (pictures and words only, no numbers)
 router.post('/from-plans', async (req, res) => {
   try {
-    const { rows } = await pool.query(FROM_PLANS_SQL, [req.user.id]);
-    let added = 0;
-    for (const r of rows) {
-      if (!EXERCISE_TYPES.includes(r.type)) continue;
+    const picks = await plansToAdd(req.user.id);
+    for (const r of picks) {
       await pool.query(
         `INSERT INTO exercise_library (id, therapist_id, type, name, description, equipment, notes, link, body_area,
            aerobic_equipment, img_data, img_split)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-        [crypto.randomUUID(), req.user.id, r.type, r.name, r.description || '', r.equipment || '', r.notes || '',
-         r.link || null, r.body_area || '', r.aerobic_equipment || null, r.img_data || null, !!(r.img_data && r.img_split)]
+         SELECT $1, $2, e.type, trim(e.name), coalesce(e.description,''), coalesce(e.equipment,''), coalesce(e.notes,''),
+                e.link, coalesce(e.body_area,''), e.aerobic_equipment, e.img_data, coalesce(e.img_split, false)
+           FROM exercises e WHERE e.id = $3`,
+        [crypto.randomUUID(), req.user.id, r.id]
       );
-      added++;
     }
-    res.json({ added });
+    res.json({ added: picks.length });
   } catch (err) {
     console.error('[library] from-plans:', err.message);
     res.status(500).json({ error: 'Could not add your exercises' });
+  }
+});
+
+// Library exercises that repeat an earlier one (same picture or same name); the oldest is kept.
+async function duplicates(therapistId) {
+  const { rows } = await pool.query(
+    'SELECT id, name, img_hash FROM exercise_library WHERE therapist_id = $1 ORDER BY created_at, id', [therapistId]);
+  const seenHash = new Set(), seenName = new Set(), dups = [];
+  for (const r of rows) {
+    const n = normName(r.name);
+    if ((r.img_hash && seenHash.has(r.img_hash)) || (n && seenName.has(n))) dups.push({ id: r.id, name: r.name });
+    else { if (r.img_hash) seenHash.add(r.img_hash); if (n) seenName.add(n); }
+  }
+  return dups;
+}
+
+// GET /api/library/duplicates -> the repeats that "Remove duplicates" would delete
+router.get('/duplicates', async (req, res) => {
+  try { res.json(await duplicates(req.user.id)); }
+  catch (err) { console.error('[library] duplicates:', err.message); res.status(500).json({ error: 'Could not check for repeats' }); }
+});
+
+// POST /api/library/remove-duplicates { ids } -> deletes only the ids sent that are still repeats
+router.post('/remove-duplicates', async (req, res) => {
+  const sent = new Set(Array.isArray(req.body?.ids) ? req.body.ids.map(String) : []);
+  if (!sent.size) return res.status(400).json({ error: 'Nothing to remove' });
+  try {
+    const ids = (await duplicates(req.user.id)).map(d => d.id).filter(id => sent.has(id));
+    if (ids.length) await pool.query('DELETE FROM exercise_library WHERE therapist_id = $1 AND id = ANY($2)', [req.user.id, ids]);
+    res.json({ removed: ids.length });
+  } catch (err) {
+    console.error('[library] remove-duplicates:', err.message);
+    res.status(500).json({ error: 'Could not remove the repeats' });
   }
 });
 

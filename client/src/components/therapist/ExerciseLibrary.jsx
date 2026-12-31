@@ -18,11 +18,15 @@ export default function ExerciseLibrary() {
   const [importing, setImporting] = useState(false);
   const [editing, setEditing]   = useState(null); // item or BLANK
   const [msg, setMsg]           = useState('');
+  const [dups, setDups]         = useState([]);
+  const [toDelete, setToDelete] = useState(null);   // one exercise, from the grid
+  const [askDups, setAskDups]   = useState(false);
 
   const load = useCallback(() => {
     setFailed(false);
     api.get('/library').then(r => setItems(r.data || [])).catch(() => setFailed(true));
     api.get('/library/from-plans').then(r => setFromPlans(r.data?.count || 0)).catch(() => setFromPlans(0));
+    api.get('/library/duplicates').then(r => setDups(r.data || [])).catch(() => setDups([]));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -34,6 +38,21 @@ export default function ExerciseLibrary() {
       load();
     } catch { setMsg('Could not add them. Please try again.'); }
     finally { setImporting(false); }
+  }
+
+  async function deleteOne() {
+    const x = toDelete; setToDelete(null); setMsg('');
+    try { await api.delete(`/library/${x.id}`); setMsg(`Deleted "${x.name}" from your library.`); load(); }
+    catch { setMsg('Could not delete. Please try again.'); }
+  }
+
+  async function removeDups() {
+    setAskDups(false); setMsg('');
+    try {
+      const r = await api.post('/library/remove-duplicates', { ids: dups.map(d => d.id) });
+      setMsg(`Removed ${r.data.removed} repeat${r.data.removed === 1 ? '' : 's'}.`);
+      load();
+    } catch { setMsg('Could not remove them. Please try again.'); }
   }
 
   if (failed) return (
@@ -57,9 +76,19 @@ export default function ExerciseLibrary() {
           <span className="pwa-icon"><Icon name="copy" size={20} /></span>
           <div className="pwa-text">
             <strong>{fromPlans} exercise{fromPlans === 1 ? '' : 's'} from your plans</strong>
-            <div className="pwa-sub">Add them with their pictures, once each, without numbers</div>
+            <div className="pwa-sub">Only ones with a picture, once each, without numbers</div>
           </div>
           <button className="btn btn-primary" onClick={importFromPlans} disabled={importing}>{importing ? 'Adding…' : 'Add them'}</button>
+        </div>
+      )}
+      {dups.length > 0 && (
+        <div className="pwa-banner" style={{ marginBottom: 14 }}>
+          <span className="pwa-icon" style={{ color: 'var(--c-amber-text)' }}><Icon name="copy" size={20} /></span>
+          <div className="pwa-text">
+            <strong>{dups.length} repeat{dups.length === 1 ? '' : 's'} in your library</strong>
+            <div className="pwa-sub">Same picture or same name as another exercise</div>
+          </div>
+          <button className="btn btn-ghost" onClick={() => setAskDups(true)}>Remove duplicates</button>
         </div>
       )}
       {msg && <p className="exc-meta" role="status" style={{ margin: '0 2px 12px' }}>{msg}</p>}
@@ -71,9 +100,18 @@ export default function ExerciseLibrary() {
           <div>Tap + New exercise to add a picture, name, instructions and equipment. Exercises you add to a patient's day are saved here too.</div>
         </div>
       ) : (
-        <LibraryGrid items={items} onPick={x => setEditing({ ...x })} actionLabel="Edit" />
+        <LibraryGrid items={items} onPick={x => setEditing({ ...x })} onDelete={x => setToDelete(x)} actionLabel="Edit" />
       )}
 
+      {toDelete && (
+        <ConfirmModal title="Delete from library" message={`Delete "${toDelete.name}" from your library? Patients' plans keep it.`}
+          onConfirm={deleteOne} onClose={() => setToDelete(null)} />
+      )}
+      {askDups && (
+        <ConfirmModal title="Remove duplicates" confirmLabel="Remove"
+          message={`Remove ${dups.length} repeat${dups.length === 1 ? '' : 's'}: ${dups.slice(0, 6).map(d => d.name).join(', ')}${dups.length > 6 ? '…' : ''}? The first one of each stays, and patients' plans keep theirs.`}
+          onConfirm={removeDups} onClose={() => setAskDups(false)} />
+      )}
       {editing && (
         <LibraryItemForm item={editing} onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }} />

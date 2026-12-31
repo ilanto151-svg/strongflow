@@ -1466,3 +1466,6 @@ h1,h2,h3{letter-spacing:-.01em}
 .lib-save input{width:17px;height:17px;accent-color:var(--lime)}
 .type-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .type-tab{flex:1 0 auto;white-space:nowrap;padding:13px 12px}
+.lib-cell{position:relative;display:flex;min-width:0}
+.lib-cell .lib-tile{flex:1;min-width:0}
+.lib-del{position:absolute;top:12px;right:12px;width:34px;height:34px;border:none;border-radius:50%;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--c-red-text);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
