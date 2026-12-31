@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Icon from '../shared/Icon';
 import api from '../../utils/api';
 import { ConfirmModal } from '../shared/Modal';
+import Loading from '../shared/Loading';
 
 const BLANK_TREATMENT = {
   name: '',
@@ -439,7 +440,7 @@ export default function TreatmentSchedule({ patient }) {
     load();
   }
 
-  if (loading) return <p style={{ color: 'var(--gray-400)', padding: 8 }}>Loading…</p>;
+  if (loading) return <Loading variant="list" rows={2} label="Loading treatments" />;
 
   return (
     <div>
@@ -458,7 +459,8 @@ export default function TreatmentSchedule({ patient }) {
       {treatments.length === 0 && !showAdd && (
         <div className="empty" style={{ padding: '32px 0' }}>
           <div className="empty-icon"><Icon name="pill" size={36} /></div>
-          <div>No treatments recorded yet.</div>
+          <div className="empty-title">No treatments yet</div>
+          <div>Add a treatment cycle to see it here.</div>
         </div>
       )}
 

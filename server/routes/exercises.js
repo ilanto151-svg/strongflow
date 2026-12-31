@@ -1,10 +1,10 @@
 // server/routes/exercises.js
 const router = require('express').Router();
-const { pool } = require('../pg');
 const { isTherapistsPatient: canAccessTherapist, canAccessPatient: canAccessAny } = require('../services/access');
 const crypto = require('crypto');
 const { authTherapist, authAny } = require('../middleware/auth');
 const { imgLink, resolveImgInput } = require('../services/images');
+const { q, atomic } = require('../services/tx');
 
 
 
@@ -64,14 +64,14 @@ function cleanTypeTargets(obj) {
 
 // ── Day-plan helper: copy the targets from one (patient, day_key) to another ──
 async function copyDayPlan(srcPid, srcDayKey, dstPid, dstDayKey) {
-  const { rows } = await pool.query(
+  const { rows } = await q(
     'SELECT planned_rpe, planned_rpe_types FROM day_plans WHERE patient_id = $1 AND day_key = $2',
     [srcPid, srcDayKey]
   );
   if (!rows.length) return;
   const types = Object.keys(parseTypeTargets(rows[0].planned_rpe_types)).length ? rows[0].planned_rpe_types : null;
   if (rows[0].planned_rpe == null && !types) return;
-  await pool.query(
+  await q(
     `INSERT INTO day_plans (patient_id, day_key, planned_rpe, planned_rpe_types, updated_at)
      VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
      ON CONFLICT (patient_id, day_key)
@@ -87,7 +87,7 @@ router.get('/:pid', authAny, async (req, res, next) => {
     const allowed = await canAccessAny(req.user, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
-    const rows = await pool.query(
+    const rows = await q(
       `SELECT * FROM exercises
        WHERE patient_id = $1
        ORDER BY day_key, sort_order, created_at`,
@@ -106,7 +106,7 @@ router.get('/:pid/day-plan/:day_key', authAny, async (req, res, next) => {
     const allowed = await canAccessAny(req.user, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
-    const { rows } = await pool.query(
+    const { rows } = await q(
       'SELECT planned_rpe, planned_rpe_types FROM day_plans WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, req.params.day_key]
     );
@@ -133,7 +133,7 @@ router.put('/:pid/day-plan/:day_key', authTherapist, async (req, res, next) => {
       // Per-type targets: they replace the single day target.
       const types = cleanTypeTargets(planned_rpe_types);
       const typesText = Object.keys(types).length ? JSON.stringify(types) : null;
-      await pool.query(
+      await q(
         `INSERT INTO day_plans (patient_id, day_key, planned_rpe, planned_rpe_types, updated_at)
          VALUES ($1, $2, NULL, $3, CURRENT_TIMESTAMP)
          ON CONFLICT (patient_id, day_key)
@@ -143,7 +143,7 @@ router.put('/:pid/day-plan/:day_key', authTherapist, async (req, res, next) => {
       return res.json({ ok: true });
     }
 
-    await pool.query(
+    await q(
       `INSERT INTO day_plans (patient_id, day_key, planned_rpe, updated_at)
        VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
        ON CONFLICT (patient_id, day_key)
@@ -169,21 +169,21 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
 
     // The same add sent twice (double tap, or a retry after a lost answer): keep one.
     if (ex.instance_id) {
-      const dup = await pool.query(
+      const dup = await q(
         'SELECT * FROM exercises WHERE patient_id = $1 AND day_key = $2 AND instance_id = $3 LIMIT 1',
         [req.params.pid, ex.day_key, ex.instance_id]);
       if (dup.rows[0]) return res.json(parseEx(dup.rows[0], req));
     }
     const imgData = await resolveImgInput(ex.img_data);
 
-    const maxOrd = await pool.query(
+    const maxOrd = await q(
       'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, ex.day_key]
     );
 
     const ord = ((maxOrd.rows[0] && maxOrd.rows[0].m) || 0) + 1;
 
-    await pool.query(
+    await q(
       `INSERT INTO exercises (
         id, patient_id, day_key, instance_id, type, name, image, description,
         equipment, sets, reps, duration, body_area, weight, rest, notes,
@@ -224,7 +224,7 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
       ]
     );
 
-    const inserted = await pool.query(
+    const inserted = await q(
       'SELECT * FROM exercises WHERE id = $1',
       [id]
     );
@@ -236,15 +236,11 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
 });
 
 // Update exercise
-router.put('/:pid/:iid', authTherapist, async (req, res, next) => {
-  try {
-    const allowed = await canAccessTherapist(req.user.id, req.params.pid);
-    if (!allowed) return res.status(403).json({ error: 'Forbidden' });
-
-    const ex = req.body;
+// Save one exercise's fields (used by the single save and by the all-at-once save)
+async function updateExercise(pid, iid, ex) {
     const imgData = await resolveImgInput(ex.img_data);
 
-    await pool.query(
+    await q(
       `UPDATE exercises
        SET
          name = $1,
@@ -291,10 +287,39 @@ router.put('/:pid/:iid', authTherapist, async (req, res, next) => {
         ex.speed || '',
         ex.aerobic_equipment || null,
         !!ex.img_split,
-        req.params.iid,
-        req.params.pid
+        iid,
+        pid
       ]
     );
+}
+
+// Save several exercises at once, whole or nothing (Global Rules applies to many at a time).
+// Must stay above PUT /:pid/:iid so "bulk" is not read as an exercise id.
+router.put('/:pid/bulk', authTherapist, atomic(async (req, res, next) => {
+  try {
+    const allowed = await canAccessTherapist(req.user.id, req.params.pid);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden' });
+
+    const items = req.body && req.body.exercises;
+    if (!Array.isArray(items) || items.length === 0 || items.length > 200)
+      return res.status(400).json({ error: 'exercises must be a list of 1 to 200' });
+    if (items.some(ex => !ex || !ex.instance_id))
+      return res.status(400).json({ error: 'Each exercise needs its instance_id' });
+
+    for (const ex of items) await updateExercise(req.params.pid, ex.instance_id, ex);
+
+    res.json({ ok: true, saved: items.length });
+  } catch (err) {
+    next(err);
+  }
+}));
+
+router.put('/:pid/:iid', authTherapist, async (req, res, next) => {
+  try {
+    const allowed = await canAccessTherapist(req.user.id, req.params.pid);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden' });
+
+    await updateExercise(req.params.pid, req.params.iid, req.body);
 
     res.json({ ok: true });
   } catch (err) {
@@ -313,7 +338,7 @@ router.delete('/:pid/bulk', authTherapist, async (req, res, next) => {
       return res.status(400).json({ error: 'instance_ids must be a non-empty array' });
     }
 
-    await pool.query(
+    await q(
       'DELETE FROM exercises WHERE patient_id = $1 AND instance_id = ANY($2)',
       [req.params.pid, instance_ids]
     );
@@ -330,7 +355,7 @@ router.delete('/:pid/:iid', authTherapist, async (req, res, next) => {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
-    await pool.query(
+    await q(
       'DELETE FROM exercises WHERE instance_id = $1 AND patient_id = $2',
       [req.params.iid, req.params.pid]
     );
@@ -343,7 +368,7 @@ router.delete('/:pid/:iid', authTherapist, async (req, res, next) => {
 
 // ── Shared insert helper (used by within-patient and cross-patient copies) ────
 async function insertExercise(pid, dayKey, ex, ord) {
-  await pool.query(
+  await q(
     `INSERT INTO exercises (
       id, patient_id, day_key, instance_id, type, name, image, description,
       equipment, sets, reps, duration, body_area, weight, rest, notes,
@@ -386,7 +411,7 @@ async function insertExercise(pid, dayKey, ex, ord) {
 }
 
 async function maxOrdForDay(pid, dayKey) {
-  const r = await pool.query(
+  const r = await q(
     'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id=$1 AND day_key=$2',
     [pid, dayKey]
   );
@@ -394,7 +419,7 @@ async function maxOrdForDay(pid, dayKey) {
 }
 
 // Copy chosen exercises (from one day) to a day of this patient or another patient
-router.post('/:pid/copy-selected', authTherapist, async (req, res, next) => {
+router.post('/:pid/copy-selected', authTherapist, atomic(async (req, res, next) => {
   try {
     const srcOk = await canAccessTherapist(req.user.id, req.params.pid);
     if (!srcOk) return res.status(403).json({ error: 'Forbidden' });
@@ -412,7 +437,7 @@ router.post('/:pid/copy-selected', authTherapist, async (req, res, next) => {
       if (!dstOk) return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const { rows } = await pool.query(
+    const { rows } = await q(
       'SELECT * FROM exercises WHERE patient_id = $1 AND instance_id = ANY($2) ORDER BY day_key, sort_order',
       [req.params.pid, instance_ids]
     );
@@ -422,7 +447,7 @@ router.post('/:pid/copy-selected', authTherapist, async (req, res, next) => {
       return res.status(400).json({ error: 'Pick another day to copy to' });
 
     if (mode === 'replace') {
-      await pool.query('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [dstPid, dstKey]);
+      await q('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [dstPid, dstKey]);
     }
 
     let ord = await maxOrdForDay(dstPid, dstKey);
@@ -432,10 +457,10 @@ router.post('/:pid/copy-selected', authTherapist, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}));
 
 // Copy week
-router.post('/:pid/copy', authTherapist, async (req, res, next) => {
+router.post('/:pid/copy', authTherapist, atomic(async (req, res, next) => {
   try {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
@@ -451,7 +476,7 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
       const srcKey = src_week_offset * 7 + dow;
       const dstKey = dst_week_offset * 7 + dow;
 
-      const srcExs = await pool.query(
+      const srcExs = await q(
         `SELECT * FROM exercises
          WHERE patient_id = $1 AND day_key = $2
          ORDER BY sort_order`,
@@ -462,10 +487,10 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
 
       // Replace: clear this target day first, so copying twice doesn't double the exercises
       if (mode === 'replace') {
-        await pool.query('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [req.params.pid, dstKey]);
+        await q('DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2', [req.params.pid, dstKey]);
       }
 
-      const maxOrd = await pool.query(
+      const maxOrd = await q(
         'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
         [req.params.pid, dstKey]
       );
@@ -476,7 +501,7 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
         const newId = 'ex_' + crypto.randomUUID().slice(0, 8);
         const newIid = 'i_' + crypto.randomUUID().slice(0, 8);
 
-        await pool.query(
+        await q(
           `INSERT INTO exercises (
             id, patient_id, day_key, instance_id, type, name, image, description,
             equipment, sets, reps, duration, body_area, weight, rest, notes,
@@ -528,17 +553,17 @@ router.post('/:pid/copy', authTherapist, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}));
 
 // Copy single exercise to a target day
-router.post('/:pid/copy-exercise', authTherapist, async (req, res, next) => {
+router.post('/:pid/copy-exercise', authTherapist, atomic(async (req, res, next) => {
   try {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
     const { instance_id, dst_day_key, mode } = req.body;
 
-    const exResult = await pool.query(
+    const exResult = await q(
       'SELECT * FROM exercises WHERE instance_id = $1 AND patient_id = $2',
       [instance_id, req.params.pid]
     );
@@ -547,13 +572,13 @@ router.post('/:pid/copy-exercise', authTherapist, async (req, res, next) => {
     if (!ex) return res.status(404).json({ error: 'Exercise not found' });
 
     if (mode === 'replace') {
-      await pool.query(
+      await q(
         'DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2',
         [req.params.pid, dst_day_key]
       );
     }
 
-    const maxOrd = await pool.query(
+    const maxOrd = await q(
       'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, dst_day_key]
     );
@@ -563,7 +588,7 @@ router.post('/:pid/copy-exercise', authTherapist, async (req, res, next) => {
     const newId = 'ex_' + crypto.randomUUID().slice(0, 8);
     const newIid = 'i_' + crypto.randomUUID().slice(0, 8);
 
-    await pool.query(
+    await q(
       `INSERT INTO exercises (
         id, patient_id, day_key, instance_id, type, name, image, description,
         equipment, sets, reps, duration, body_area, weight, rest, notes,
@@ -608,17 +633,17 @@ router.post('/:pid/copy-exercise', authTherapist, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}));
 
 // Copy all exercises from one day to another
-router.post('/:pid/copy-day', authTherapist, async (req, res, next) => {
+router.post('/:pid/copy-day', authTherapist, atomic(async (req, res, next) => {
   try {
     const allowed = await canAccessTherapist(req.user.id, req.params.pid);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
 
     const { src_day_key, dst_day_key, mode } = req.body;
 
-    const srcExs = await pool.query(
+    const srcExs = await q(
       `SELECT * FROM exercises
        WHERE patient_id = $1 AND day_key = $2
        ORDER BY sort_order, created_at`,
@@ -626,13 +651,13 @@ router.post('/:pid/copy-day', authTherapist, async (req, res, next) => {
     );
 
     if (mode === 'replace') {
-      await pool.query(
+      await q(
         'DELETE FROM exercises WHERE patient_id = $1 AND day_key = $2',
         [req.params.pid, dst_day_key]
       );
     }
 
-    const maxOrd = await pool.query(
+    const maxOrd = await q(
       'SELECT MAX(sort_order) AS m FROM exercises WHERE patient_id = $1 AND day_key = $2',
       [req.params.pid, dst_day_key]
     );
@@ -640,7 +665,7 @@ router.post('/:pid/copy-day', authTherapist, async (req, res, next) => {
     let ord = ((maxOrd.rows[0] && maxOrd.rows[0].m) || 0) + 1;
 
     for (const ex of srcExs.rows) {
-      await pool.query(
+      await q(
         `INSERT INTO exercises (
           id, patient_id, day_key, instance_id, type, name, image, description,
           equipment, sets, reps, duration, body_area, weight, rest, notes,
@@ -689,7 +714,7 @@ router.post('/:pid/copy-day', authTherapist, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
+}));
 
 // ── Cross-patient copy routes ─────────────────────────────────────────────────
 //
@@ -700,7 +725,7 @@ router.post('/:pid/copy-day', authTherapist, async (req, res, next) => {
 // patient.  Any mismatch returns 403.
 
 // Copy a single exercise to a different patient's day
-router.post('/:src_pid/cross-copy-exercise', authTherapist, async (req, res, next) => {
+router.post('/:src_pid/cross-copy-exercise', authTherapist, atomic(async (req, res, next) => {
   try {
     const srcOk = await canAccessTherapist(req.user.id, req.params.src_pid);
     if (!srcOk) return res.status(403).json({ error: 'Forbidden' });
@@ -711,14 +736,14 @@ router.post('/:src_pid/cross-copy-exercise', authTherapist, async (req, res, nex
     const dstOk = await canAccessTherapist(req.user.id, dst_pid);
     if (!dstOk) return res.status(403).json({ error: 'Forbidden' });
 
-    const { rows } = await pool.query(
+    const { rows } = await q(
       'SELECT * FROM exercises WHERE instance_id=$1 AND patient_id=$2',
       [instance_id, req.params.src_pid]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Exercise not found' });
 
     if (mode === 'replace') {
-      await pool.query('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dst_day_key]);
+      await q('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dst_day_key]);
     }
 
     const ord = await maxOrdForDay(dst_pid, dst_day_key);
@@ -726,10 +751,10 @@ router.post('/:src_pid/cross-copy-exercise', authTherapist, async (req, res, nex
 
     res.json({ ok: true });
   } catch (err) { next(err); }
-});
+}));
 
 // Copy all exercises from one patient-day to a different patient's day
-router.post('/:src_pid/cross-copy-day', authTherapist, async (req, res, next) => {
+router.post('/:src_pid/cross-copy-day', authTherapist, atomic(async (req, res, next) => {
   try {
     const srcOk = await canAccessTherapist(req.user.id, req.params.src_pid);
     if (!srcOk) return res.status(403).json({ error: 'Forbidden' });
@@ -741,13 +766,13 @@ router.post('/:src_pid/cross-copy-day', authTherapist, async (req, res, next) =>
     const dstOk = await canAccessTherapist(req.user.id, dst_pid);
     if (!dstOk) return res.status(403).json({ error: 'Forbidden' });
 
-    const { rows } = await pool.query(
+    const { rows } = await q(
       'SELECT * FROM exercises WHERE patient_id=$1 AND day_key=$2 ORDER BY sort_order, created_at',
       [req.params.src_pid, src_day_key]
     );
 
     if (mode === 'replace') {
-      await pool.query('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dst_day_key]);
+      await q('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dst_day_key]);
     }
 
     let ord = await maxOrdForDay(dst_pid, dst_day_key);
@@ -760,10 +785,10 @@ router.post('/:src_pid/cross-copy-day', authTherapist, async (req, res, next) =>
 
     res.json({ copied: rows.length });
   } catch (err) { next(err); }
-});
+}));
 
 // Copy a full week from one patient to a different patient's week
-router.post('/:src_pid/cross-copy-week', authTherapist, async (req, res, next) => {
+router.post('/:src_pid/cross-copy-week', authTherapist, atomic(async (req, res, next) => {
   try {
     const srcOk = await canAccessTherapist(req.user.id, req.params.src_pid);
     if (!srcOk) return res.status(403).json({ error: 'Forbidden' });
@@ -780,7 +805,7 @@ router.post('/:src_pid/cross-copy-week', authTherapist, async (req, res, next) =
       const srcKey = src_week_offset * 7 + dow;
       const dstKey = dst_week_offset * 7 + dow;
 
-      const { rows } = await pool.query(
+      const { rows } = await q(
         'SELECT * FROM exercises WHERE patient_id=$1 AND day_key=$2 ORDER BY sort_order',
         [req.params.src_pid, srcKey]
       );
@@ -792,7 +817,7 @@ router.post('/:src_pid/cross-copy-week', authTherapist, async (req, res, next) =
       }
 
       if (mode === 'replace') {
-        await pool.query('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dstKey]);
+        await q('DELETE FROM exercises WHERE patient_id=$1 AND day_key=$2', [dst_pid, dstKey]);
       }
 
       let ord = await maxOrdForDay(dst_pid, dstKey);
@@ -808,14 +833,14 @@ router.post('/:src_pid/cross-copy-week', authTherapist, async (req, res, next) =
 
     res.json({ copied });
   } catch (err) { next(err); }
-});
+}));
 
 // ── Apply the patient's numbers to the plan ──────────────────────────────────
 // The patient changed sets / reps / weight on one day. The therapist taps "Apply to plan":
 // the same exercise on every later day already in the plan takes the patient's numbers.
 // The day the patient reported stays as it was (it is the record of what was planned),
 // and the change is marked as seen.
-router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) => {
+router.post('/:pid/:iid/apply-patient', authTherapist, atomic(async (req, res, next) => {
   try {
     const { pid, iid } = req.params;
     const allowed = await canAccessTherapist(req.user.id, pid);
@@ -824,13 +849,13 @@ router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) =>
     const dayKey = Number(req.body && req.body.day_key);
     if (!Number.isInteger(dayKey)) return res.status(400).json({ error: 'day_key required' });
 
-    const exQ = await pool.query(
+    const exQ = await q(
       'SELECT * FROM exercises WHERE patient_id = $1 AND instance_id = $2 AND day_key = $3 LIMIT 1',
       [pid, iid, dayKey]);
     const ex = exQ.rows[0];
     if (!ex) return res.status(404).json({ error: 'Exercise not found' });
 
-    const repQ = await pool.query(
+    const repQ = await q(
       'SELECT session_data, acked_changes FROM reports WHERE patient_id = $1 AND day_key = $2 LIMIT 1',
       [pid, dayKey]);
     const rep = repQ.rows[0];
@@ -866,7 +891,7 @@ router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) =>
     // Column names come only from the fixed list above, never from the request.
     const assign = cols.map((c, i) => c + ' = $' + (i + 1)).join(', ');
     const n = cols.length;
-    const upd = await pool.query(
+    const upd = await q(
       'UPDATE exercises SET ' + assign +
       ' WHERE patient_id = $' + (n + 1) + ' AND type = $' + (n + 2) +
       ' AND lower(trim(name)) = lower(trim($' + (n + 3) + ')) AND day_key > $' + (n + 4) +
@@ -877,7 +902,7 @@ router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) =>
     let acked = {};
     try { acked = rep.acked_changes ? JSON.parse(rep.acked_changes) : {}; } catch { acked = {}; }
     acked[iid] = new Date().toISOString();
-    await pool.query('UPDATE reports SET acked_changes = $1 WHERE patient_id = $2 AND day_key = $3',
+    await q('UPDATE reports SET acked_changes = $1 WHERE patient_id = $2 AND day_key = $3',
       [JSON.stringify(acked), pid, dayKey]);
 
     res.json({
@@ -890,6 +915,6 @@ router.post('/:pid/:iid/apply-patient', authTherapist, async (req, res, next) =>
   } catch (err) {
     next(err);
   }
-});
+}));
 
 module.exports = router;

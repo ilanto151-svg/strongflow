@@ -1349,3 +1349,35 @@ h1,h2,h3{letter-spacing:-.01em}
 .pchg-hint{font-size:12px;color:var(--gray-500);margin-top:6px}
 .pchg-done{font-size:13px;font-weight:600;color:var(--c-lime-text);margin-top:8px}
 .pchg-err{font-size:12px;font-weight:600;color:var(--c-red-text);margin-top:6px}
+
+/* Loading: grey shapes of the screen that is coming, with a soft shine moving across */
+.sk{display:flex;flex-direction:column;gap:10px}
+.sk-blk{display:block;border-radius:8px;background:var(--c-surface-2);position:relative;overflow:hidden}
+.sk-blk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c-card) 55%,transparent),transparent);animation:sk-shine 1.3s ease-in-out infinite}
+@keyframes sk-shine{to{transform:translateX(100%)}}
+.sk-card{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;background:var(--c-card)}
+.sk-card.sk-col{flex-direction:column;align-items:stretch;gap:12px}
+.sk-row{display:flex;gap:12px;align-items:center;padding:12px 4px}
+.sk-col{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.sk-line{height:14px}
+.sk-line.sm{height:10px}
+.sk-circle{width:40px;height:40px;border-radius:50%;flex:none}
+.sk-square{width:48px;height:48px;border-radius:12px;flex:none}
+.sk-nums{display:flex;gap:14px}
+.sk-num{width:34px;height:24px}
+.sk-big{width:44px;height:36px}
+.sk-page{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);color:var(--gray-500)}
+.sk-ring{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--lime);border:4px solid var(--c-surface-2);border-top-color:var(--lime);animation:sk-spin 1s linear infinite}
+.sk-ring svg{animation:sk-spin 1s linear infinite reverse}
+@keyframes sk-spin{to{transform:rotate(360deg)}}
+.sk-page-text{font-size:15px;font-weight:600}
+@media (prefers-reduced-motion: reduce){
+  .sk-blk::after{animation:none;display:none}
+  .sk-ring,.sk-ring svg{animation:none}
+}
+
+/* Empty screens: a calm card with a round icon, a short title and one action */
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 24px;background:var(--c-card);border-radius:20px;border:none;color:var(--gray-500);font-size:15px;line-height:1.45}
+.empty-icon{width:64px;height:64px;border-radius:50%;background:var(--c-surface-2);color:var(--lime);display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:8px}
+.empty-title{font-size:18px;font-weight:800;color:var(--gray-900);letter-spacing:-.01em}
+.empty .btn{margin-top:10px}

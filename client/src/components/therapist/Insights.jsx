@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../utils/api';
+import Loading from '../shared/Loading';
+import Icon from '../shared/Icon';
 
 // Insights: how patients train and use the app, per week, month or year.
 // Read only: built from reports, plans and the app's usage records.
@@ -333,9 +335,14 @@ export default function Insights() {
       </div>
 
       {error ? (
-        <div className="empty">Could not load insights. <button className="auth-link" onClick={() => setReload(n => n + 1)}>Try again</button></div>
+        <div className="empty">
+          <div className="empty-icon"><Icon name="alert" size={30} /></div>
+          <div className="empty-title">Insights did not load</div>
+          <div>Check the internet connection and try again.</div>
+          <button className="btn btn-primary" onClick={() => setReload(n => n + 1)}>Try again</button>
+        </div>
       ) : loading && !data ? (
-        <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+        <Loading variant="list" label="Loading insights" />
       ) : (
         <>
           <div className="metric-card">

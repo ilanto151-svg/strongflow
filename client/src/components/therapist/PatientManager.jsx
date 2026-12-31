@@ -6,6 +6,7 @@ import { ConfirmModal } from '../shared/Modal';
 import { initials } from '../../utils/calendar';
 import Icon from '../shared/Icon';
 import { runWithRetry } from '../../utils/saveGuard';
+import Loading from '../shared/Loading';
 
 export default function PatientManager({ onPatientsChanged }) {
   const [patients,          setPatients]          = useState([]);
@@ -65,7 +66,7 @@ export default function PatientManager({ onPatientsChanged }) {
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--gray-400)' }}>Loading…</p>
+        <Loading variant="list" label="Loading patients" />
       ) : loadError ? (
         <div className="empty">
           <div className="empty-icon"><Icon name="alert" size={36} /></div>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { keyToDate } from '../../utils/calendar';
+import Loading from '../shared/Loading';
+import Icon from '../shared/Icon';
 
 const METRICS = [
   { key: 'pain',      label: 'Pain',      color: 'var(--c-red)',    text: 'var(--c-red-text)',    emoji: '🤕' },
@@ -107,7 +109,7 @@ export default function ProgressView({ patient }) {
         </div>
       </div>
 
-      {loading ? <p style={{ color: 'var(--gray-400)' }}>Loading…</p> : (
+      {loading ? <Loading variant="report" rows={2} label="Loading your progress" /> : (
         METRICS.map(m => {
           const data = buildData(m.key);
           const avg  = data.length ? (data.reduce((a, b) => a + b, 0) / data.length).toFixed(1) : '—';
@@ -135,8 +137,9 @@ export default function ProgressView({ patient }) {
 
       {!loading && reports.length === 0 && (
         <div className="empty">
-          <div className="empty-icon">📈</div>
-          <div>Submit daily check-ins to see your progress here.</div>
+          <div className="empty-icon"><Icon name="progress" size={30} /></div>
+          <div className="empty-title">Your progress starts here</div>
+          <div>After your first check-in, your pain, fatigue and wellbeing show here.</div>
         </div>
       )}
     </div>
