@@ -487,6 +487,8 @@ test('shared pictures: each picture kept once, copies keep it, removing clears i
   const moved = (await pool.query("SELECT e.img_data AS own, i.img_data FROM exercises e JOIN exercise_images i ON i.hash = e.img_hash WHERE e.id IN ('old-1','old-2')")).rows;
   assert.equal(moved.length, 2, 'both old rows point to the shared picture');
   assert.ok(moved.every(r => r.own === null && r.img_data === old), 'the picture is the same one, kept once');
+});
+
 test('report alert: high pain, fatigue or effort above plan sends one short push to the therapist, once per reason', async () => {
   const push = require('../services/push');
   const { alertTherapistIfNeeded } = require('../services/reportAlert');
