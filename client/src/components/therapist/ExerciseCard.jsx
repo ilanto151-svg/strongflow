@@ -26,6 +26,7 @@ export default function ExerciseCard({
   rating          = null,  // 'liked' | 'disliked' | null
   diffs           = [],    // change diff objects from computeDiffs
   diffsAcked      = false, // whether therapist has acknowledged these changes
+  did             = null,  // the patient's report entry for this exercise (sets / reps / weight they did)
 }) {
   const [open,       setOpen]       = useState(false);
   const [editing,    setEditing]    = useState(false);
@@ -38,6 +39,17 @@ export default function ExerciseCard({
   const setOverrides = ex.set_overrides
     ? (() => { try { return JSON.parse(ex.set_overrides); } catch { return []; } })()
     : [];
+
+  // The patient's numbers next to the plan (plain sets only; sets that change per set keep their lines)
+  const blank = v => v == null || String(v).trim() === '';
+  const table = (ex.type === 'resistance' && setOverrides.length === 0 && did &&
+    ['sets', 'reps', 'weight'].some(k => !blank(did[k])))
+    ? ['sets', 'reps', 'weight'].map(k => ({
+        k, plan: ex[k], did: blank(did[k]) ? '' : did[k],
+        changed: !blank(did[k]) && String(did[k]).trim() !== String(ex[k] ?? '').trim(),
+      }))
+    : null;
+  const otherDiffs = diffs.filter(d => !(table && d.id.startsWith('field-')));
   const aerEquip = ex.aerobic_equipment
     ? (() => { try { return JSON.parse(ex.aerobic_equipment); } catch { return null; } })()
     : null;
@@ -74,6 +86,9 @@ export default function ExerciseCard({
 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--gray-900)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              {patientDone && (
+                <span className="pc-done" title="The patient marked this exercise as done" aria-label="Done">✓</span>
+              )}
               {ex.name}
               {rating && (
                 <span
@@ -204,28 +219,8 @@ export default function ExerciseCard({
                 </span>
               )}
 
-              {/* Patient checked this exercise as done */}
-              {patientDone && (
-                <span
-                  title="The patient marked this exercise as done"
-                  style={{
-                    background: 'var(--c-lime-bg)',
-                    color: 'var(--c-lime-text)',
-                    border: '1px solid var(--c-lime-line)',
-                    borderRadius: 8,
-                    padding: '1px 7px',
-                    fontWeight: 600,
-                    fontSize: 11,
-                    cursor: 'default',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  ✓ Done
-                </span>
-              )}
-
               {/* Patient modified badge — only when no diffs computed (fallback) */}
-              {patientModified && diffs.length === 0 && (
+              {patientModified && diffs.length === 0 && !table && (
                 <span
                   title="Patient submitted actual sets / reps / weight for this exercise"
                   style={{
@@ -245,28 +240,22 @@ export default function ExerciseCard({
               )}
             </div>
 
-            {/* Patient change pills */}
-            {diffs.length > 0 && (
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
-                {diffs.map(d => (
-                  <span key={d.id} title={d.label} style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 4,
-                    background: diffsAcked ? 'var(--c-surface-2)' : (d.type === 'removed' ? 'var(--c-red-bg)' : d.type === 'added' ? 'var(--c-lime-bg)' : 'var(--c-amber-bg)'),
-                    color:      diffsAcked ? 'var(--c-muted)' : (d.type === 'removed' ? 'var(--c-red)'  : d.type === 'added' ? 'var(--c-lime)'  : 'var(--c-amber)'),
-                    border: `1px solid ${diffsAcked ? 'var(--c-line)' : (d.type === 'removed' ? 'var(--c-red-line)' : d.type === 'added' ? 'var(--c-lime-line)' : 'var(--c-amber-line)')}`,
-                    borderRadius: 8, padding: '2px 8px',
-                    fontSize: 11, fontWeight: diffsAcked ? 400 : 600,
-                    whiteSpace: 'nowrap', cursor: 'default',
-                  }}>
-                    <span style={{ fontSize: 11 }}>{d.icon}</span>
-                    {d.label}
-                  </span>
-                ))}
-                {diffsAcked && (
-                  <span style={{ fontSize: 10, color: 'var(--c-muted)', alignSelf: 'center' }}>✓ seen</span>
-                )}
+            {/* What the patient did: a small table, plan row in gray, changed numbers in amber */}
+            {table && (
+              <table className={`pc-table${diffsAcked ? ' seen' : ''}`}>
+                <thead><tr><th /><th>Sets</th><th>Reps</th><th>Weight</th></tr></thead>
+                <tbody>
+                  <tr className="pc-plan"><th>Plan</th>{table.map(c => <td key={c.k}>{c.plan || '—'}</td>)}</tr>
+                  <tr><th>Did</th>{table.map(c => <td key={c.k} className={c.changed ? 'chg' : ''}>{c.did || c.plan || '—'}</td>)}</tr>
+                </tbody>
+              </table>
+            )}
+            {otherDiffs.length > 0 && (
+              <div className={`pc-notes${diffsAcked ? ' seen' : ''}`}>
+                {otherDiffs.map(d => <div key={d.id} className={`pc-note ${d.type}`}>{d.label}</div>)}
               </div>
             )}
+            {diffsAcked && (table || otherDiffs.length > 0) && <div className="pc-seen">✓ seen</div>}
           </div>
 
           <div className="ex-actions">

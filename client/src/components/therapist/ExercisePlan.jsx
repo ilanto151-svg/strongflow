@@ -1053,9 +1053,9 @@ export default function ExercisePlan({ patient }) {
             <div className="empty">
               <div className="empty-icon"><Icon name="plan" size={36} /></div>
               <div>No exercises planned for this day.</div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'center' }}>
+              <div className="plan-actions" style={{ marginTop: 16, justifyContent: 'center' }}>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
-                <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}><Icon name="bolt" size={16} /> Global Rules</button>
+                <button className="btn btn-soft" onClick={() => setShowGlobalRules(true)} title="Global Rules"><Icon name="bolt" size={16} /> Rules</button>
               </div>
             </div>
           ) : (
@@ -1228,6 +1228,7 @@ export default function ExercisePlan({ patient }) {
                           onCrossPatientCopy={() => setCrossModal({ type: 'exercise', instanceId: ex.instance_id, srcDayKey: dayKey, sourceLabel: ex.name })}
                           rating={getExRating(ex.name)}
                           diffs={exerciseDiffs[ex.instance_id] || []}
+                          did={sessionData[ex.instance_id] || null}
                           diffsAcked={!!ackedChanges[ex.instance_id]}
                         />
                       );
@@ -1236,21 +1237,17 @@ export default function ExercisePlan({ patient }) {
                 );
               })}
 
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
-                {!selectMode && (
+              {!selectMode && (
+                <div className="plan-actions">
                   <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add Exercise</button>
-                )}
-                {!selectMode && (
-                  <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setSelectMode(true)}>
+                  <button className="btn btn-soft" onClick={() => setSelectMode(true)}>
                     <Icon name="checkSquare" size={16} /> Select
                   </button>
-                )}
-                {!selectMode && (
-                  <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => setShowGlobalRules(true)}>
-                    <Icon name="bolt" size={16} /> Global Rules
+                  <button className="btn btn-soft" onClick={() => setShowGlobalRules(true)} title="Global Rules">
+                    <Icon name="bolt" size={16} /> Rules
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </>
           )}
 
