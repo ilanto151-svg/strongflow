@@ -127,6 +127,16 @@ router.post(
       );
     }
 
+    // Undo of "Not feeling well today": marking it again later sends a new alert.
+    if (unwell === false) {
+      await pool.query(
+        `UPDATE reports SET alerts_sent = (
+           SELECT COALESCE(json_agg(x), '[]'::json)::text FROM json_array_elements_text(COALESCE(alerts_sent, '[]')::json) x WHERE x <> 'unwell')
+         WHERE patient_id = $1 AND day_key = $2 AND alerts_sent IS NOT NULL`,
+        [pid, day_key]
+      );
+    }
+
     // A patient's own report with high pain / fatigue / effort: a short push to the therapist.
     // Not awaited, so the patient's save never waits for the push.
     if (req.user.role === 'patient') alertTherapistIfNeeded(pid, day_key);

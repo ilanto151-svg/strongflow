@@ -628,22 +628,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       </div>
       )}
 
-      {/* ── Not feeling well today ───────────────────────────────────────── */}
-      {dayExercises.length > 0 && !isFutureDay && (dayUnwell ? (
-        <div className="unwell-card" role="status">
-          <div className="unwell-title"><Icon name="check" size={17} /> Rest today</div>
-          <div className="unwell-text">Your therapist knows you are not feeling well. This day will not count as missed.</div>
-          <button className="btn btn-ghost" disabled={unwellSaving} onClick={() => markUnwell(false)}>Undo</button>
-          {unwellError && <div className="unwell-error">{unwellError}</div>}
-        </div>
-      ) : (
-        <div className="unwell-ask">
-          <button className="unwell-btn" disabled={unwellSaving} onClick={() => markUnwell(true)}>
-            {unwellSaving ? 'Sending…' : 'Not feeling well today?'}
-          </button>
-          {unwellError && <div className="unwell-error">{unwellError}</div>}
-        </div>
-      ))}
+      <DailyReminder />
 
       {/* ── Exercise plan ─────────────────────────────────────────────────── */}
       {dayExercises.length === 0 ? (
@@ -1181,6 +1166,23 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         </div>
       )}
 
+      {/* ── Not feeling well today ───────────────────────────────────────── */}
+      {dayExercises.length > 0 && !isFutureDay && (dayUnwell ? (
+        <div className="unwell-card" role="status">
+          <div className="unwell-title"><Icon name="check" size={17} /> Rest today</div>
+          <div className="unwell-text">Your therapist knows you are not feeling well. This day will not count as missed.</div>
+          <button className="btn btn-ghost" disabled={unwellSaving} onClick={() => markUnwell(false)}>Undo</button>
+          {unwellError && <div className="unwell-error">{unwellError}</div>}
+        </div>
+      ) : (
+        <div className="unwell-ask">
+          <button className="unwell-btn" disabled={unwellSaving} onClick={() => markUnwell(true)}>
+            {unwellSaving ? 'Sending…' : 'Not feeling well today?'}
+          </button>
+          {unwellError && <div className="unwell-error">{unwellError}</div>}
+        </div>
+      ))}
+
       {finishMode && (
         <FinishWorkout
           mode={finishMode}
@@ -1200,8 +1202,6 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           onClose={() => { track('finish_close'); setFinishMode(null); setSendError(''); }}
         />
       )}
-
-      <DailyReminder />
 
       {lightbox && <Lightbox exercise={lightbox} onClose={() => setLightbox(null)} />}
     </div>

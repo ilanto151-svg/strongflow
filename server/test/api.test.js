@@ -564,6 +564,12 @@ test('"Not feeling well today": one tap tells the therapist, and the day is neit
     assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, true);
     await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
     assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, false);
+    // marked again after Undo: a new alert
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 2, 'a new alert after Undo');
+    assert.equal(sent[1].body, 'Not feeling well today');
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
 
     // weekly ring: the unwell day is left out
     await addExercise(B.id, W + 1, 'Row');
