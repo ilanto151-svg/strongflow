@@ -188,11 +188,11 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
       `INSERT INTO exercises (
         id, patient_id, day_key, instance_id, type, name, image, description,
         equipment, sets, reps, duration, body_area, weight, rest, notes,
-        rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split
+        rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split, img_hash
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8,
         $9, $10, $11, $12, $13, $14, $15, $16,
-        $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+        $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
       )`,
       [
         id,
@@ -222,6 +222,7 @@ router.post('/:pid', authTherapist, async (req, res, next) => {
         ex.speed || '',
         ex.aerobic_equipment || null,
         !!ex.img_split,
+        ex.img_hash || null,
       ]
     );
 
@@ -264,7 +265,8 @@ async function updateExercise(pid, iid, ex) {
          distance = $18,
          speed = $19,
          aerobic_equipment = $20,
-         img_split = $21
+         img_split = $21,
+         img_hash = NULL
        WHERE instance_id = $22 AND patient_id = $23`,
       [
         ex.name,
@@ -373,11 +375,11 @@ async function insertExercise(pid, dayKey, ex, ord) {
     `INSERT INTO exercises (
       id, patient_id, day_key, instance_id, type, name, image, description,
       equipment, sets, reps, duration, body_area, weight, rest, notes,
-      rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split
+      rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split, img_hash
     ) VALUES (
       $1, $2, $3, $4, $5, $6, $7, $8,
       $9, $10, $11, $12, $13, $14, $15, $16,
-      $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+      $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
     )`,
     [
       'ex_' + crypto.randomUUID().slice(0, 8),
@@ -407,6 +409,7 @@ async function insertExercise(pid, dayKey, ex, ord) {
       ex.speed              || '',
       ex.aerobic_equipment  || null,
       !!ex.img_split,
+      ex.img_hash || null,
     ]
   );
 }
@@ -506,11 +509,11 @@ router.post('/:pid/copy', authTherapist, atomic(async (req, res, next) => {
           `INSERT INTO exercises (
             id, patient_id, day_key, instance_id, type, name, image, description,
             equipment, sets, reps, duration, body_area, weight, rest, notes,
-            rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split
+            rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split, img_hash
           ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8,
             $9, $10, $11, $12, $13, $14, $15, $16,
-            $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+            $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
           )`,
           [
             newId,
@@ -540,6 +543,7 @@ router.post('/:pid/copy', authTherapist, atomic(async (req, res, next) => {
             ex.speed || '',
             ex.aerobic_equipment || null,
             !!ex.img_split,
+            ex.img_hash || null,
           ]
         );
       }
@@ -593,11 +597,11 @@ router.post('/:pid/copy-exercise', authTherapist, atomic(async (req, res, next) 
       `INSERT INTO exercises (
         id, patient_id, day_key, instance_id, type, name, image, description,
         equipment, sets, reps, duration, body_area, weight, rest, notes,
-        rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split
+        rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split, img_hash
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8,
         $9, $10, $11, $12, $13, $14, $15, $16,
-        $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+        $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
       )`,
       [
         newId,
@@ -627,6 +631,7 @@ router.post('/:pid/copy-exercise', authTherapist, atomic(async (req, res, next) 
         ex.speed || '',
         ex.aerobic_equipment || null,
         !!ex.img_split,
+        ex.img_hash || null,
       ]
     );
 
@@ -670,11 +675,11 @@ router.post('/:pid/copy-day', authTherapist, atomic(async (req, res, next) => {
         `INSERT INTO exercises (
           id, patient_id, day_key, instance_id, type, name, image, description,
           equipment, sets, reps, duration, body_area, weight, rest, notes,
-          rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split
+          rpe, img_data, img_url, link, intervals, set_overrides, sort_order, distance, speed, aerobic_equipment, img_split, img_hash
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8,
           $9, $10, $11, $12, $13, $14, $15, $16,
-          $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27
+          $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
         )`,
         [
           'ex_' + crypto.randomUUID().slice(0, 8),
@@ -704,6 +709,7 @@ router.post('/:pid/copy-day', authTherapist, atomic(async (req, res, next) => {
           ex.speed || '',
           ex.aerobic_equipment || null,
           !!ex.img_split,
+          ex.img_hash || null,
         ]
       );
     }

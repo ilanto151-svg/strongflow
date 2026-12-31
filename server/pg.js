@@ -505,14 +505,25 @@ async function initDB() {
   // True when the photo holds the start and end positions side by side (patient sees them play in turn).
   await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_split BOOLEAN NOT NULL DEFAULT FALSE;`);
   await pool.query(`ALTER TABLE exercises ADD COLUMN IF NOT EXISTS img_hash TEXT;`);
+  // Each exercise photo once, by its SHA-256 (see services/images.js).
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS exercise_images (
+      hash TEXT PRIMARY KEY,
+      img_data TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_exercises_img_hash ON exercises(img_hash);`);
   await pool.query(`
     CREATE OR REPLACE FUNCTION exercises_set_img_hash() RETURNS trigger AS $$
     BEGIN
-      IF NEW.img_data IS NULL OR NEW.img_data = '' THEN
-        NEW.img_hash := NULL;
-      ELSE
+      -- A new photo: keep it once in exercise_images and leave only its hash on the row.
+      -- No photo in the row: keep the hash the row was given (a copy of another exercise),
+      -- or none when the save cleared it.
+      IF NEW.img_data IS NOT NULL AND NEW.img_data <> '' THEN
         NEW.img_hash := encode(sha256(convert_to(NEW.img_data, 'UTF8')), 'hex');
+        INSERT INTO exercise_images (hash, img_data) VALUES (NEW.img_hash, NEW.img_data) ON CONFLICT (hash) DO NOTHING;
+        NEW.img_data := NULL;
       END IF;
       RETURN NEW;
     END $$ LANGUAGE plpgsql;
@@ -522,10 +533,7 @@ async function initDB() {
     CREATE TRIGGER trg_exercises_img_hash BEFORE INSERT OR UPDATE OF img_data ON exercises
     FOR EACH ROW EXECUTE FUNCTION exercises_set_img_hash();
   `);
-  await pool.query(`
-    UPDATE exercises SET img_hash = encode(sha256(convert_to(img_data, 'UTF8')), 'hex')
-    WHERE img_data IS NOT NULL AND img_data <> '' AND img_hash IS NULL;
-  `);
+
 
 
   // The therapist's exercise library (routes/library.js); its photo hash is kept like the exercises'.
@@ -568,7 +576,38 @@ async function initDB() {
     );
   `);
 
+  await moveImagesToSharedStore();
+
   console.log('✅ Tables ready');
+}
+
+// Photos that rows still hold themselves go to exercise_images once, and the rows keep only
+// the hash. Safe to run on every start: it only touches rows that still hold a photo, and a
+// row is cleared only when its photo is in the shared store.
+async function moveImagesToSharedStore() {
+  let moved = 0;
+  for (const table of ['exercises', 'exercise_library']) {
+    await pool.query(`
+      INSERT INTO exercise_images (hash, img_data)
+      SELECT DISTINCT ON (h) h, img_data FROM (
+        SELECT encode(sha256(convert_to(img_data, 'UTF8')), 'hex') AS h, img_data
+          FROM ${table} WHERE img_data IS NOT NULL AND img_data <> '') x
+      ON CONFLICT (hash) DO NOTHING;
+    `);
+    const r = await pool.query(`
+      UPDATE ${table} t SET img_hash = i.hash, img_data = NULL
+        FROM exercise_images i
+       WHERE t.img_data IS NOT NULL AND t.img_data <> ''
+         AND i.hash = encode(sha256(convert_to(t.img_data, 'UTF8')), 'hex') AND i.img_data = t.img_data;
+    `);
+    moved += r.rowCount;
+  }
+  if (moved) {
+    console.log(`🖼️ Moved ${moved} exercise photos to the shared store`);
+    // Give the freed space back (short lock; only after a move).
+    await pool.query('VACUUM FULL exercises');
+    await pool.query('VACUUM FULL exercise_library');
+  }
 }
 
 // ===== TEST CONNECTION =====
@@ -583,4 +622,4 @@ async function testPgConnection() {
   }
 }
 
-module.exports = { pool, testPgConnection };
+module.exports = { pool, testPgConnection, moveImagesToSharedStore };
