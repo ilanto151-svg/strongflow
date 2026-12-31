@@ -3,8 +3,15 @@ export const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday"
 export const TYPE_META = {
   resistance:{ label:"Resistance", color:"var(--c-lime-text)", ring:"var(--c-lime)", bg:"var(--c-lime-bg)", icon:"🏋️", iconName:"dumbbell" },
   aerobic:   { label:"Aerobic",    color:"var(--c-cyan-text)", ring:"var(--c-cyan)", bg:"var(--c-cyan-bg)", icon:"🏃", iconName:"activity" },
+  balance:   { label:"Balance",    color:"var(--c-orange-text)", ring:"var(--c-orange)", bg:"var(--c-orange-bg)", icon:"", iconName:"balance" },
+  stretching:{ label:"Stretching", color:"var(--c-pink-text)", ring:"var(--c-pink)", bg:"var(--c-pink-bg)", icon:"", iconName:"stretch" },
   other:     { label:"Other",      color:"var(--c-violet-text)", ring:"var(--c-violet)", bg:"var(--c-violet-bg)", icon:"✨", iconName:"sparkle" },
 };
+
+// Types planned in sets (sets, reps or hold time, rest), like strength.
+export const SET_TYPES = ['resistance', 'balance', 'stretching'];
+export const isSetType = t => SET_TYPES.includes(t);
+
 
 export const LIBRARY = {
   resistance:[
