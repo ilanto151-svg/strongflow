@@ -397,7 +397,7 @@ test('exercise library: picture kept once, no numbers, filled from plans without
   const add = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W + 1,
     instance_id: 'lib-use-1', type: 'balance', name: made.data.name, equipment: made.data.equipment, img_data: made.data.img_data, intervals: '[]' } });
   assert.equal(add.status, 200, JSON.stringify(add.data));
-  const row = (await pool.query("SELECT type, img_data, sets FROM exercises WHERE instance_id = 'lib-use-1'")).rows[0];
+  const row = (await pool.query("SELECT e.type, i.img_data, e.sets FROM exercises e LEFT JOIN exercise_images i ON i.hash = e.img_hash WHERE e.instance_id = 'lib-use-1'")).rows[0];
   assert.equal(row.type, 'balance');
   assert.equal(row.img_data, pic2, 'the plan gets the library picture');
   assert.equal(row.sets || '', '', 'numbers stay empty for the therapist to fill');
@@ -406,7 +406,7 @@ test('exercise library: picture kept once, no numbers, filled from plans without
   const edited = await call('PUT', `/library/${made.data.id}`, { token: therapistToken, body: { ...made.data, name: 'One leg stand', img_data: '' } });
   assert.equal(edited.status, 200);
   assert.equal((await call('DELETE', `/library/${made.data.id}`, { token: therapistToken })).status, 200);
-  const still = (await pool.query("SELECT name, img_data FROM exercises WHERE instance_id = 'lib-use-1'")).rows[0];
+  const still = (await pool.query("SELECT e.name, i.img_data FROM exercises e LEFT JOIN exercise_images i ON i.hash = e.img_hash WHERE e.instance_id = 'lib-use-1'")).rows[0];
   assert.equal(still.name, 'Single leg stand');
   assert.equal(still.img_data, pic2);
 });
@@ -437,4 +437,54 @@ test('exercise library: deleted or "Not now" exercises are not offered again; de
   assert.equal((await call('POST', '/library/from-plans/dismiss', { token: therapistToken })).data.dismissed, 1);
   assert.equal(await offered(), 0, '"Not now" keeps it from coming back');
   assert.equal((await call('POST', '/library/delete-many', { token: B.token, body: { ids: ['x'] } })).status, 403);
+});
+
+test('shared pictures: each picture kept once, copies keep it, removing clears it, old rows are moved', async () => {
+  const { moveImagesToSharedStore } = require('../pg');
+  const W = 3600 * 7;
+  const pic = 'data:image/png;base64,' + Buffer.from('shared-photo-1').toString('base64');
+  const imgRows = async () => (await pool.query('SELECT count(*)::int n FROM exercise_images WHERE img_data = $1', [pic])).rows[0].n;
+  for (const n of [1, 2]) {
+    const r = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: W, instance_id: `sh-${n}`,
+      type: 'resistance', name: `Shared ${n}`, img_data: pic, intervals: '[]' } });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+  }
+  assert.equal(await imgRows(), 1, 'two exercises with the same picture keep it once');
+  const rows = (await pool.query("SELECT img_data, img_hash FROM exercises WHERE instance_id LIKE 'sh-%'")).rows;
+  assert.ok(rows.every(r => r.img_data === null && r.img_hash), 'the plan rows keep only the hash');
+
+  // The patient and the therapist still get the picture by its link
+  const list = (await call('GET', `/exercises/${A.id}`, { token: A.token })).data;
+  const ex = list.find(x => x.instance_id === 'sh-1');
+  const img = await fetch(ex.img_data);
+  assert.equal(img.status, 200);
+  assert.equal(Buffer.from(await img.arrayBuffer()).toString(), 'shared-photo-1');
+
+  // Copy the week: the copies show the same picture, still stored once
+  const copy = await call('POST', `/exercises/${A.id}/copy`, { token: therapistToken, body: { src_week_offset: 3600, dst_week_offset: 3601, mode: 'append' } });
+  assert.equal(copy.status, 200, JSON.stringify(copy.data));
+  const copied = (await pool.query('SELECT img_hash FROM exercises WHERE patient_id = $1 AND day_key = $2', [A.id, 3601 * 7])).rows;
+  assert.equal(copied.length, 2);
+  assert.ok(copied.every(r => r.img_hash === rows[0].img_hash), 'copies keep the picture');
+  assert.equal(await imgRows(), 1);
+  const toB = await call('POST', `/exercises/${A.id}/copy-selected`, { token: therapistToken, body: { instance_ids: ['sh-1'], dst_pid: B.id, dst_day_key: W, mode: 'append' } });
+  assert.equal(toB.status, 200, JSON.stringify(toB.data));
+  assert.equal((await pool.query('SELECT img_hash FROM exercises WHERE patient_id = $1 AND day_key = $2', [B.id, W])).rows[0].img_hash, rows[0].img_hash, 'a copy to another patient keeps the picture');
+
+  // Saving without changing the picture keeps it; removing it clears it
+  const keep = await call('PUT', `/exercises/${A.id}/sh-1`, { token: therapistToken, body: { ...ex, reps: '12' } });
+  assert.equal(keep.status, 200, JSON.stringify(keep.data));
+  assert.equal((await pool.query("SELECT img_hash FROM exercises WHERE instance_id = 'sh-1'")).rows[0].img_hash, rows[0].img_hash);
+  await call('PUT', `/exercises/${A.id}/sh-2`, { token: therapistToken, body: { ...ex, instance_id: 'sh-2', img_data: '' } });
+  assert.equal((await pool.query("SELECT img_hash FROM exercises WHERE instance_id = 'sh-2'")).rows[0].img_hash, null);
+
+  // A row from before the change, holding its own copy, is moved on start
+  const old = 'data:image/png;base64,' + Buffer.from('old-style-photo').toString('base64');
+  await pool.query('ALTER TABLE exercises DISABLE TRIGGER trg_exercises_img_hash');
+  await pool.query(`INSERT INTO exercises (id, patient_id, day_key, instance_id, type, name, img_data) VALUES ('old-1', $1, $2, 'old-i-1', 'resistance', 'Old', $3), ('old-2', $1, $2, 'old-i-2', 'resistance', 'Old 2', $3)`, [A.id, W + 3, old]);
+  await pool.query('ALTER TABLE exercises ENABLE TRIGGER trg_exercises_img_hash');
+  await moveImagesToSharedStore();
+  const moved = (await pool.query("SELECT e.img_data AS own, i.img_data FROM exercises e JOIN exercise_images i ON i.hash = e.img_hash WHERE e.id IN ('old-1','old-2')")).rows;
+  assert.equal(moved.length, 2, 'both old rows point to the shared picture');
+  assert.ok(moved.every(r => r.own === null && r.img_data === old), 'the picture is the same one, kept once');
 });

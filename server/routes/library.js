@@ -52,7 +52,7 @@ router.get('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT id, type, name, description, equipment, notes, link, body_area, aerobic_equipment,
-              img_hash, CASE WHEN img_hash IS NULL THEN img_data END AS img_data, img_split, updated_at
+              img_hash, img_split, updated_at
          FROM exercise_library WHERE therapist_id = $1 ORDER BY lower(name)`,
       [req.user.id]
     );
@@ -92,7 +92,7 @@ router.put('/:id', async (req, res) => {
     const img = await resolveImgInput(req.body.img_data);
     const { rows } = await pool.query(
       `UPDATE exercise_library SET type=$3, name=$4, description=$5, equipment=$6, notes=$7, link=$8, body_area=$9,
-         aerobic_equipment=$10, img_data=$11, img_split=$12, updated_at=CURRENT_TIMESTAMP
+         aerobic_equipment=$10, img_data=$11, img_split=$12, img_hash=NULL, updated_at=CURRENT_TIMESTAMP
        WHERE id=$1 AND therapist_id=$2 RETURNING *`,
       [req.params.id, req.user.id, c.type, c.name, c.description, c.equipment, c.notes, c.link, c.body_area,
        c.aerobic_equipment, img, img ? c.img_split : false]
@@ -186,9 +186,9 @@ router.post('/from-plans', async (req, res) => {
     for (const r of picks) {
       await pool.query(
         `INSERT INTO exercise_library (id, therapist_id, type, name, description, equipment, notes, link, body_area,
-           aerobic_equipment, img_data, img_split)
+           aerobic_equipment, img_data, img_split, img_hash)
          SELECT $1, $2, e.type, trim(e.name), coalesce(e.description,''), coalesce(e.equipment,''), coalesce(e.notes,''),
-                e.link, coalesce(e.body_area,''), e.aerobic_equipment, e.img_data, coalesce(e.img_split, false)
+                e.link, coalesce(e.body_area,''), e.aerobic_equipment, e.img_data, coalesce(e.img_split, false), e.img_hash
            FROM exercises e WHERE e.id = $3`,
         [crypto.randomUUID(), req.user.id, r.id]
       );
