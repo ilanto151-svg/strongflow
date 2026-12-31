@@ -49,7 +49,7 @@ export default function ExerciseLibrary() {
     <div style={{ maxWidth: 900 }}>
       <div className="today-head">
         <div className="sf-title">Library</div>
-        <button className="btn btn-primary" onClick={() => setEditing({ ...BLANK })}>+ Add</button>
+        <button className="btn btn-primary" onClick={() => setEditing({ ...BLANK })}>+ New exercise</button>
       </div>
 
       {fromPlans > 0 && (
@@ -68,7 +68,7 @@ export default function ExerciseLibrary() {
         <div className="empty">
           <div className="empty-icon"><Icon name="library" size={30} /></div>
           <div className="empty-title">Your library is empty</div>
-          <div>Exercises you add here, or to a patient's day, show up as pictures to pick from.</div>
+          <div>Tap + New exercise to add a picture, name, instructions and equipment. Exercises you add to a patient's day are saved here too.</div>
         </div>
       ) : (
         <LibraryGrid items={items} onPick={x => setEditing({ ...x })} actionLabel="Edit" />
