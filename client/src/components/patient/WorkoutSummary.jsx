@@ -18,17 +18,20 @@ function Tile({ label, value, unit }) {
 export default function WorkoutSummary({ data, weekDone, weekPlanned, onClose }) {
   const btn = useRef(null);
   useEffect(() => { btn.current?.focus(); }, []);
-  const { minutes, done, total, km, kmh, effort, pain, fatigue, records = [], dayLabel } = data;
+  const { minutes, done, total, km, kmh, effort, pain, fatigue, records = [], dayLabel, queued } = data;
   const has = v => v !== '' && v != null;
   return (
     <div className="ws" role="dialog" aria-modal="true" aria-labelledby="ws-title">
       <div className="ws-inner">
         <div className="ws-hero">
-          <Ring value={1} total={1} size={112} stroke={12} color="var(--c-lime)" label="Workout sent">
+          <Ring value={1} total={1} size={112} stroke={12} color="var(--c-lime)" label={queued ? 'Workout saved' : 'Workout sent'}>
             <Icon name="check" size={44} />
           </Ring>
-          <div id="ws-title" className="ws-title">Workout sent</div>
+          <div id="ws-title" className="ws-title">{queued ? 'Workout saved' : 'Workout sent'}</div>
           <div className="ws-sub">{dayLabel} · Great work today</div>
+          {queued && (
+            <div className="ws-queued"><Icon name="wifiOff" size={15} /> No internet. It will send by itself when you are online.</div>
+          )}
         </div>
         <div className="ws-grid">
           {minutes > 0 && <Tile label="Time" value={minutes} unit="min" />}

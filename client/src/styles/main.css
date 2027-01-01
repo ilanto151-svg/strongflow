@@ -1611,3 +1611,4 @@ h1,h2,h3{letter-spacing:-.01em}
 .pt-new{display:inline-block;flex:none;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--c-red);vertical-align:middle;box-shadow:0 0 0 2px var(--card)}
 .t-picker-item .pt-new{margin:0 0 0 6px}
 .t-mh-new{margin:0 0 0 4px}
+.ws-queued{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--gray-100);color:var(--gray-700);font-size:13px;font-weight:600}
