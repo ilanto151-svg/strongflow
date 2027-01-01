@@ -1606,3 +1606,8 @@ h1,h2,h3{letter-spacing:-.01em}
 .ws-grid+.ws-done{margin-top:24px}
 @media (min-height:700px){.ws-grid+.ws-done{margin-top:auto}}
 @media (prefers-reduced-motion: reduce){.ws{animation:none}}
+
+/* New report the therapist has not opened yet */
+.pt-new{display:inline-block;flex:none;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--c-red);vertical-align:middle;box-shadow:0 0 0 2px var(--card)}
+.t-picker-item .pt-new{margin:0 0 0 6px}
+.t-mh-new{margin:0 0 0 4px}
