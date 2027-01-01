@@ -7,6 +7,9 @@ import Icon from '../shared/Icon';
 // with search, filters, and Select → Select all → Delete.
 // type: show only this type (the Add Exercise flow); otherwise a type filter is shown.
 // onDelete(ids): deletes from the library; asked to confirm first.
+// A library exercise can have more than one type (e.g. Strength and Stretching)
+export const libTypes = x => (x.types && x.types.length ? x.types : [x.type]);
+
 export default function LibraryGrid({ items, onPick, onDelete, type: fixedType, actionLabel = 'Add' }) {
   const [query, setQuery]     = useState('');
   const [typeSel, setType]    = useState('all');
@@ -17,11 +20,11 @@ export default function LibraryGrid({ items, onPick, onDelete, type: fixedType, 
   const [busy, setBusy]       = useState(false);
 
   const type = fixedType || typeSel;
-  const ofType = useMemo(() => items.filter(x => type === 'all' || x.type === type), [items, type]);
+  const ofType = useMemo(() => items.filter(x => type === 'all' || libTypes(x).includes(type)), [items, type]);
 
   const counts = useMemo(() => {
     const c = {};
-    items.forEach(x => { c[x.type] = (c[x.type] || 0) + 1; });
+    items.forEach(x => libTypes(x).forEach(t => { c[t] = (c[t] || 0) + 1; }));
     return c;
   }, [items]);
   const areas = useMemo(() => {
@@ -116,7 +119,10 @@ export default function LibraryGrid({ items, onPick, onDelete, type: fixedType, 
           {sec.title && <div className="lib-sec">{sec.title} <span>{sec.list.length}</span></div>}
           <div className="lib-grid">
             {sec.list.map(x => {
-              const meta = TYPE_META[x.type] || TYPE_META.other;
+              const xTypes = libTypes(x);
+              const shownType = type !== 'all' && xTypes.includes(type) ? type : xTypes[0];
+              const meta = TYPE_META[shownType] || TYPE_META.other;
+              const typeLabel = xTypes.map(t => TYPE_META[t]?.label || t).join(' + ');
               const on = picked.has(x.id);
               return (
                 <div key={x.id} className={`lib-cell${on ? ' on' : ''}`}>
@@ -130,7 +136,7 @@ export default function LibraryGrid({ items, onPick, onDelete, type: fixedType, 
                         : <Icon name={meta.iconName} size={34} style={{ color: meta.color }} />}
                     </span>
                     <span className="lib-name">{x.name}</span>
-                    <span className="lib-meta"><span className="plan-dot" style={{ background: meta.ring }} />{[meta.label, x.equipment].filter(Boolean).join(' · ')}</span>
+                    <span className="lib-meta"><span className="plan-dot" style={{ background: meta.ring }} />{[typeLabel, x.equipment].filter(Boolean).join(' · ')}</span>
                   </button>
                   {selecting ? (
                     <span className={`lib-check${on ? ' on' : ''}`} aria-hidden="true">{on && <Icon name="check" size={16} />}</span>

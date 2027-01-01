@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import SplitPhoto from '../shared/SplitPhoto';
 import { TYPE_META, RPE, INTENSITY_OPTIONS, BODY_AREAS, isSetType } from '../../constants';
 import api from '../../utils/api';
-import LibraryGrid from './LibraryGrid';
+import LibraryGrid, { libTypes } from './LibraryGrid';
 import Icon from '../shared/Icon';
 import { uid } from '../../utils/calendar';
 import { shrinkImageFile } from '../../utils/imageResize';
@@ -63,13 +63,15 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
 
   // Picture, name, instructions and equipment come from the library; every number stays empty.
   function pickFromLibrary(x) {
-    setTab(x.type);
+    // Added as the type chosen first (an exercise can be in more than one type)
+    const t = libTypes(x).includes(tab) ? tab : x.type;
+    setTab(t);
     setForm({
-      ...blankFor(x.type),
+      ...blankFor(t),
       name: x.name, description: x.description || '', equipment: x.equipment || '', notes: x.notes || '',
       link: x.link || '', body_area: x.body_area || '', aerobic_equipment: x.aerobic_equipment || null,
       img_data: x.img_data || '', img_url: '', img_split: !!x.img_split,
-      ...(x.type === 'aerobic' ? { intervals: [] } : {}),
+      ...(t === 'aerobic' ? { intervals: [] } : {}),
     });
     setAerEquip(parseAerobicEquipment(x.aerobic_equipment));
     setProgressive(false);
@@ -77,7 +79,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     setMode('custom');
   }
 
-  const libOfType = library.filter(x => x.type === tab);
+  const libOfType = library.filter(x => libTypes(x).includes(tab));
 
   function chooseType(t) {
     setTab(t);
@@ -85,7 +87,7 @@ export default function ExerciseForm({ initial, onSave, onClose }) {
     setProgressive(false);
     setAerEquip({ selected: [], other: '', incline: '' });
     setFromLibrary(false);
-    setMode(library.some(x => x.type === t) ? 'library' : 'custom');
+    setMode(library.some(x => libTypes(x).includes(t)) ? 'library' : 'custom');
   }
 
   async function deleteFromLibrary(ids) {

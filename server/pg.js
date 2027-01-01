@@ -563,6 +563,8 @@ async function initDB() {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  // More than one type for a library exercise (e.g. Strength and Stretching): the first is `type`, the rest here
+  await pool.query(`ALTER TABLE exercise_library ADD COLUMN IF NOT EXISTS extra_types TEXT;`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_library_therapist ON exercise_library(therapist_id);`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_library_img_hash ON exercise_library(img_hash);`);
   // Same trigger function as exercises (defined in pg.js): keeps img_hash = SHA-256 of img_data.
