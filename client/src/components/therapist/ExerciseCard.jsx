@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { distanceLine } from '../../utils/distance';
 import { TYPE_META, RPE, isSetType } from '../../constants';
 import Modal from '../shared/Modal';
 import ExerciseForm from './ExerciseForm';
@@ -124,6 +125,9 @@ export default function ExerciseCard({
                   <tr><th>Did</th>{table.map(c => <td key={c.k} className={c.changed ? 'chg' : ''}>{c.did || c.plan || '—'}</td>)}</tr>
                 </tbody>
               </table>
+            )}
+            {distanceLine(did?.distance) && (
+              <div className="pc-dist"><Icon name="pin" size={14} /> {distanceLine(did.distance)}</div>
             )}
             {otherDiffs.length > 0 && (
               <div className={`pc-notes${diffsAcked ? ' seen' : ''}`}>

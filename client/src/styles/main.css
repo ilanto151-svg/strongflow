@@ -1509,3 +1509,56 @@ h1,h2,h3{letter-spacing:-.01em}
 .t-picker-item.active{background:var(--c-lime-bg)}
 .t-picker-item.inactive{opacity:.55}
 .t-picker-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Walking / running distance on the aerobic card */
+.dist-sw{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);cursor:pointer}
+.dist-sw>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dist-sw .t{font-weight:700;font-size:14px;color:var(--gray-900)}
+.dist-sw .s{font-size:12px;color:var(--gray-600)}
+.dist-sw input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;margin:0;border-radius:15px;background:var(--gray-200);position:relative;cursor:pointer;transition:background .2s}
+.dist-sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.dist-sw input:checked{background:var(--c-lime)}
+.dist-sw input:checked::after{left:23px}
+.dist-sw input:focus-visible{outline:2px solid var(--c-cyan);outline-offset:2px}
+.dist-manual{display:block;width:100%;margin-top:6px;padding:10px;min-height:44px;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer}
+.dist-live-line{display:flex;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:14px;color:var(--gray-700)}
+.dist-live-line b{color:var(--c-cyan-text,var(--c-cyan))}
+.dist-muted{color:var(--gray-500)}
+.dist-note{margin-top:8px;font-size:13px;line-height:1.4;color:var(--gray-600)}
+.dist-done{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.dist-ok{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c-lime-bg,var(--card));color:var(--c-lime,var(--lime))}
+.dist-done-v{flex:1;min-width:0;font-weight:800;font-size:15px}
+.dist-done-v small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--gray-600)}
+.dist-change{flex:none;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);padding:10px 4px;min-height:44px;cursor:pointer}
+.dist-help{margin:0 0 12px;color:var(--gray-600);font-size:14px}
+.dist-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dist-f{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:14px;background:var(--surface-2);font-size:12px;color:var(--gray-600)}
+.dist-f input{width:100%;min-width:0;border:none;background:none;padding:0;font-size:26px;font-weight:800;color:var(--gray-900)}
+.dist-f input.calc{color:var(--c-cyan-text,var(--c-cyan))}
+.dist-f small{font-size:12px;font-weight:700}
+.pc-dist{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--gray-700)}
+
+/* Big timer: the whole interval plan in front of the patient, and GPS distance */
+.ex-timer.full.with-plan{justify-content:flex-start;padding-top:calc(72px + env(safe-area-inset-top,0px))}
+.ex-timer.full.with-plan .ex-timer-ring{margin:4px 0}
+.ex-timer.full.with-plan .ex-timer-ring .ex-timer-time{font-size:40px}
+.ex-timer.full.with-plan .ex-timer-btns{margin-top:12px}
+.ex-timer-gps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px auto 0;width:100%;max-width:460px;padding:8px 10px;border-radius:14px;background:var(--surface-2);text-align:center}
+.ex-timer-gps div{display:flex;flex-direction:column;align-items:center}
+.ex-timer-gps b{font-size:24px;font-weight:800;color:var(--c-cyan);font-variant-numeric:tabular-nums;line-height:1.15}
+.ex-timer-gps b.plain{color:var(--gray-900)}
+.ex-timer-gps small{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--gray-600)}
+.ex-timer-plan{list-style:none;margin:10px auto 0;padding:0;width:100%;max-width:460px;flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.ex-plan-it{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;font-size:15px}
+.ex-plan-n{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;background:var(--gray-400)}
+.ex-plan-it.done{opacity:.45}
+.ex-plan-it.done .ex-plan-n{background:var(--gray-200);color:var(--gray-900)}
+.ex-plan-it.cur{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--c-red)}
+.ex-plan-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ex-plan-rpe{color:var(--gray-600);font-weight:500}
+.ex-plan-d{color:var(--gray-600);font-variant-numeric:tabular-nums}
+.ex-plan-it.cur .ex-plan-d{color:var(--gray-900);font-weight:800}
+.ex-plan-bar{grid-column:2/4;height:5px;border-radius:3px;background:var(--gray-200);overflow:hidden}
+.ex-plan-bar i{display:block;height:100%;background:var(--c-red);transition:width .25s linear}
+.ex-timer-total{display:flex;justify-content:space-between;width:100%;max-width:460px;margin:8px auto 0;font-size:14px;color:var(--gray-600)}
+.ex-timer-total b{color:var(--gray-900)}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { distanceLine } from '../../utils/distance';
 import api from '../../utils/api';
 import { RPE } from '../../constants';
 import { targetForType } from '../../utils/rpeTargets';
@@ -221,6 +222,12 @@ function ExerciseRows({ ex }) {
     </tr>
   );
 
+  const dist = distanceLine(ex.distance) && (
+    <tr className="rp-sub">
+      <td colSpan={4}>Distance: <b>{distanceLine(ex.distance)}</b></td>
+    </tr>
+  );
+
   if (ex.set_data) {
     // Sets that change from set to set: a row per set under the name
     return (
@@ -254,6 +261,7 @@ function ExerciseRows({ ex }) {
         <Cell did={ex.weight} plan={ex.p_weight} />
       </tr>
       {effort}
+      {dist}
     </>
   );
 }
