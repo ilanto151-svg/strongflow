@@ -77,7 +77,7 @@ router.put('/reminder', authPatient, ah(async (req, res) => {
   await pool.query('UPDATE patients SET reminder_time = $1 WHERE id = $2', [time, patientIdOf(req)]);
   // A short note right away, so the patient sees that notifications reach this phone.
   if (time && push.enabled) {
-    push.sendToPatient(patientIdOf(req), { title: 'StrongFlow', body: `Daily reminder set for ${time}`, url: '/patient', tag: 'daily-reminder' })
+    push.sendToPatient(patientIdOf(req), { title: 'StrongFlow', body: `Exercise reminder set for ${time} on days with exercises`, url: '/patient', tag: 'daily-reminder' })
       .catch(err => console.error('[daily reminder] confirm failed:', err.message));
   }
   res.json({ ok: true, time });

@@ -56,17 +56,17 @@ export default function DailyReminder() {
       <div className="reminder-row">
         <button className="reminder-btn" onClick={openSheet}>
           <Icon name="bell" size={17} />
-          {time ? <>Daily reminder <strong>{time}</strong></> : 'Remind me every day'}
+          {time ? <>Exercise reminder <strong>{time}</strong></> : 'Set a daily exercise reminder'}
         </button>
       </div>
 
       {open && (
-        <Modal title="Daily reminder" onClose={() => setOpen(false)} size="modal-sm"
+        <Modal title="Exercise reminder" onClose={() => setOpen(false)} size="modal-sm"
           footer={<>
             {time && <button className="btn btn-ghost" disabled={busy} onClick={() => save(null)}>Turn off</button>}
             <button className="btn btn-primary" disabled={busy || !draft} onClick={() => save(draft)}>{busy ? 'Saving…' : 'Save'}</button>
           </>}>
-          <p style={{ marginTop: 0 }}>A short note on your phone on days with exercises. It is not sent on a day you already sent.</p>
+          <p style={{ marginTop: 0 }}>A note on your phone at this time on days with exercises, so you don't forget your workout. It is not sent on a day you already sent.</p>
           <label className="form-label" htmlFor="reminder-time">Time</label>
           <input id="reminder-time" className="form-input" type="time" value={draft} onChange={e => setDraft(e.target.value)} />
           {error && <div className="unwell-error">{error}</div>}

@@ -11,8 +11,8 @@ const LATE_LIMIT_MIN = 60;
 
 // The text is generic on purpose: no exercise or health details leave the server.
 const REMINDER = {
-  title: 'StrongFlow',
-  body: "Time for today's exercises",
+  title: 'Time for your exercises',
+  body: "Today's workout is waiting for you in StrongFlow",
   url: '/patient',
   tag: 'daily-reminder',
 };

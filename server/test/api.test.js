@@ -602,7 +602,7 @@ test('daily reminder: the patient picks a time; one push on a day with a plan th
     assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, '08:00');
     await new Promise(r => setTimeout(r, 100));
     assert.equal(sent.length, 1, 'a short note right away when the time is saved');
-    assert.equal(sent[0].payload.body, 'Daily reminder set for 08:00');
+    assert.equal(sent[0].payload.body, 'Exercise reminder set for 08:00 on days with exercises');
     sent.length = 0;
 
     // no plan that day: nothing
@@ -618,7 +618,8 @@ test('daily reminder: the patient picks a time; one push on a day with a plan th
     await sendDueReminders(at);
     const mine = sent.filter(s => s.pid === A.id);
     assert.equal(mine.length, 1);
-    assert.equal(mine[0].payload.body, "Time for today's exercises");
+    assert.equal(mine[0].payload.title, 'Time for your exercises');
+    assert.equal(mine[0].payload.body, "Today's workout is waiting for you in StrongFlow");
     await sendDueReminders(new Date('2027-06-01T05:20:00Z'));
     assert.equal(sent.filter(s => s.pid === A.id).length, 1, 'once a day');
 
