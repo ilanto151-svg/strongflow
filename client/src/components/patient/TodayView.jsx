@@ -10,6 +10,7 @@ import DailyReminder from './DailyReminder';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
+import { speedKmh, round2 } from '../../utils/distance';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -321,6 +322,21 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     setActualDirty(true);
   }
 
+  // Distance for the report: km, minutes and km/h only (no route). Time left empty = planned time.
+  function distanceEntry(d, plannedDuration) {
+    const km = Number(d?.distance_km);
+    if (!d || !(km > 0)) return null;
+    const typedMin = Number(d.duration_min);
+    const planned = parseDuration(plannedDuration, 'min');
+    const min = typedMin > 0 ? typedMin : (planned ? Math.round(planned / 60) : null);
+    return {
+      km: round2(km),
+      ...(min && { min }),
+      ...(min && { kmh: speedKmh(km, min) }),
+      source: d.source === 'gps' ? 'gps' : 'typed',
+    };
+  }
+
   // Build session_data entry for any exercise (handles resistance uniform/progressive and aerobic/other)
   function buildExSessionData(ex) {
     const actual_rpe = getActual(ex.instance_id, 'actual_rpe') || '';
@@ -328,10 +344,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     // Per-exercise RPE is no longer asked on the patient screen; keep old values if any
     const rpeFields = actual_rpe ? { ...(p_rpe != null && { p_rpe }), actual_rpe } : {};
 
-    // Aerobic / other — only include if patient logged actual RPE
+    // Aerobic / other — only include if patient logged actual RPE or a distance
     if (!isSetType(ex.type)) {
-      if (!actual_rpe) return null;
-      return { name: ex.name, ...rpeFields };
+      const dist = distanceEntry(getActual(ex.instance_id, 'distance'), ex.duration);
+      if (!actual_rpe && !dist) return null;
+      return { name: ex.name, ...rpeFields, ...(dist && { distance: dist }) };
     }
 
     const setOvr = ex.set_overrides
@@ -998,6 +1015,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       onRate={liked => toggleExRating(ex.name, liked)}
                       onToggleDone={() => toggleDone(ex.instance_id)}
                       onOpenImage={() => setLightbox(ex)}
+                      distance={getActual(ex.instance_id, 'distance') || null}
+                      onDistance={d => setActual(ex.instance_id, 'distance', d)}
                     />
                     <div className={`pt-card aer-desktop${done_ ? ' done' : ''}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>

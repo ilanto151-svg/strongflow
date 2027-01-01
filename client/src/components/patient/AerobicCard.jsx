@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { RPE } from '../../constants';
 import { formatSeconds } from '../../utils/duration';
 import Icon from '../shared/Icon';
+import DistanceLog from './DistanceLog';
 
 // Colour of an interval by its effort: hard = coral, middle = amber, easy = cyan, no RPE = violet
 export function rpeColor(rpe) {
@@ -25,6 +26,7 @@ export default function AerobicCard({
   durSec, restSec, ivSteps, ivTotal,
   onStartAll, onStartFrom, onStartPlain, onStartRest,
   rating, onRate, onToggleDone, onOpenImage,
+  distance, onDistance,
 }) {
   const imgSrc = ex.img_data || ex.img_url;
   // Every interval the therapist added is shown, also one with only a name (like Cool-down)
@@ -36,6 +38,8 @@ export default function AerobicCard({
   const stepByRow = Object.fromEntries(ivSteps.map(st => [st.row, st]));
   const minutes = d => (/^\d+(\.\d+)?$/.test(String(d).trim()) ? `${d} min` : d);
   const [open, setOpen] = useState(false);
+  const [distOpen, setDistOpen] = useState(false);
+  const hasDist = distance && (distance.distance_km !== '' && distance.distance_km != null);
 
   return (
     <div className={`str-card aer-card${done ? ' done' : ''}`}>
@@ -127,6 +131,14 @@ export default function AerobicCard({
           <button className="timer-chip rest" onClick={onStartRest}>Rest {ex.rest}</button>
         </div>
       )}
+
+      {onDistance && (distOpen || hasDist ? (
+        <DistanceLog value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
+      ) : (
+        <button className="dist-open" onClick={() => setDistOpen(true)}>
+          <Icon name="pin" size={15} /> Distance and speed
+        </button>
+      ))}
 
       {open && (
         <div className="str-card-details">

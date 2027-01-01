@@ -1509,3 +1509,21 @@ h1,h2,h3{letter-spacing:-.01em}
 .t-picker-item.active{background:var(--c-lime-bg)}
 .t-picker-item.inactive{opacity:.55}
 .t-picker-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Walking / running distance on the aerobic card */
+.dist-open{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 0;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer}
+.dist{margin-top:10px;padding:12px;border-radius:14px;background:var(--surface-2)}
+.dist-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end}
+.dist-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--gray-600)}
+.dist-field input{width:100%;min-width:0;padding:8px 10px;border-radius:10px;font-size:16px;font-weight:700}
+.dist-speed{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--gray-600)}
+.dist-speed b{font-size:16px;color:var(--gray-900);padding:8px 0}
+.dist-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:10px 12px;border:none;border-radius:12px;background:var(--c-cyan-bg,var(--card));color:var(--c-cyan-text,var(--c-cyan));font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer}
+.dist-btn.stop{width:auto;margin-top:0;padding:10px 18px;background:var(--c-red);color:#fff}
+.dist-live{display:flex;align-items:center;gap:18px}
+.dist-num{display:flex;align-items:baseline;gap:4px}
+.dist-num b{font-size:30px;font-weight:800;color:var(--c-cyan);font-variant-numeric:tabular-nums}
+.dist-num small{font-size:13px;color:var(--gray-600)}
+.dist-live .dist-btn{margin-left:auto}
+.dist-note{margin-top:8px;font-size:13px;color:var(--gray-600)}
+.pc-dist{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--gray-700)}
