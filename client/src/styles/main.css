@@ -1497,3 +1497,15 @@ h1,h2,h3{letter-spacing:-.01em}
 .reminder-row{text-align:center;margin:-4px 0 14px}
 .reminder-btn{background:none;border:none;color:var(--gray-500);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:10px 12px;min-height:44px;cursor:pointer}
 .reminder-btn strong{color:var(--gray-900)}
+
+/* Phone: patient list that drops down from the top bar */
+.t-mobile-header{position:relative;z-index:152}
+.t-mh-patient.open{box-shadow:inset 0 0 0 1px var(--c-lime)}
+.t-picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:-1}
+.t-picker{position:absolute;left:0;right:0;top:100%;background:var(--c-card);border-bottom:1px solid var(--gray-200);border-radius:0 0 20px 20px;padding:12px;max-height:70vh;overflow-y:auto}
+.t-picker-search{margin-bottom:8px}
+.t-picker-list{display:flex;flex-direction:column;gap:2px}
+.t-picker-item{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;padding:8px 12px;border:none;border-radius:12px;background:none;color:var(--gray-900);font-family:var(--font);text-align:left;cursor:pointer}
+.t-picker-item.active{background:var(--c-lime-bg)}
+.t-picker-item.inactive{opacity:.55}
+.t-picker-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

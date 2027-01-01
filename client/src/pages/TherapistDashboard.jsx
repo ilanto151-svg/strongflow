@@ -19,6 +19,9 @@ export default function TherapistDashboard() {
   const [activePatient, setActivePatient] = useState(null);
   const [view,          setView]          = useState('plan'); // plan | patients | reports | insights
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
+  // Phone: the patient list drops down from the top bar (the side menu opens only from ☰)
+  const [pickerOpen,    setPickerOpen]    = useState(false);
+  const [pickerQuery,   setPickerQuery]   = useState('');
   const [tname,           setTname]           = useState('');
   const [editingName,     setEditingName]     = useState(false);
   const [nameInput,       setNameInput]       = useState('');
@@ -53,7 +56,11 @@ export default function TherapistDashboard() {
     setActivePatient(p);
     setView('plan');
     setSidebarOpen(false);
+    setPickerOpen(false);
+    setPickerQuery('');
   }
+
+  const pickerList = patients.filter(p => !pickerQuery.trim() || p.name.toLowerCase().includes(pickerQuery.trim().toLowerCase()));
 
   async function saveName() {
     await api.put('/therapist/name', { name: nameInput });
@@ -162,16 +169,49 @@ export default function TherapistDashboard() {
         <div className="t-mobile-header">
           <button className="icon-btn" aria-label="Open menu" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></button>
           {activePatient ? (
-            <button className="t-mh-patient" onClick={() => setSidebarOpen(true)}
+            <button className={`t-mh-patient${pickerOpen ? ' open' : ''}`} onClick={() => setPickerOpen(o => !o)}
+              aria-expanded={pickerOpen}
               aria-label={`Patient: ${activePatient.name}. Tap to choose another patient`}>
               <span className="pt-avatar t-mh-avatar">{initials(activePatient.name)}</span>
               <span className="t-mh-name" dir="auto">{activePatient.name}</span>
-              <Icon name="chevronDown" size={16} />
+              <Icon name="chevronDown" size={16} style={pickerOpen ? { transform: 'rotate(180deg)' } : undefined} />
             </button>
           ) : (
             <span style={{ fontWeight: 700 }}>StrongFlow</span>
           )}
           <button className="icon-btn" aria-label="Sign out" title="Sign out" onClick={logout}><Icon name="power" /></button>
+            {pickerOpen && (
+            <>
+              <div className="t-picker-overlay" onClick={() => setPickerOpen(false)} />
+              <div className="t-picker" role="dialog" aria-label="Choose a patient">
+                {patients.length > 6 && (
+                  <div className="lib-search t-picker-search">
+                    <Icon name="search" size={17} style={{ color: 'var(--gray-400)' }} />
+                    <input value={pickerQuery} onChange={e => setPickerQuery(e.target.value)} placeholder="Search patients" aria-label="Search patients" />
+                  </div>
+                )}
+                <div className="t-picker-list">
+                  {pickerList.map(p => (
+                    <button key={p.id} className={`t-picker-item${activePatient?.id === p.id ? ' active' : ''}${p.status !== 'active' ? ' inactive' : ''}`}
+                      onClick={() => selectPatient(p)}>
+                      {week[p.id]?.planned > 0 ? (
+                        <div className="pt-ring">
+                          <Ring value={week[p.id].done} total={week[p.id].planned} size={40} stroke={5} color="var(--c-lime)"
+                            label={`${p.name}: ${week[p.id].done} of ${week[p.id].planned} workouts this week`}>
+                            <span className="pt-ring-txt">{initials(p.name)}</span>
+                          </Ring>
+                        </div>
+                      ) : (
+                        <div className="pt-avatar">{initials(p.name)}</div>
+                      )}
+                      <span className="t-picker-name" dir="auto">{p.name}</span>
+                    </button>
+                  ))}
+                  {pickerList.length === 0 && <p style={{ fontSize: 13, color: 'var(--gray-400)', padding: '8px 12px' }}>No patients match.</p>}
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="t-content">
