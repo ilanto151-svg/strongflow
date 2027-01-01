@@ -56,14 +56,15 @@ router.get('/insights', authTherapist, asyncHandler(async (req, res) => {
 
 // GET /therapist/week?week_key=<day_key of that Sunday>
 // For the small weekly ring next to each patient: days with a plan that week,
-// and how many of them the patient sent something for. Read only.
+// and how many of them the patient sent something for. "Not feeling well" does not change
+// the count: a day with a finished workout counts, a day without one is not done. Read only.
 router.get('/week', authTherapist, asyncHandler(async (req, res) => {
   const start = Number(req.query.week_key);
   if (!Number.isInteger(start)) return res.status(400).json({ error: 'week_key required' });
   const { rows } = await pool.query(
     `SELECT e.patient_id,
-            COUNT(DISTINCT CASE WHEN COALESCE(r.unwell, FALSE) THEN NULL ELSE e.day_key END)::int AS planned,
-            COUNT(DISTINCT CASE WHEN r.id IS NOT NULL AND NOT COALESCE(r.unwell, FALSE) AND (
+            COUNT(DISTINCT e.day_key)::int AS planned,
+            COUNT(DISTINCT CASE WHEN r.id IS NOT NULL AND (
                 r.fatigue IS NOT NULL OR r.pain IS NOT NULL OR r.wellbeing IS NOT NULL
                 OR COALESCE(r.notes, '') <> ''
                 OR COALESCE(r.session_rpe, '{}') NOT IN ('{}', 'null', '')

@@ -1135,6 +1135,8 @@ h1,h2,h3{letter-spacing:-.01em}
 .pday-strip .pday-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 0;min-width:0;border-radius:14px;position:relative;white-space:nowrap}
 .pday-name{font-size:12px;font-weight:600;color:var(--gray-500)}
 .pday-num{font-size:17px;font-weight:800;color:var(--gray-900);font-variant-numeric:tabular-nums}
+.pday-unwell{display:block;font-size:9px;font-weight:700;line-height:1;margin-top:1px;color:var(--gray-500)}
+.pday-tab.active .pday-unwell{color:rgba(0,0,0,.6)}
 .pday-tab.active .pday-name,.pday-tab.active .pday-num{color:#000}
 .pday-tab.is-today:not(.active) .pday-num{color:var(--c-lime-text)}
 .pday-strip .rdot{position:absolute;top:5px;right:6px}
