@@ -5,7 +5,7 @@ import { shrinkImageFile } from '../../utils/imageResize';
 import Modal, { ConfirmModal } from '../shared/Modal';
 import Icon from '../shared/Icon';
 import Loading from '../shared/Loading';
-import LibraryGrid from './LibraryGrid';
+import LibraryGrid, { libTypes } from './LibraryGrid';
 
 const BLANK = { type: 'resistance', name: '', description: '', equipment: '', notes: '', link: '', img_data: '', img_split: false };
 
@@ -132,6 +132,13 @@ function LibraryItemForm({ item, onClose, onSaved }) {
   const [err, setErr] = useState('');
   const [askDelete, setAskDelete] = useState(false);
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  const types = libTypes(f);
+  // Tap to add or take off a type; at least one stays. The first is the main one.
+  function toggleType(k) {
+    const next = types.includes(k) ? types.filter(t => t !== k) : [...types, k];
+    if (!next.length) return;
+    setF(x => ({ ...x, type: next[0], types: next }));
+  }
 
   async function pickImage(e) {
     const file = e.target.files[0];
@@ -166,12 +173,16 @@ function LibraryItemForm({ item, onClose, onSaved }) {
 
   return (
     <Modal title={isNew ? 'New library exercise' : 'Library exercise'} onClose={onClose} footer={footer}>
+      <label className="form-label">Type <span style={{ fontWeight: 400 }}>(one or more)</span></label>
       <div className="lib-chips" role="group" aria-label="Type">
-        {Object.entries(TYPE_META).map(([k, m]) => (
-          <button key={k} type="button" className={`lib-chip${f.type === k ? ' on' : ''}`} aria-pressed={f.type === k} onClick={() => set('type', k)}>
-            <span className="plan-dot" style={{ background: m.ring }} />{m.label}
-          </button>
-        ))}
+        {Object.entries(TYPE_META).map(([k, m]) => {
+          const on = types.includes(k);
+          return (
+            <button key={k} type="button" className={`lib-chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggleType(k)}>
+              <span className="plan-dot" style={{ background: m.ring }} />{m.label}
+            </button>
+          );
+        })}
       </div>
       <div className="form-row">
         <label className="form-label">Exercise Name *</label>
@@ -185,7 +196,7 @@ function LibraryItemForm({ item, onClose, onSaved }) {
         <label className="form-label">Equipment</label>
         <input className="form-input" value={f.equipment || ''} onChange={e => set('equipment', e.target.value)} />
       </div>
-      {isSetType(f.type) && (
+      {types.some(isSetType) && (
         <div className="form-row">
           <label className="form-label">Body area</label>
           <select className="form-input" value={f.body_area || ''} onChange={e => set('body_area', e.target.value)}>

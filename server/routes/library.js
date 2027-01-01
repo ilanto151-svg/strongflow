@@ -9,10 +9,17 @@ const { authTherapist } = require('../middleware/auth');
 const { imgLink, resolveImgInput } = require('../services/images');
 const { EXERCISE_TYPES } = require('../services/exerciseTypes');
 
+function typesOf(r) {
+  let extra = [];
+  try { extra = JSON.parse(r.extra_types || '[]'); } catch { extra = []; }
+  return [r.type, ...(Array.isArray(extra) ? extra : [])].filter((t, i, a) => EXERCISE_TYPES.includes(t) && a.indexOf(t) === i);
+}
+
 function parseItem(r, req) {
   return {
     id: r.id,
     type: r.type,
+    types: typesOf(r),
     name: r.name,
     description: r.description || '',
     equipment: r.equipment || '',
@@ -29,12 +36,16 @@ function parseItem(r, req) {
 const str = (v, max = 2000) => String(v ?? '').trim().slice(0, max);
 
 function cleanBody(b) {
-  const type = EXERCISE_TYPES.includes(b.type) ? b.type : null;
+  // One or more types; the first is the main one
+  const asked = Array.isArray(b.types) && b.types.length ? b.types : [b.type];
+  const types = asked.filter((t, i, a) => EXERCISE_TYPES.includes(t) && a.indexOf(t) === i);
+  const type = types[0] || null;
   const name = str(b.name, 200);
   if (!type) return { error: 'Choose a type' };
   if (!name) return { error: 'Please write an exercise name' };
   return {
     type, name,
+    extra_types: types.length > 1 ? JSON.stringify(types.slice(1)) : null,
     description: str(b.description),
     equipment: str(b.equipment, 300),
     notes: str(b.notes),
@@ -51,7 +62,7 @@ router.use(authTherapist);
 router.get('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, type, name, description, equipment, notes, link, body_area, aerobic_equipment,
+      `SELECT id, type, extra_types, name, description, equipment, notes, link, body_area, aerobic_equipment,
               img_hash, img_split, updated_at
          FROM exercise_library WHERE therapist_id = $1 ORDER BY lower(name)`,
       [req.user.id]
@@ -72,10 +83,10 @@ router.post('/', async (req, res) => {
     const id = crypto.randomUUID();
     const { rows } = await pool.query(
       `INSERT INTO exercise_library (id, therapist_id, type, name, description, equipment, notes, link, body_area,
-         aerobic_equipment, img_data, img_split)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+         aerobic_equipment, img_data, img_split, extra_types)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
       [id, req.user.id, c.type, c.name, c.description, c.equipment, c.notes, c.link, c.body_area,
-       c.aerobic_equipment, img, img ? c.img_split : false]
+       c.aerobic_equipment, img, img ? c.img_split : false, c.extra_types]
     );
     res.status(201).json(parseItem(rows[0], req));
   } catch (err) {
@@ -92,10 +103,10 @@ router.put('/:id', async (req, res) => {
     const img = await resolveImgInput(req.body.img_data);
     const { rows } = await pool.query(
       `UPDATE exercise_library SET type=$3, name=$4, description=$5, equipment=$6, notes=$7, link=$8, body_area=$9,
-         aerobic_equipment=$10, img_data=$11, img_split=$12, img_hash=NULL, updated_at=CURRENT_TIMESTAMP
+         aerobic_equipment=$10, img_data=$11, img_split=$12, img_hash=NULL, extra_types=$13, updated_at=CURRENT_TIMESTAMP
        WHERE id=$1 AND therapist_id=$2 RETURNING *`,
       [req.params.id, req.user.id, c.type, c.name, c.description, c.equipment, c.notes, c.link, c.body_area,
-       c.aerobic_equipment, img, img ? c.img_split : false]
+       c.aerobic_equipment, img, img ? c.img_split : false, c.extra_types]
     );
     if (!rows.length) return res.status(404).json({ error: 'Not found' });
     res.json(parseItem(rows[0], req));

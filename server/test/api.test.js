@@ -639,3 +639,27 @@ test('daily reminder: the patient picks a time; one push on a day with a plan th
     push.sendToPatient = saved.send;
   }
 });
+
+test('exercise library: one exercise can have more than one type, and the types can be changed', async () => {
+  const add = await call('POST', '/library', { token: therapistToken, body: { types: ['resistance', 'stretching'], name: 'Hip hinge stretch' } });
+  assert.equal(add.status, 201, JSON.stringify(add.data));
+  assert.deepEqual(add.data.types, ['resistance', 'stretching']);
+  assert.equal(add.data.type, 'resistance', 'the first is the main type');
+
+  // change: from Other to Stretching only
+  const other = await call('POST', '/library', { token: therapistToken, body: { type: 'other', name: 'Neck roll' } });
+  assert.deepEqual(other.data.types, ['other'], 'old single type still works');
+  const moved = await call('PUT', `/library/${other.data.id}`, { token: therapistToken, body: { ...other.data, types: ['stretching'] } });
+  assert.equal(moved.status, 200);
+  assert.deepEqual(moved.data.types, ['stretching']);
+
+  const list = (await call('GET', '/library', { token: therapistToken })).data;
+  assert.deepEqual(list.find(x => x.name === 'Hip hinge stretch').types, ['resistance', 'stretching']);
+  assert.deepEqual(list.find(x => x.name === 'Neck roll').types, ['stretching']);
+
+  // unknown types are dropped; none left is refused
+  const bad = await call('POST', '/library', { token: therapistToken, body: { types: ['nope'], name: 'X' } });
+  assert.equal(bad.status, 400);
+  const dup = await call('POST', '/library', { token: therapistToken, body: { types: ['balance', 'balance', 'nope', 'stretching'], name: 'Single leg reach' } });
+  assert.deepEqual(dup.data.types, ['balance', 'stretching']);
+});
