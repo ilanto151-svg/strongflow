@@ -38,8 +38,6 @@ export default function AerobicCard({
   const stepByRow = Object.fromEntries(ivSteps.map(st => [st.row, st]));
   const minutes = d => (/^\d+(\.\d+)?$/.test(String(d).trim()) ? `${d} min` : d);
   const [open, setOpen] = useState(false);
-  const [distOpen, setDistOpen] = useState(false);
-  const hasDist = distance && (distance.distance_km !== '' && distance.distance_km != null);
 
   return (
     <div className={`str-card aer-card${done ? ' done' : ''}`}>
@@ -132,13 +130,9 @@ export default function AerobicCard({
         </div>
       )}
 
-      {onDistance && (distOpen || hasDist ? (
+      {onDistance && (
         <DistanceLog value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
-      ) : (
-        <button className="dist-open" onClick={() => setDistOpen(true)}>
-          <Icon name="pin" size={15} /> Distance and speed
-        </button>
-      ))}
+      )}
 
       {open && (
         <div className="str-card-details">

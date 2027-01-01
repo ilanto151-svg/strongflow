@@ -1511,19 +1511,29 @@ h1,h2,h3{letter-spacing:-.01em}
 .t-picker-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Walking / running distance on the aerobic card */
-.dist-open{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 0;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer}
+.dist-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.dist-choice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 10px;border:none;border-radius:14px;background:var(--surface-2);color:var(--gray-900);font-family:var(--font);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dist-choice svg{color:var(--c-cyan)}
+.dist-choice .t{font-weight:800;font-size:14px}
+.dist-choice .s{font-size:12px;line-height:1.35;color:var(--gray-600)}
 .dist{margin-top:10px;padding:12px;border-radius:14px;background:var(--surface-2)}
-.dist-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end}
-.dist-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--gray-600)}
-.dist-field input{width:100%;min-width:0;padding:8px 10px;border-radius:10px;font-size:16px;font-weight:700}
-.dist-speed{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--gray-600)}
-.dist-speed b{font-size:16px;color:var(--gray-900);padding:8px 0}
-.dist-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:10px 12px;border:none;border-radius:12px;background:var(--c-cyan-bg,var(--card));color:var(--c-cyan-text,var(--c-cyan));font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer}
-.dist-btn.stop{width:auto;margin-top:0;padding:10px 18px;background:var(--c-red);color:#fff}
-.dist-live{display:flex;align-items:center;gap:18px}
-.dist-num{display:flex;align-items:baseline;gap:4px}
-.dist-num b{font-size:30px;font-weight:800;color:var(--c-cyan);font-variant-numeric:tabular-nums}
-.dist-num small{font-size:13px;color:var(--gray-600)}
-.dist-live .dist-btn{margin-left:auto}
-.dist-note{margin-top:8px;font-size:13px;color:var(--gray-600)}
+.dist-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dist-big div{display:flex;flex-direction:column}
+.dist-big b{font-size:30px;font-weight:800;line-height:1.1;color:var(--c-cyan);font-variant-numeric:tabular-nums}
+.dist-big b.plain{color:var(--gray-900)}
+.dist-big small{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--gray-600)}
+.dist-stop{display:block;width:100%;margin-top:12px;padding:12px;border:none;border-radius:14px;background:var(--c-red);color:#fff;font-size:16px;font-weight:800;font-family:var(--font);cursor:pointer}
+.dist-note{margin-top:8px;font-size:13px;line-height:1.4;color:var(--gray-600)}
+.dist-done{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.dist-ok{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c-lime-bg,var(--card));color:var(--c-lime,var(--lime))}
+.dist-done-v{flex:1;min-width:0;font-weight:800;font-size:15px}
+.dist-done-v small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--gray-600)}
+.dist-change{flex:none;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);padding:10px 4px;min-height:44px;cursor:pointer}
+.dist-km{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.dist-km input{flex:1;min-width:0;border:none;background:none;font-size:34px;font-weight:800;color:var(--gray-900);padding:0}
+.dist-km span{font-weight:700;color:var(--gray-600)}
+.dist-min{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:14px;background:var(--surface-2);font-size:15px;color:var(--gray-600)}
+.dist-min input{width:80px;margin-left:auto;text-align:right;font-size:18px;font-weight:800}
+.dist-res{margin-top:12px;font-size:15px;color:var(--gray-700)}
+.dist-res b{color:var(--c-cyan-text,var(--c-cyan))}
 .pc-dist{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--gray-700)}
