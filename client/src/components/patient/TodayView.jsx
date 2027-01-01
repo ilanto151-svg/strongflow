@@ -999,7 +999,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                   const ivTotal    = ivSteps.reduce((sum, st) => sum + st.seconds, 0);
                   // Start at a given interval row and carry on through the rest
                   const startIntervalsFrom = rowIdx =>
-                    startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say }) => ({ label, seconds, say })));
+                    startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say, row }) => ({ label, seconds, say, rpe: intervals[row]?.rpe })));
 
                   return (
                     <Fragment key={ex.instance_id}>

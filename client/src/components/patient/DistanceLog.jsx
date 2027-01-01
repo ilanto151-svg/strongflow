@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { startTrack, addFix, resumeTrack, speedKmh, round2 } from '../../utils/distance';
 import { requestWakeLock, releaseWakeLock } from '../../utils/timerAlerts';
 import { formatSeconds } from '../../utils/duration';
+import { setLiveDistance } from '../../utils/liveDistance';
 import Modal from '../shared/Modal';
 import Icon from '../shared/Icon';
 
@@ -42,6 +43,7 @@ export default function DistanceLog({ value, plannedMin, onChange }) {
     releaseWakeLock(lockRef.current);
     lockRef.current = null;
     if (trackRef.current && trackRef.current.km > 0) save(trackRef.current);
+    setLiveDistance(null);
     setTracking(false);
   }
 
@@ -51,6 +53,7 @@ export default function DistanceLog({ value, plannedMin, onChange }) {
     setLive(trackRef.current);
     startedRef.current = Date.now();
     setTracking(true);
+    setLiveDistance({ km: 0, kmh: null, ms: 0 });
     lockRef.current = await requestWakeLock();
     watchRef.current = navigator.geolocation.watchPosition(
       pos => {
@@ -60,6 +63,7 @@ export default function DistanceLog({ value, plannedMin, onChange }) {
         });
         trackRef.current = next;
         setLive(next);
+        setLiveDistance({ km: next.km, kmh: speedKmh(next.km, next.ms / 60000), ms: next.ms });
       },
       err => {
         if (err.code === 1) {
@@ -108,7 +112,10 @@ export default function DistanceLog({ value, plannedMin, onChange }) {
 
   // Leaving the screen stops GPS
   useEffect(() => () => {
-    if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
+    if (watchRef.current != null) {
+      navigator.geolocation.clearWatch(watchRef.current);
+      setLiveDistance(null);
+    }
     releaseWakeLock(lockRef.current);
   }, []);
 

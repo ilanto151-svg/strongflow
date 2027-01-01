@@ -4,6 +4,8 @@ import { formatSeconds } from '../../utils/duration';
 import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, voiceOn, setVoiceOn } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
 import Ring from '../shared/Ring';
+import { rpeColor } from './AerobicCard';
+import { subscribeLiveDistance } from '../../utils/liveDistance';
 
 // Floating countdown timer for the patient screen.
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
@@ -23,6 +25,10 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   function toggleFull() {
     setFull(f => { const n = !f; try { localStorage.setItem('sf_timer_full', n ? '1' : '0'); } catch { /* ignore */ } return n; });
   }
+  // Distance measured right now with GPS (from the aerobic card), shown on the big timer
+  const [gps, setGps] = useState(null);
+  useEffect(() => subscribeLiveDistance(setGps), []);
+  const curRef = useRef(null);
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
   const idxRef = useRef(0);
@@ -150,9 +156,19 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const pct   = finished ? 100 : Math.min(100, Math.max(0, ((total - remaining) / total) * 100));
   const multi = steps.length > 1;
   const phase = finished ? '' : step.say === 'Work' ? ' work' : step.say === 'Rest' ? ' rest' : '';
+  // Whole plan in front of the patient on the big timer (interval workouts and set timers)
+  const showPlan = full && multi && !step.sets;
+  const totalMs  = steps.reduce((sum, st) => sum + st.seconds * 1000, 0);
+  const leftMs   = finished ? 0 : remaining + steps.slice(idx + 1).reduce((sum, st) => sum + st.seconds * 1000, 0);
+  const planName = st => (st.label || '').replace(/^Interval \d+\s*·\s*/, '') || st.label;
+
+  // Keep the current part in view as the workout moves on
+  useEffect(() => {
+    if (showPlan) curRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [idx, showPlan]);
 
   return (
-    <div className={`ex-timer${finished ? ' finished' : ''}${phase}${full ? ' full' : ''}`} role="timer" aria-live="polite">
+    <div className={`ex-timer${finished ? ' finished' : ''}${phase}${full ? ' full' : ''}${showPlan ? ' with-plan' : ''}`} role="timer" aria-live="polite">
       <div className="ex-timer-head">
         <div style={{ minWidth: 0 }}>
           <div className="ex-timer-title">{timer.title}</div>
@@ -182,7 +198,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         <div className="ex-timer-time">{steps[steps.length - 1].sets ? '✓ All sets done!' : "✓ Time's up!"}</div>
       ) : (
         <div className="ex-timer-ring">
-          <Ring value={100 - pct} total={100} size={full ? 280 : 180} stroke={full ? 24 : 16}
+          <Ring value={100 - pct} total={100} size={showPlan ? 170 : full ? 280 : 180} stroke={showPlan ? 15 : full ? 24 : 16}
             color={step.say === 'Rest' ? 'var(--c-cyan)' : step.say === 'Work' ? 'var(--c-red)' : 'var(--c-lime)'}
             label={`${formatSeconds(remaining / 1000)} left`}>
             <span className="ex-timer-time">{formatSeconds(remaining / 1000)}</span>
@@ -190,7 +206,39 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         </div>
       )}
 
-      {multi && !finished && steps[idx + 1] && (
+      {full && gps && (
+        <div className="ex-timer-gps">
+          <div><b>{Number(gps.km || 0).toFixed(2)}</b><small>KM</small></div>
+          <div><b>{gps.kmh ?? '–'}</b><small>KM/H</small></div>
+          <div><b className="plain">{formatSeconds((gps.ms || 0) / 1000)}</b><small>TIME</small></div>
+        </div>
+      )}
+
+      {showPlan ? (
+        <>
+          <ol className="ex-timer-plan" aria-label="Your workout">
+            {steps.map((st, i) => {
+              const done = finished || i < idx;
+              const cur = !finished && i === idx;
+              return (
+                <li key={i} ref={cur ? curRef : undefined} className={`ex-plan-it${done ? ' done' : ''}${cur ? ' cur' : ''}`}
+                  aria-current={cur ? 'step' : undefined}>
+                  <span className="ex-plan-n" style={done ? undefined : { background: rpeColor(st.rpe) }}>{done ? '✓' : i + 1}</span>
+                  <span className="ex-plan-name" dir="auto">
+                    {planName(st)}{st.rpe != null && st.rpe !== '' ? <span className="ex-plan-rpe"> · RPE {st.rpe}</span> : null}
+                  </span>
+                  <span className="ex-plan-d">{cur ? `${formatSeconds(remaining / 1000)} left` : formatSeconds(st.seconds)}</span>
+                  {cur && <span className="ex-plan-bar"><i style={{ width: `${pct}%` }} /></span>}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="ex-timer-total">
+            <span>Whole workout</span>
+            <span><b>{formatSeconds(leftMs / 1000)}</b> left of {formatSeconds(totalMs / 1000)}</span>
+          </div>
+        </>
+      ) : multi && !finished && steps[idx + 1] && (
         <div className="ex-timer-next">Next: {steps[idx + 1].label} · {formatSeconds(steps[idx + 1].seconds)}</div>
       )}
 
