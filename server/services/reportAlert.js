@@ -28,6 +28,7 @@ function effortByType(sessionRpe) {
 // What in this report is worth a push: [{ key, text }]
 function reasonsFor(report, plan) {
   const out = [];
+  if (report.unwell) out.push({ key: 'unwell', text: 'Not feeling well today' });
   const pain = Number(report.pain), fatigue = Number(report.fatigue);
   if (report.pain != null && pain >= LIMITS.pain) out.push({ key: 'pain', text: `Pain ${pain}` });
   if (report.fatigue != null && fatigue >= LIMITS.fatigue) out.push({ key: 'fatigue', text: `Fatigue ${fatigue}` });
@@ -51,7 +52,7 @@ async function alertTherapistIfNeeded(patientId, dayKey) {
     if (!Number.isInteger(key) || Math.abs(todayKey() - key) > 1) return { sent: false, reason: 'not_recent' };
 
     const { rows } = await pool.query(
-      `SELECT r.pain, r.fatigue, r.session_rpe, r.alerts_sent, dp.planned_rpe, dp.planned_rpe_types,
+      `SELECT r.pain, r.fatigue, r.unwell, r.session_rpe, r.alerts_sent, dp.planned_rpe, dp.planned_rpe_types,
               p.name, p.therapist_id, p.status
          FROM reports r
          JOIN patients p ON p.id = r.patient_id

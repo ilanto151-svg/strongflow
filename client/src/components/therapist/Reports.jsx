@@ -94,6 +94,12 @@ export default function Reports({ patient }) {
                   </span>
                 </div>
 
+                {r.unwell && (
+                  <div style={{ background: 'var(--c-cyan-bg)', color: 'var(--c-cyan-text)', borderRadius: 10, padding: '8px 12px', fontWeight: 700, fontSize: 14, marginBottom: 12 }}>
+                    Not feeling well today
+                  </div>
+                )}
+
                 {/* Fatigue / Pain / Wellbeing */}
                 <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                   {[['Fatigue', r.fatigue, false], ['Pain', r.pain, false], ['Wellbeing', r.wellbeing, true]].map(([label, val, higherIsBetter]) => (

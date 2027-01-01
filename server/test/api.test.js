@@ -532,3 +532,110 @@ test('report alert: high pain, fatigue or effort above plan sends one short push
     push.sendToTherapist = saved.send;
   }
 });
+
+test('"Not feeling well today": one tap tells the therapist, and the day is neither done nor missed', async () => {
+  const push = require('../services/push');
+  const { todayKey } = require('../services/weeklySummary');
+  const sent = [];
+  const saved = { enabled: push.enabled, send: push.sendToTherapist };
+  push.enabled = true;
+  push.sendToTherapist = async (tid, payload) => { sent.push(payload); return { devices: 1, sent: 1 }; };
+  try {
+    const day = todayKey() + 7 * 300;          // keep clear of other tests' days
+    const W = day - (day % 7);
+    // the push only goes for today or yesterday, so use today for that part
+    const today = todayKey();
+    await addExercise(B.id, today, 'Squat');
+    assert.equal((await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } })).status, 200);
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].body, 'Not feeling well today');
+    assert.equal(sent[0].title, 'Patient B');
+    const rep = (await call('GET', `/reports/${B.id}`, { token: therapistToken })).data.find(r => r.day_key === today);
+    assert.equal(rep.unwell, true);
+
+    // tapping again does not push again
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1);
+
+    // other values sent later keep the mark; Undo clears it
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, pain: 2 } });
+    assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, true);
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
+    assert.equal((await call('GET', `/reports/${B.id}`, { token: B.token })).data.find(r => r.day_key === today).unwell, false);
+    // marked again after Undo: a new alert
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: true } });
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 2, 'a new alert after Undo');
+    assert.equal(sent[1].body, 'Not feeling well today');
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
+
+    // weekly ring: the unwell day is left out
+    await addExercise(B.id, W + 1, 'Row');
+    await addExercise(B.id, W + 2, 'Walk');
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: W + 1, unwell: true } });
+    const ring = await call('GET', `/therapist/week?week_key=${W}`, { token: therapistToken });
+    assert.deepEqual(ring.data[B.id], { planned: 1, done: 0 });
+  } finally {
+    push.enabled = saved.enabled;
+    push.sendToTherapist = saved.send;
+  }
+});
+
+test('daily reminder: the patient picks a time; one push on a day with a plan that is not sent yet', async () => {
+  const push = require('../services/push');
+  const { sendDueReminders } = require('../services/dailyReminder');
+  const { todayKey } = require('../services/weeklySummary');
+  const sent = [];
+  const saved = { enabled: push.enabled, send: push.sendToPatient };
+  push.enabled = true;
+  push.sendToPatient = async (pid, payload) => { sent.push({ pid, payload }); return { devices: 1, sent: 1 }; };
+  // 2027-06-01 08:10 in Israel (UTC+3 in summer)
+  const at = new Date('2027-06-01T05:10:00Z');
+  const day = todayKey(at);
+  try {
+    assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, null, 'off until the patient picks a time');
+    assert.equal((await call('PUT', '/push/reminder', { token: A.token, body: { time: '8:00' } })).status, 400);
+    assert.equal((await call('PUT', '/push/reminder', { token: therapistToken, body: { time: '08:00' } })).status, 403, 'patients only');
+    assert.equal((await call('PUT', '/push/reminder', { token: A.token, body: { time: '08:00' } })).status, 200);
+    assert.equal((await call('GET', '/push/reminder', { token: A.token })).data.time, '08:00');
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(sent.length, 1, 'a short note right away when the time is saved');
+    assert.equal(sent[0].payload.body, 'Exercise reminder set for 08:00 on days with exercises');
+    sent.length = 0;
+
+    // no plan that day: nothing
+    await sendDueReminders(at);
+    assert.equal(sent.filter(s => s.pid === A.id).length, 0);
+
+    await addExercise(A.id, day, 'Squat');
+    // before the time: nothing; more than an hour late: nothing
+    await sendDueReminders(new Date('2027-06-01T04:55:00Z'));
+    await sendDueReminders(new Date('2027-06-01T06:30:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 0);
+
+    await sendDueReminders(at);
+    const mine = sent.filter(s => s.pid === A.id);
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0].payload.title, 'Time for your exercises');
+    assert.equal(mine[0].payload.body, "Today's workout is waiting for you in StrongFlow");
+    await sendDueReminders(new Date('2027-06-01T05:20:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1, 'once a day');
+
+    // next day the patient already sent before the time: nothing
+    await addExercise(A.id, day + 1, 'Row');
+    await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: day + 1, pain: 2 } });
+    await sendDueReminders(new Date('2027-06-02T05:10:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1);
+
+    // turned off: nothing
+    await addExercise(A.id, day + 2, 'Row');
+    await call('PUT', '/push/reminder', { token: A.token, body: { time: null } });
+    await sendDueReminders(new Date('2027-06-03T05:10:00Z'));
+    assert.equal(sent.filter(s => s.pid === A.id).length, 1);
+  } finally {
+    push.enabled = saved.enabled;
+    push.sendToPatient = saved.send;
+  }
+});

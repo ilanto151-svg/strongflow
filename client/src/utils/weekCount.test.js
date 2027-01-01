@@ -42,3 +42,11 @@ test('an empty report does not count', () => {
   const reports = [{ day_key: key(2), session_rpe: {}, session_data: {} }];
   assert.equal(weekWorkouts({ weekDays, exercises, reports }).done, 0);
 });
+
+test('a day marked "Not feeling well today" is neither done nor missed', () => {
+  const reports = [{ day_key: key(2), unwell: true, session_rpe: {}, session_data: {} }];
+  assert.deepEqual(weekWorkouts({ weekDays, exercises, reports }), { planned: 1, done: 0 });
+  // marked just now on this phone, or taken back
+  assert.deepEqual(weekWorkouts({ weekDays, exercises, unwellByDay: { [key(3)]: true } }), { planned: 1, done: 0 });
+  assert.deepEqual(weekWorkouts({ weekDays, exercises, reports, unwellByDay: { [key(2)]: false } }), { planned: 2, done: 0 });
+});

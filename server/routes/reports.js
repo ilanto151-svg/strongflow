@@ -14,6 +14,7 @@ function parseReport(r) {
     pain: r.pain,
     wellbeing: r.wellbeing,
     notes: r.notes,
+    unwell: !!r.unwell,
     session_rpe:    r.session_rpe    ? JSON.parse(r.session_rpe)    : {},
     session_data:   r.session_data   ? JSON.parse(r.session_data)   : {},
     acked_changes:  r.acked_changes  ? JSON.parse(r.acked_changes)  : {},
@@ -64,6 +65,7 @@ router.post(
 
     const pid = req.params.pid;
     const { day_key, fatigue, pain, wellbeing, notes, session_rpe, session_data } = req.body;
+    const unwell = req.body.unwell === undefined ? undefined : req.body.unwell === true;
 
     const existingResult = await pool.query(
       'SELECT * FROM reports WHERE patient_id = $1 AND day_key = $2 LIMIT 1',
@@ -81,6 +83,7 @@ router.post(
         session_rpe  !== undefined ? JSON.stringify(session_rpe)  : existing.session_rpe;
       const nextSessionData =
         session_data !== undefined ? JSON.stringify(session_data) : existing.session_data;
+      const nextUnwell = unwell !== undefined ? unwell : !!existing.unwell;
 
       await pool.query(
         `UPDATE reports
@@ -90,6 +93,7 @@ router.post(
              notes        = $4,
              session_rpe  = $5,
              session_data = $6,
+             unwell       = $9,
              created_at   = CURRENT_TIMESTAMP
          WHERE patient_id = $7 AND day_key = $8`,
         [
@@ -101,13 +105,14 @@ router.post(
           nextSessionData,
           pid,
           day_key,
+          nextUnwell,
         ]
       );
     } else {
       await pool.query(
         `INSERT INTO reports
-         (patient_id, day_key, fatigue, pain, wellbeing, notes, session_rpe, session_data, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)`,
+         (patient_id, day_key, fatigue, pain, wellbeing, notes, session_rpe, session_data, unwell, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)`,
         [
           pid,
           day_key,
@@ -117,7 +122,18 @@ router.post(
           notes ?? '',
           session_rpe  !== undefined ? JSON.stringify(session_rpe)  : null,
           session_data !== undefined ? JSON.stringify(session_data) : null,
+          unwell === true,
         ]
+      );
+    }
+
+    // Undo of "Not feeling well today": marking it again later sends a new alert.
+    if (unwell === false) {
+      await pool.query(
+        `UPDATE reports SET alerts_sent = (
+           SELECT COALESCE(json_agg(x), '[]'::json)::text FROM json_array_elements_text(COALESCE(alerts_sent, '[]')::json) x WHERE x <> 'unwell')
+         WHERE patient_id = $1 AND day_key = $2 AND alerts_sent IS NOT NULL`,
+        [pid, day_key]
       );
     }
 

@@ -19,6 +19,7 @@ const KIND_STYLE = {
 
 const FLAG_LABEL = {
   high_pain: 'High pain', high_fatigue: 'High fatigue', low_wellbeing: 'Low wellbeing', high_effort: 'High effort',
+  not_feeling_well: 'Not feeling well',
 };
 
 const HOW_LABEL = { installed: 'icon', browser: 'browser', push: 'notification', back: 'back to app' };
