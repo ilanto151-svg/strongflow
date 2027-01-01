@@ -6,6 +6,7 @@ import { track } from '../../utils/usage';
 import Ring from '../shared/Ring';
 import { rpeColor } from './AerobicCard';
 import { speedKmh } from '../../utils/distance';
+import { addTimerMs } from '../../utils/timerTime';
 import { subscribeGps, pauseGps, resumeGps, stopGps, isMeasuring } from '../../utils/gpsTracker';
 
 // Floating countdown timer for the patient screen.
@@ -170,6 +171,10 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const totalMs  = steps.reduce((sum, st) => sum + st.seconds * 1000, 0);
   const leftMs   = finished ? 0 : remaining + steps.slice(idx + 1).reduce((sum, st) => sum + st.seconds * 1000, 0);
   const runMs    = totalMs - leftMs;  // the one clock: how long the timer has run
+  // How long this timer ran, added to today's total when it closes (for the workout summary)
+  const runRef = useRef(0);
+  runRef.current = runMs;
+  useEffect(() => () => addTimerMs(runRef.current), []);
   const planName = st => (st.label || '').replace(/^Interval \d+\s*·\s*/, '') || st.label;
 
   // Keep the current part in view as the workout moves on

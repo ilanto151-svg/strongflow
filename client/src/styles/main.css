@@ -1584,3 +1584,25 @@ h1,h2,h3{letter-spacing:-.01em}
 @keyframes dist-starpop{0%{opacity:0;transform:translateX(-50%) scale(.3)}30%{opacity:1;transform:translateX(-50%) scale(1.2)}70%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-20px) scale(.9)}}
 @keyframes dist-fly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)}}
 @media (prefers-reduced-motion: reduce){.dist-best.play .dist-done,.dist-best.play .dist-rec,.dist-best.play .dist-badge,.dist-best.play .dist-star,.dist-best.play .dist-spark{animation:none}}
+
+/* Summary after Finish workout */
+.ws{position:fixed;inset:0;z-index:1150;background:var(--bg);overflow-y:auto;animation:sf-fade .25s ease-out}
+.ws-inner{min-height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.ws-hero{display:flex;flex-direction:column;align-items:center;text-align:center}
+.ws-hero .sf-ring-mid{color:var(--c-lime)}
+.ws-title{font-size:26px;font-weight:800;margin-top:10px;color:var(--gray-900)}
+.ws-sub{font-size:14px;color:var(--gray-500);margin-top:2px}
+.ws-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+.ws-tile{background:var(--card);border-radius:16px;padding:12px}
+.ws-tile small{display:block;font-size:12px;font-weight:700;color:var(--gray-500)}
+.ws-tile b{font-size:28px;font-weight:800;line-height:1.15;color:var(--gray-900);font-variant-numeric:tabular-nums}
+.ws-tile i{font-style:normal;font-size:13px;font-weight:700;color:var(--gray-500);margin-left:3px}
+.ws-best{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:12px;border-radius:16px;background:#2A2400;color:#FFD60A;font-size:15px;font-weight:800}
+@media (prefers-color-scheme: light){.ws-best{background:#FFF4C2;color:#8A6A00}}
+.ws-week{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);color:var(--gray-900)}
+.ws-week b{font-size:20px}
+.ws-week small{font-size:13px;color:var(--gray-500)}
+.ws-done{margin-top:auto;padding:14px;min-height:52px;border:none;border-radius:14px;background:var(--c-lime);color:#000;font-size:16px;font-weight:800;font-family:var(--font);cursor:pointer}
+.ws-grid+.ws-done{margin-top:24px}
+@media (min-height:700px){.ws-grid+.ws-done{margin-top:auto}}
+@media (prefers-reduced-motion: reduce){.ws{animation:none}}

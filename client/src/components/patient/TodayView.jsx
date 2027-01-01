@@ -6,6 +6,8 @@ import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
 import { weekWorkouts } from '../../utils/weekCount';
 import DayComplete from './DayComplete';
+import WorkoutSummary from './WorkoutSummary';
+import { timerMsOn } from '../../utils/timerTime';
 import DailyReminder from './DailyReminder';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
@@ -406,6 +408,27 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     return sessionData;
   }
 
+  // What the summary after Finish workout shows: only what was done and sent
+  const [summary, setSummary] = useState(null);
+  function summaryOf(body, { fatigue, pain }) {
+    const rpes = Object.values(body.session_rpe || {}).map(Number).filter(n => !Number.isNaN(n));
+    const dists = Object.values(body.session_data || {}).map(e => e?.distance).filter(Boolean);
+    const km = round2(dists.reduce((sum, d) => sum + (Number(d.km) || 0), 0));
+    const min = dists.reduce((sum, d) => sum + (Number(d.min) || 0), 0);
+    const records = [...new Set(dists.flatMap(d => d.best || []))];
+    const isToday = isSameDay(selectedDate, today());
+    return {
+      dayLabel: isToday ? 'Today' : fmtDate(selectedDate),
+      minutes: isToday ? Math.round(timerMsOn() / 60000) : 0,
+      done: doneCount,
+      total: totalExercises,
+      km,
+      kmh: km > 0 && min > 0 ? speedKmh(km, min) : null,
+      effort: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length) : null,
+      pain, fatigue, records,
+    };
+  }
+
   // One send for the whole day: effort, how the patient feels, note, checkmarks and set changes.
   async function finishDay({ fatigue, pain, wellbeing, notes }) {
     setSavingReport(true);
@@ -439,6 +462,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       }
       setActualDirty(false);
       setSentByDay(prev => ({ ...prev, [dayKey]: { fatigue, pain, wellbeing, notes } }));
+      if (finishMode === 'workout') setSummary(summaryOf(body, { fatigue, pain }));
       track('finish_sent', finishMode === 'workout' ? 'workout' : 'checkin');
       setFinishMode(null);
     } catch (e) {
@@ -1237,6 +1261,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           onSend={finishDay}
           onClose={() => { track('finish_close'); setFinishMode(null); setSendError(''); }}
         />
+      )}
+
+      {summary && (
+        <WorkoutSummary data={summary} weekDone={weekDone} weekPlanned={weekPlanned.length}
+          onClose={() => { track('summary_close'); setSummary(null); }} />
       )}
 
       {lightbox && <Lightbox exercise={lightbox} onClose={() => setLightbox(null)} />}
