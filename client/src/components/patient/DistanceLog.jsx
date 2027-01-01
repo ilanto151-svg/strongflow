@@ -1,22 +1,22 @@
 // Walking / running distance for one aerobic exercise.
-// GPS starts by itself with the exercise timer (Start), or the patient taps "Measure my walk".
-// Or "I have the distance": type any two of distance, time and speed, and the app works out the third.
+// GPS runs on the workout timer's one clock: with the switch on, Start starts it, Pause pauses it,
+// and it ends with the timer. Or "Enter data manually": any two of distance, time and speed.
 // Only km, minutes and km/h are kept, never the route.
 import { useEffect, useState } from 'react';
 import { speedKmh, round2, solveDistance } from '../../utils/distance';
-import { formatSeconds } from '../../utils/duration';
-import { gpsSupported, startGps, stopGps, subscribeGps, registerGpsSaver } from '../../utils/gpsTracker';
+import { gpsSupported, gpsWanted, setGpsWanted, subscribeGps, registerGpsSaver } from '../../utils/gpsTracker';
 import Modal from '../shared/Modal';
 import Icon from '../shared/Icon';
 
 const fmtKm = km => (Number(km) >= 10 ? Number(km).toFixed(1) : Number(km).toFixed(2));
 
-export default function DistanceLog({ gpsKey, value, plannedMin, onChange }) {
+export default function DistanceLog({ gpsKey, value, plannedMin, onChange, hasTimer }) {
   const [gps, setGps] = useState(null);          // what GPS measures now, for this exercise
   const [denied, setDenied] = useState(false);
   const [sheet, setSheet] = useState(false);     // "I have the distance" window
   const [draft, setDraft] = useState({ km: '', min: '', kmh: '' });
   const [edited, setEdited] = useState([]);      // the two fields typed last
+  const [gpsOn, setGpsOn] = useState(gpsWanted);
 
   useEffect(() => subscribeGps(v => {
     if (v && v.key !== gpsKey) { setGps(null); return; }
@@ -52,20 +52,11 @@ export default function DistanceLog({ gpsKey, value, plannedMin, onChange }) {
 
   let body;
   if (gps) {
+    // Measuring now: the numbers are on the timer, the card only says so
     body = (
-      <div className="dist">
-        <div className="dist-big">
-          <div><b>{fmtKm(gps.km || 0)}</b><small>KM</small></div>
-          <div><b>{gps.kmh ?? '–'}</b><small>KM/H</small></div>
-          <div><b className="plain">{formatSeconds((gps.ms || 0) / 1000)}</b><small>TIME</small></div>
-        </div>
-        <button className="dist-stop" onClick={stopGps}>{gps.paused ? 'End measuring' : 'Stop'}</button>
-        <div className="dist-note">
-          {gps.paused ? 'Paused with the timer.'
-            : gps.error === 'no-signal' ? 'No GPS signal right now. Keep going, or stop and use "I have the distance".'
-            : gps.weak ? 'Weak GPS signal, so the distance may come out low. You can change it after you stop.'
-            : 'Keep this screen open. If the phone locks, that part is not counted.'}
-        </div>
+      <div className="dist-live-line">
+        <Icon name="pin" size={15} /> Measuring with GPS on the timer · <b>{fmtKm(gps.km || 0)} km</b>
+        {gps.paused && <span className="dist-muted"> · paused</span>}
       </div>
     );
   } else if (km != null) {
@@ -81,20 +72,19 @@ export default function DistanceLog({ gpsKey, value, plannedMin, onChange }) {
     );
   } else {
     body = (
-      <div className="dist-two">
-        {gpsSupported() && (
-          <button className="dist-choice" onClick={() => { setDenied(false); startGps(gpsKey); }}>
-            <Icon name="pin" size={20} />
-            <span className="t">Measure my walk</span>
-            <span className="s">Starts by itself when you tap Start. Or tap here to measure without the timer</span>
-          </button>
+      <>
+        {hasTimer && gpsSupported() && (
+          <label className="dist-sw">
+            <span>
+              <span className="t">Measure distance with GPS</span>
+              <span className="s">On the same clock as the timer. Turn off on a treadmill</span>
+            </span>
+            <input type="checkbox" role="switch" checked={gpsOn}
+              onChange={e => { setGpsOn(e.target.checked); setGpsWanted(e.target.checked); }} />
+          </label>
         )}
-        <button className="dist-choice" onClick={openSheet}>
-          <Icon name="activity" size={20} />
-          <span className="t">I have the distance</span>
-          <span className="s">From a watch, Health or a treadmill</span>
-        </button>
-      </div>
+        <button className="dist-manual" onClick={openSheet}>Enter data manually</button>
+      </>
     );
   }
 

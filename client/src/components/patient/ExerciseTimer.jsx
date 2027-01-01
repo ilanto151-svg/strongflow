@@ -5,6 +5,7 @@ import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, vo
 import { track } from '../../utils/usage';
 import Ring from '../shared/Ring';
 import { rpeColor } from './AerobicCard';
+import { speedKmh } from '../../utils/distance';
 import { subscribeGps, pauseGps, resumeGps, stopGps, isMeasuring } from '../../utils/gpsTracker';
 
 // Floating countdown timer for the patient screen.
@@ -34,8 +35,8 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
     if (running) resumeGps(); else pauseGps();
   }, [running, timer.gpsKey]);
   useEffect(() => {
-    if (finished && timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps();
-  }, [finished, timer.gpsKey]);
+    if (finished && timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps(steps.reduce((sum, st) => sum + st.seconds * 1000, 0));
+  }, [finished, timer.gpsKey, steps]);
   const curRef = useRef(null);
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
@@ -148,7 +149,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
     if (on) speak('Voice on');
     else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   }
-  function close() { if (!finished) track('timer_stop'); if (timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps(); release(); onClose(); }
+  function close() { if (!finished) track('timer_stop'); if (timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps(finished ? totalMs : totalMs - leftMs); release(); onClose(); }
   function nextExercise() {
     const [next, ...rest] = timer.queue || [];
     if (!next || !onNext) return;
@@ -168,6 +169,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   const showPlan = full && multi && !step.sets;
   const totalMs  = steps.reduce((sum, st) => sum + st.seconds * 1000, 0);
   const leftMs   = finished ? 0 : remaining + steps.slice(idx + 1).reduce((sum, st) => sum + st.seconds * 1000, 0);
+  const runMs    = totalMs - leftMs;  // the one clock: how long the timer has run
   const planName = st => (st.label || '').replace(/^Interval \d+\s*·\s*/, '') || st.label;
 
   // Keep the current part in view as the workout moves on
@@ -215,13 +217,13 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
       )}
 
       {!full && gps && (
-        <div className="ex-timer-next">{Number(gps.km || 0).toFixed(2)} km · {gps.kmh ?? '–'} km/h</div>
+        <div className="ex-timer-next">{Number(gps.km || 0).toFixed(2)} km · {speedKmh(gps.km, runMs / 60000) ?? '–'} km/h</div>
       )}
       {full && gps && (
         <div className="ex-timer-gps">
           <div><b>{Number(gps.km || 0).toFixed(2)}</b><small>KM</small></div>
-          <div><b>{gps.kmh ?? '–'}</b><small>KM/H</small></div>
-          <div><b className="plain">{formatSeconds((gps.ms || 0) / 1000)}</b><small>TIME</small></div>
+          <div><b>{speedKmh(gps.km, runMs / 60000) ?? '–'}</b><small>KM/H</small></div>
+          <div><b className="plain">{formatSeconds(runMs / 1000)}</b><small>WORKOUT</small></div>
         </div>
       )}
 

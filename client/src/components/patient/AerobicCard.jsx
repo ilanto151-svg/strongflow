@@ -131,7 +131,7 @@ export default function AerobicCard({
       )}
 
       {onDistance && (
-        <DistanceLog gpsKey={gpsKey} value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
+        <DistanceLog gpsKey={gpsKey} hasTimer={ivSteps.length > 0 || durSec > 0} value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
       )}
 
       {open && (

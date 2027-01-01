@@ -12,6 +12,15 @@ const savers = new Map();  // key -> function(track) that saves the result on th
 
 export const gpsSupported = () => typeof navigator !== 'undefined' && 'geolocation' in navigator;
 
+// The patient's switch "Measure distance with GPS" (on unless they turned it off on this phone)
+const PREF = 'sf_gps_on';
+export function gpsWanted() {
+  try { return localStorage.getItem(PREF) !== '0'; } catch { return true; }
+}
+export function setGpsWanted(on) {
+  try { localStorage.setItem(PREF, on ? '1' : '0'); } catch { /* ignore */ }
+}
+
 function emit() {
   const view = state && {
     key: state.key,
@@ -76,10 +85,12 @@ export function resumeGps() {
   emit();
 }
 
-// Ends the measurement; the card for this key saves what was measured (if anything)
-export function stopGps() {
+// Ends the measurement; the card for this key saves what was measured (if anything).
+// timerMs = how long the workout timer ran, so distance and speed use the timer's one clock.
+export function stopGps(timerMs) {
   if (!state) return;
-  const { key, track, error } = state;
+  const { key, error } = state;
+  const track = Number(timerMs) > 0 ? { ...state.track, ms: timerMs } : state.track;
   unwatch();
   releaseWakeLock(lock);
   lock = null;

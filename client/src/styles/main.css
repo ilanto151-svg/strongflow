@@ -1511,18 +1511,19 @@ h1,h2,h3{letter-spacing:-.01em}
 .t-picker-name{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Walking / running distance on the aerobic card */
-.dist-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
-.dist-choice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 10px;border:none;border-radius:14px;background:var(--surface-2);color:var(--gray-900);font-family:var(--font);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dist-choice svg{color:var(--c-cyan)}
-.dist-choice .t{font-weight:800;font-size:14px}
-.dist-choice .s{font-size:12px;line-height:1.35;color:var(--gray-600)}
-.dist{margin-top:10px;padding:12px;border-radius:14px;background:var(--surface-2)}
-.dist-big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.dist-big div{display:flex;flex-direction:column}
-.dist-big b{font-size:30px;font-weight:800;line-height:1.1;color:var(--c-cyan);font-variant-numeric:tabular-nums}
-.dist-big b.plain{color:var(--gray-900)}
-.dist-big small{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--gray-600)}
-.dist-stop{display:block;width:100%;margin-top:12px;padding:12px;border:none;border-radius:14px;background:var(--c-red);color:#fff;font-size:16px;font-weight:800;font-family:var(--font);cursor:pointer}
+.dist-sw{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);cursor:pointer}
+.dist-sw>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dist-sw .t{font-weight:700;font-size:14px;color:var(--gray-900)}
+.dist-sw .s{font-size:12px;color:var(--gray-600)}
+.dist-sw input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;margin:0;border-radius:15px;background:var(--gray-200);position:relative;cursor:pointer;transition:background .2s}
+.dist-sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.dist-sw input:checked{background:var(--c-lime)}
+.dist-sw input:checked::after{left:23px}
+.dist-sw input:focus-visible{outline:2px solid var(--c-cyan);outline-offset:2px}
+.dist-manual{display:block;width:100%;margin-top:6px;padding:10px;min-height:44px;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer}
+.dist-live-line{display:flex;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);font-size:14px;color:var(--gray-700)}
+.dist-live-line b{color:var(--c-cyan-text,var(--c-cyan))}
+.dist-muted{color:var(--gray-500)}
 .dist-note{margin-top:8px;font-size:13px;line-height:1.4;color:var(--gray-600)}
 .dist-done{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
 .dist-ok{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c-lime-bg,var(--card));color:var(--c-lime,var(--lime))}

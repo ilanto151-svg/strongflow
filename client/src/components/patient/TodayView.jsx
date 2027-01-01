@@ -11,7 +11,7 @@ import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
 import { speedKmh, round2 } from '../../utils/distance';
-import { gpsSupported, startGps, isMeasuring } from '../../utils/gpsTracker';
+import { gpsSupported, gpsWanted, startGps, isMeasuring } from '../../utils/gpsTracker';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -229,7 +229,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     unlockAudio();
     speak(steps[0].say);
     // A walk or run: GPS starts with the timer (same tap), and pauses and ends with it
-    if (gpsKey && gpsSupported() && !isMeasuring(gpsKey)) startGps(gpsKey, { keepScreenOn: false });
+    if (gpsKey && gpsSupported() && gpsWanted() && !isMeasuring(gpsKey)) startGps(gpsKey, { keepScreenOn: false });
     onStartTimer({ id: Date.now(), title, steps, gpsKey });
   }
 
