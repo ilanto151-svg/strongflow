@@ -5,7 +5,7 @@ import { unlockAudio, beep, vibrate, requestWakeLock, releaseWakeLock, speak, vo
 import { track } from '../../utils/usage';
 import Ring from '../shared/Ring';
 import { rpeColor } from './AerobicCard';
-import { subscribeLiveDistance } from '../../utils/liveDistance';
+import { subscribeGps, pauseGps, resumeGps, stopGps, isMeasuring } from '../../utils/gpsTracker';
 
 // Floating countdown timer for the patient screen.
 // timer = { title, steps: [{ label, seconds, say }] } (say = word spoken when the step starts) — one step for an exercise or rest,
@@ -27,7 +27,15 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
   }
   // Distance measured right now with GPS (from the aerobic card), shown on the big timer
   const [gps, setGps] = useState(null);
-  useEffect(() => subscribeLiveDistance(setGps), []);
+  useEffect(() => subscribeGps(v => setGps(v && !v.denied && v.key === timer.gpsKey ? v : null)), [timer.gpsKey]);
+  // GPS for a walk or run goes with the timer: it pauses, goes on and ends together with it
+  useEffect(() => {
+    if (!timer.gpsKey || !isMeasuring(timer.gpsKey)) return;
+    if (running) resumeGps(); else pauseGps();
+  }, [running, timer.gpsKey]);
+  useEffect(() => {
+    if (finished && timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps();
+  }, [finished, timer.gpsKey]);
   const curRef = useRef(null);
   const endAt  = useRef(Date.now() + steps[0].seconds * 1000);
   const lock   = useRef(null);
@@ -140,7 +148,7 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
     if (on) speak('Voice on');
     else try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   }
-  function close() { if (!finished) track('timer_stop'); release(); onClose(); }
+  function close() { if (!finished) track('timer_stop'); if (timer.gpsKey && isMeasuring(timer.gpsKey)) stopGps(); release(); onClose(); }
   function nextExercise() {
     const [next, ...rest] = timer.queue || [];
     if (!next || !onNext) return;
@@ -206,6 +214,9 @@ export default function ExerciseTimer({ timer, onClose, onNext }) {
         </div>
       )}
 
+      {!full && gps && (
+        <div className="ex-timer-next">{Number(gps.km || 0).toFixed(2)} km · {gps.kmh ?? '–'} km/h</div>
+      )}
       {full && gps && (
         <div className="ex-timer-gps">
           <div><b>{Number(gps.km || 0).toFixed(2)}</b><small>KM</small></div>

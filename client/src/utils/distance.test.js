@@ -1,7 +1,7 @@
 // Run with: npm test (in client/)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { haversineKm, startTrack, addFix, resumeTrack, speedKmh, distanceLine } from './distance.js';
+import { haversineKm, startTrack, addFix, resumeTrack, speedKmh, distanceLine, solveDistance } from './distance.js';
 
 // About 0.0009 degrees of latitude = 100 m
 const at = (metersNorth, t, accuracy = 8) => ({ lat: 32 + metersNorth / 111195, lon: 34.8, accuracy, t });
@@ -47,4 +47,12 @@ test('line for the therapist report', () => {
   assert.equal(distanceLine({ km: 2.4, min: 30, kmh: 4.8, source: 'gps' }), '2.4 km · 30 min · 4.8 km/h · GPS');
   assert.equal(distanceLine({ km: 5, source: 'typed' }), '5 km · typed by patient');
   assert.equal(distanceLine(null), '');
+});
+
+test('fill in any two of distance, time and speed', () => {
+  assert.equal(solveDistance({ km: '3', min: '30', kmh: '' }, ['km', 'min']).kmh, '6');
+  assert.equal(solveDistance({ km: '3', min: '', kmh: '6' }, ['km', 'kmh']).min, '30');
+  assert.equal(solveDistance({ km: '', min: '30', kmh: '5' }, ['min', 'kmh']).km, '2.5');
+  // only the two typed last count: speed was worked out, then time changes -> speed again
+  assert.equal(solveDistance({ km: '3', min: '20', kmh: '6' }, ['km', 'min']).kmh, '9');
 });

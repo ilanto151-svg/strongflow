@@ -1529,13 +1529,12 @@ h1,h2,h3{letter-spacing:-.01em}
 .dist-done-v{flex:1;min-width:0;font-weight:800;font-size:15px}
 .dist-done-v small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--gray-600)}
 .dist-change{flex:none;border:none;background:none;color:var(--c-cyan-text,var(--c-cyan));font-size:14px;font-weight:700;font-family:var(--font);padding:10px 4px;min-height:44px;cursor:pointer}
-.dist-km{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
-.dist-km input{flex:1;min-width:0;border:none;background:none;font-size:34px;font-weight:800;color:var(--gray-900);padding:0}
-.dist-km span{font-weight:700;color:var(--gray-600)}
-.dist-min{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:14px;background:var(--surface-2);font-size:15px;color:var(--gray-600)}
-.dist-min input{width:80px;margin-left:auto;text-align:right;font-size:18px;font-weight:800}
-.dist-res{margin-top:12px;font-size:15px;color:var(--gray-700)}
-.dist-res b{color:var(--c-cyan-text,var(--c-cyan))}
+.dist-help{margin:0 0 12px;color:var(--gray-600);font-size:14px}
+.dist-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dist-f{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:14px;background:var(--surface-2);font-size:12px;color:var(--gray-600)}
+.dist-f input{width:100%;min-width:0;border:none;background:none;padding:0;font-size:26px;font-weight:800;color:var(--gray-900)}
+.dist-f input.calc{color:var(--c-cyan-text,var(--c-cyan))}
+.dist-f small{font-size:12px;font-weight:700}
 .pc-dist{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--gray-700)}
 
 /* Big timer: the whole interval plan in front of the patient, and GPS distance */

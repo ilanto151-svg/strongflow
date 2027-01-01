@@ -11,6 +11,7 @@ import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
 import { speedKmh, round2 } from '../../utils/distance';
+import { gpsSupported, startGps, isMeasuring } from '../../utils/gpsTracker';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -221,11 +222,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }, [patient.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Open the timer. Called from the tap itself, so the phone allows the sound at the end.
-  function startTimer(title, steps) {
+  const gpsKeyOf = ex => `${dayDateStr}_${ex.instance_id}`;
+
+  function startTimer(title, steps, gpsKey) {
     if (!onStartTimer || !steps.length) return;
     unlockAudio();
     speak(steps[0].say);
-    onStartTimer({ id: Date.now(), title, steps });
+    // A walk or run: GPS starts with the timer (same tap), and pauses and ends with it
+    if (gpsKey && gpsSupported() && !isMeasuring(gpsKey)) startGps(gpsKey, { keepScreenOn: false });
+    onStartTimer({ id: Date.now(), title, steps, gpsKey });
   }
 
   // Strength exercise given as time: Work → Rest → Work … for each set (no rest after the last)
@@ -999,7 +1004,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                   const ivTotal    = ivSteps.reduce((sum, st) => sum + st.seconds, 0);
                   // Start at a given interval row and carry on through the rest
                   const startIntervalsFrom = rowIdx =>
-                    startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say, row }) => ({ label, seconds, say, rpe: intervals[row]?.rpe })));
+                    startTimer(ex.name, ivSteps.filter(st => st.row >= rowIdx).map(({ label, seconds, say, row }) => ({ label, seconds, say, rpe: intervals[row]?.rpe })), gpsKeyOf(ex));
 
                   return (
                     <Fragment key={ex.instance_id}>
@@ -1009,7 +1014,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       durSec={durSec} restSec={restSec} ivSteps={ivSteps} ivTotal={ivTotal}
                       onStartAll={() => startIntervalsFrom(0)}
                       onStartFrom={startIntervalsFrom}
-                      onStartPlain={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }])}
+                      onStartPlain={() => startTimer(ex.name, [{ label: 'Exercise time', seconds: durSec, say: 'Start' }], gpsKeyOf(ex))}
                       onStartRest={() => startTimer(ex.name, [{ label: 'Rest', seconds: restSec, say: 'Rest' }])}
                       rating={getExRating(ex.name)}
                       onRate={liked => toggleExRating(ex.name, liked)}
@@ -1017,6 +1022,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       onOpenImage={() => setLightbox(ex)}
                       distance={getActual(ex.instance_id, 'distance') || null}
                       onDistance={d => setActual(ex.instance_id, 'distance', d)}
+                      gpsKey={gpsKeyOf(ex)}
                     />
                     <div className={`pt-card aer-desktop${done_ ? ' done' : ''}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>

@@ -56,3 +56,16 @@ export function distanceLine(d) {
     d.source === 'gps' ? 'GPS' : 'typed by patient',
   ].filter(Boolean).join(' · ');
 }
+
+// "Fill in any two": d = { km, min, kmh } as typed text, last = the two fields typed last.
+// The third field is worked out from those two; the typed ones stay as typed.
+export function solveDistance(d, last) {
+  const n = k => (Number(d[k]) > 0 ? Number(d[k]) : null);
+  const [a, b] = last;
+  const has = k => (k === a || k === b) && n(k) != null;
+  const out = { ...d };
+  if (has('km') && has('min')) out.kmh = String(speedKmh(n('km'), n('min')));
+  else if (has('km') && has('kmh')) out.min = String(Math.round((n('km') / n('kmh')) * 60));
+  else if (has('min') && has('kmh')) out.km = String(round2(n('kmh') * n('min') / 60));
+  return out;
+}
