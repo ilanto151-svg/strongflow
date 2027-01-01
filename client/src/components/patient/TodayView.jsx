@@ -464,7 +464,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   // This week: a workout is a day that has a plan (see utils/weekCount.js)
-  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done, unwellByDay });
+  const weekStat = weekWorkouts({ weekDays, exercises, reports, sentByDay, done });
   const weekPlanned = { length: weekStat.planned };
   const weekDone = weekStat.done;
   const isFutureDay = selectedDate > today();
@@ -498,6 +498,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }, [pct, dayDateStr, totalExercises]);
 
   function hasAny(date) { return exercises.some(e => e.day_key === dateToKey(date)); }
+  // "Not feeling well" on a day: only a small word under the date, for the patient to remember
+  function isUnwell(k) {
+    if (k in unwellByDay) return !!unwellByDay[k];
+    return !!reports.find(r => Number(r.day_key) === k)?.unwell;
+  }
 
   // Same-calendar-week Sunday (used to gate suggestions to current week only)
   const thisWeekSunTime = weekSunday(new Date(dayDateStr)).getTime();
@@ -589,6 +594,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                 <span className="pday-name">{DAYS[d.getDay()].slice(0, 3)}</span>
                 <span className="pday-num">{d.getDate()}</span>
                 {hasPlan && !isSelected && <span className="rdot" />}
+                {isUnwell(k) && <span className="pday-unwell">unwell</span>}
               </button>
             );
           })}

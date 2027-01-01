@@ -571,12 +571,15 @@ test('"Not feeling well today": one tap tells the therapist, and the day is neit
     assert.equal(sent[1].body, 'Not feeling well today');
     await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: today, unwell: false } });
 
-    // weekly ring: the unwell day is left out
+    // weekly ring counts as usual: "Not feeling well" alone is not done, a workout sent that day is
     await addExercise(B.id, W + 1, 'Row');
     await addExercise(B.id, W + 2, 'Walk');
     await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: W + 1, unwell: true } });
-    const ring = await call('GET', `/therapist/week?week_key=${W}`, { token: therapistToken });
-    assert.deepEqual(ring.data[B.id], { planned: 1, done: 0 });
+    let ring = await call('GET', `/therapist/week?week_key=${W}`, { token: therapistToken });
+    assert.deepEqual(ring.data[B.id], { planned: 2, done: 0 });
+    await call('POST', `/reports/${B.id}`, { token: B.token, body: { day_key: W + 1, pain: 3, fatigue: 4, wellbeing: 6 } });
+    ring = await call('GET', `/therapist/week?week_key=${W}`, { token: therapistToken });
+    assert.deepEqual(ring.data[B.id], { planned: 2, done: 1 });
   } finally {
     push.enabled = saved.enabled;
     push.sendToTherapist = saved.send;
