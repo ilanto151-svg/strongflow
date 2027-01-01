@@ -47,6 +47,8 @@ test('line for the therapist report', () => {
   assert.equal(distanceLine({ km: 2.4, min: 30, kmh: 4.8, source: 'gps' }), '2.4 km · 30 min · 4.8 km/h · GPS');
   assert.equal(distanceLine({ km: 5, source: 'typed' }), '5 km · typed by patient');
   assert.equal(distanceLine(null), '');
+  assert.equal(distanceLine({ km: 3.4, min: 35, kmh: 5.8, source: 'gps', best: ['speed', 'distance'] }),
+    '3.4 km (best) · 35 min · 5.8 km/h (best) · GPS');
 });
 
 test('fill in any two of distance, time and speed', () => {

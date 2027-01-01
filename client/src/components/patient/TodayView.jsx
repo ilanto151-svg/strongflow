@@ -12,6 +12,7 @@ import StrengthCard from './StrengthCard';
 import AerobicCard from './AerobicCard';
 import { speedKmh, round2 } from '../../utils/distance';
 import { gpsSupported, gpsWanted, startGps, isMeasuring } from '../../utils/gpsTracker';
+import { bestsFor, newRecords } from '../../utils/records';
 import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
@@ -328,18 +329,21 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   }
 
   // Distance for the report: km, minutes and km/h only (no route). Time left empty = planned time.
-  function distanceEntry(d, plannedDuration) {
+  function distanceEntry(d, plannedDuration, exName) {
     const km = Number(d?.distance_km);
     if (!d || !(km > 0)) return null;
     const typedMin = Number(d.duration_min);
     const planned = parseDuration(plannedDuration, 'min');
     const min = typedMin > 0 ? typedMin : (planned ? Math.round(planned / 60) : null);
-    return {
+    const entry = {
       km: round2(km),
       ...(min && { min }),
       ...(min && { kmh: speedKmh(km, min) }),
       source: d.source === 'gps' ? 'gps' : 'typed',
     };
+    // Personal bests this time (speed / distance / time), for "best" in the therapist's report
+    const best = exName ? newRecords(entry, bestsFor(reports, exName, dayKey)) : [];
+    return best.length ? { ...entry, best } : entry;
   }
 
   // Build session_data entry for any exercise (handles resistance uniform/progressive and aerobic/other)
@@ -351,7 +355,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
 
     // Aerobic / other — only include if patient logged actual RPE or a distance
     if (!isSetType(ex.type)) {
-      const dist = distanceEntry(getActual(ex.instance_id, 'distance'), ex.duration);
+      const dist = distanceEntry(getActual(ex.instance_id, 'distance'), ex.duration, ex.name);
       if (!actual_rpe && !dist) return null;
       return { name: ex.name, ...rpeFields, ...(dist && { distance: dist }) };
     }
@@ -1029,6 +1033,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
                       distance={getActual(ex.instance_id, 'distance') || null}
                       onDistance={d => setActual(ex.instance_id, 'distance', d)}
                       gpsKey={gpsKeyOf(ex)}
+                      best={bestsFor(reports, ex.name, dayKey)}
                     />
                     <div className={`pt-card aer-desktop${done_ ? ' done' : ''}`}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px' }}>

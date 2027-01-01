@@ -2,15 +2,17 @@
 // GPS runs on the workout timer's one clock: with the switch on, Start starts it, Pause pauses it,
 // and it ends with the timer. Or "Enter data manually": any two of distance, time and speed.
 // Only km, minutes and km/h are kept, never the route.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { speedKmh, round2, solveDistance } from '../../utils/distance';
 import { gpsSupported, gpsWanted, setGpsWanted, subscribeGps, registerGpsSaver } from '../../utils/gpsTracker';
+import { newRecords, recordTitle } from '../../utils/records';
 import Modal from '../shared/Modal';
 import Icon from '../shared/Icon';
 
+const SPARKS = [[-70, -60], [-20, -80], [20, -70], [60, -90], [100, -64], [140, -84], [180, -58], [-50, 60], [10, 74], [90, 70], [150, 62], [200, 40]];
 const fmtKm = km => (Number(km) >= 10 ? Number(km).toFixed(1) : Number(km).toFixed(2));
 
-export default function DistanceLog({ gpsKey, value, plannedMin, onChange, hasTimer }) {
+export default function DistanceLog({ gpsKey, value, plannedMin, onChange, hasTimer, best }) {
   const [gps, setGps] = useState(null);          // what GPS measures now, for this exercise
   const [denied, setDenied] = useState(false);
   const [sheet, setSheet] = useState(false);     // "I have the distance" window
@@ -32,6 +34,27 @@ export default function DistanceLog({ gpsKey, value, plannedMin, onChange, hasTi
 
   const km = Number(value?.distance_km) > 0 ? Number(value.distance_km) : null;
   const min = Number(value?.duration_min) > 0 ? Number(value.duration_min) : (plannedMin || null);
+  const kmh = km && min ? speedKmh(km, min) : null;
+
+  // Personal bests: a short gold animation once when a new record comes in, then the tag stays
+  const records = km != null ? newRecords({ km, min, kmh }, best) : [];
+  const recKey = records.join(',') + '|' + km + '|' + min;
+  const seenRef = useRef(null);
+  const [play, setPlay] = useState(false);
+  useEffect(() => {
+    if (seenRef.current === null) { seenRef.current = recKey; return; }  // opened with it already: no animation
+    if (records.length && recKey !== seenRef.current) {
+      setPlay(false);
+      requestAnimationFrame(() => setPlay(true));
+      const id = setTimeout(() => setPlay(false), 1800);
+      seenRef.current = recKey;
+      return () => clearTimeout(id);
+    }
+    seenRef.current = recKey;
+    return undefined;
+  }, [recKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const beforeText = records.map(k => k === 'speed' ? `${best.kmh} km/h` : k === 'distance' ? `${best.km} km` : `${best.min} min`).join(' · ');
+  const rec = k => (records.includes(k) ? 'dist-rec' : undefined);
 
   function openSheet() {
     const kmh = km && min ? speedKmh(km, min) : null;
@@ -61,13 +84,28 @@ export default function DistanceLog({ gpsKey, value, plannedMin, onChange, hasTi
     );
   } else if (km != null) {
     body = (
-      <div className="dist-done">
-        <span className="dist-ok"><Icon name="check" size={14} /></span>
-        <div className="dist-done-v">
-          {fmtKm(km)} km{min ? ` · ${min} min` : ''}{speedKmh(km, min) ? ` · ${speedKmh(km, min)} km/h` : ''}
-          <small>Goes with your Finish workout report</small>
+      <div className={`dist-best${play ? ' play' : ''}`}>
+        <div className="dist-done">
+          {records.length > 0 && <span className="dist-star" aria-hidden="true">★</span>}
+          {records.length > 0 && SPARKS.map(([x, y], i) => (
+            <span key={i} className="dist-spark" aria-hidden="true"
+              style={{ left: 40 + i * 20, '--x': `${x}px`, '--y': `${y}px`, animationDelay: `${i * 0.04}s` }} />
+          ))}
+          <span className="dist-ok"><Icon name="check" size={14} /></span>
+          <div className="dist-done-v">
+            <span className={rec('distance')}>{fmtKm(km)} km</span>
+            {min ? <> · <span className={rec('time')}>{min} min</span></> : null}
+            {kmh ? <> · <span className={rec('speed')}>{kmh} km/h</span></> : null}
+            <small>Goes with your Finish workout report</small>
+          </div>
+          <button className="dist-change" onClick={openSheet}>Change</button>
         </div>
-        <button className="dist-change" onClick={openSheet}>Change</button>
+        {records.length > 0 && (
+          <div className="dist-badge" role="status">
+            <span aria-hidden="true">★</span>
+            <span>{recordTitle(records)}<small>{records.length > 1 ? 'Before: ' : 'Your best before: '}{beforeText}</small></span>
+          </div>
+        )}
       </div>
     );
   } else {

@@ -49,10 +49,11 @@ export const round2 = n => Math.round(Number(n) * 100) / 100;
 // One line for the therapist: "2.4 km · 30 min · 4.8 km/h · GPS"
 export function distanceLine(d) {
   if (!d || !(Number(d.km) > 0)) return '';
+  const best = k => ((d.best || []).includes(k) ? ' (best)' : '');
   return [
-    `${d.km} km`,
-    d.min ? `${d.min} min` : null,
-    d.kmh ? `${d.kmh} km/h` : null,
+    `${d.km} km${best('distance')}`,
+    d.min ? `${d.min} min${best('time')}` : null,
+    d.kmh ? `${d.kmh} km/h${best('speed')}` : null,
     d.source === 'gps' ? 'GPS' : 'typed by patient',
   ].filter(Boolean).join(' · ');
 }

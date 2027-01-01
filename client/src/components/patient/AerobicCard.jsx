@@ -26,7 +26,7 @@ export default function AerobicCard({
   durSec, restSec, ivSteps, ivTotal,
   onStartAll, onStartFrom, onStartPlain, onStartRest,
   rating, onRate, onToggleDone, onOpenImage,
-  distance, onDistance, gpsKey,
+  distance, onDistance, gpsKey, best,
 }) {
   const imgSrc = ex.img_data || ex.img_url;
   // Every interval the therapist added is shown, also one with only a name (like Cool-down)
@@ -131,7 +131,7 @@ export default function AerobicCard({
       )}
 
       {onDistance && (
-        <DistanceLog gpsKey={gpsKey} hasTimer={ivSteps.length > 0 || durSec > 0} value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
+        <DistanceLog gpsKey={gpsKey} best={best} hasTimer={ivSteps.length > 0 || durSec > 0} value={distance} plannedMin={durSec ? Math.round(durSec / 60) : null} onChange={onDistance} />
       )}
 
       {open && (
