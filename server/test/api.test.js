@@ -209,6 +209,22 @@ test('weekly ring: counts days with a plan, and days the patient sent (a check-i
   assert.equal((await call('GET', '/therapist/week', { token: therapistToken })).status, 400);
 });
 
+test('new report dot: shows after the patient sends, goes away when the therapist opens the patient', async () => {
+  await call('POST', `/therapist/patients/${A.id}/seen`, { token: therapistToken });
+  let r = await call('GET', '/therapist/unseen', { token: therapistToken });
+  assert.equal(r.status, 200);
+  assert.equal(r.data[A.id], undefined, 'nothing new right after opening');
+  await new Promise(done => setTimeout(done, 1100));
+  await call('POST', `/reports/${A.id}`, { token: A.token, body: { day_key: 4100 * 7, pain: 3 } });
+  r = await call('GET', '/therapist/unseen', { token: therapistToken });
+  assert.equal(r.data[A.id], true, 'a new report shows the dot');
+  assert.equal((await call('POST', `/therapist/patients/${A.id}/seen`, { token: therapistToken })).status, 200);
+  r = await call('GET', '/therapist/unseen', { token: therapistToken });
+  assert.equal(r.data[A.id], undefined, 'opened: the dot goes away');
+  assert.equal((await call('GET', '/therapist/unseen', { token: A.token })).status, 403, 'patients cannot read it');
+  assert.equal((await call('POST', '/therapist/patients/nope/seen', { token: therapistToken })).status, 404);
+});
+
 test('start & end in one picture: the setting is saved, kept on copy, and the patient sees it', async () => {
   const day = SUN + 5;
   const r = await call('POST', `/exercises/${A.id}`, { token: therapistToken, body: { day_key: day, name: 'Bird dog', type: 'resistance', img_split: true } });

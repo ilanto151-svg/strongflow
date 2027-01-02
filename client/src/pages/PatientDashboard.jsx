@@ -9,6 +9,7 @@ import NotificationPrompt from '../components/patient/NotificationPrompt';
 import PlanUpdatedBanner from '../components/patient/PlanUpdatedBanner';
 import ExerciseTimer from '../components/patient/ExerciseTimer';
 import { savePatientData, loadPatientData, isNetworkError } from '../utils/offlineCache';
+import { flushOutbox, waitingCount } from '../utils/outbox';
 import Icon from '../components/shared/Icon';
 import { ConfirmModal } from '../components/shared/Modal';
 import { startUsage, track } from '../utils/usage';
@@ -79,6 +80,33 @@ export default function PatientDashboard() {
   }, [user]);
 
   useEffect(load, [load]);
+
+  // Reports saved on the phone with no internet go out by themselves once it is back
+  useEffect(() => {
+    if (!user?.patientId) return undefined;
+    let busy = false;
+    const send = async () => {
+      if (busy || !waitingCount(user.patientId) || navigator.onLine === false) return;
+      busy = true;
+      try {
+        const sent = await flushOutbox((url, body) => api.post(url, body));
+        if (sent) {
+          track('outbox_sent', String(sent));
+          api.get(`/reports/${user.patientId}`).then(r => setReports(r.data)).catch(() => {});
+        }
+      } finally { busy = false; }
+    };
+    send();
+    const onVis = () => { if (document.visibilityState === 'visible') send(); };
+    window.addEventListener('online', send);
+    document.addEventListener('visibilitychange', onVis);
+    const every = setInterval(send, 60000);
+    return () => {
+      window.removeEventListener('online', send);
+      document.removeEventListener('visibilitychange', onVis);
+      clearInterval(every);
+    };
+  }, [user?.patientId]);
   useEffect(() => (user?.patientId ? startUsage() : undefined), [user?.patientId]);
 
   function openTab(id) {

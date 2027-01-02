@@ -34,6 +34,18 @@ export default function TherapistDashboard() {
       .then(r => setWeek(r.data || {})).catch(() => {});
   }
 
+  // Patients with a report the therapist has not opened yet: a dot next to the name
+  const [unseen, setUnseen] = useState({});
+  function loadUnseen() {
+    api.get('/therapist/unseen').then(r => setUnseen(r.data || {})).catch(() => {});
+  }
+  // Coming back to the app: new reports and rings may have come in
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') { loadUnseen(); loadWeek(); } };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   function loadPatients() {
     api.get('/patients').then(r => {
       setPatients(r.data);
@@ -50,9 +62,14 @@ export default function TherapistDashboard() {
     }).catch(() => {});
     loadPatients();
     loadWeek();
+    loadUnseen();
   }, []);
 
   function selectPatient(p) {
+    if (unseen[p.id]) {
+      setUnseen(u => { const n = { ...u }; delete n[p.id]; return n; });
+      api.post(`/therapist/patients/${p.id}/seen`).catch(() => {});
+    }
     setActivePatient(p);
     setView('plan');
     setSidebarOpen(false);
@@ -146,7 +163,9 @@ export default function TherapistDashboard() {
                 <div className="pt-avatar">{initials(p.name)}</div>
               )}
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
+                <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {unseen[p.id] && <span className="pt-new" role="img" aria-label="New report" />}{p.name}
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.diagnosis || p.phone}</div>
               </div>
               {week[p.id]?.planned > 0 && <span className="pt-week">{week[p.id].done}/{week[p.id].planned}</span>}
@@ -175,6 +194,9 @@ export default function TherapistDashboard() {
               <span className="pt-avatar t-mh-avatar">{initials(activePatient.name)}</span>
               <span className="t-mh-name" dir="auto">{activePatient.name}</span>
               <Icon name="chevronDown" size={16} style={pickerOpen ? { transform: 'rotate(180deg)' } : undefined} />
+              {Object.keys(unseen).some(id => id !== String(activePatient.id)) && (
+                <span className="pt-new t-mh-new" role="img" aria-label="Another patient has a new report" />
+              )}
             </button>
           ) : (
             <span style={{ fontWeight: 700 }}>StrongFlow</span>
@@ -205,6 +227,7 @@ export default function TherapistDashboard() {
                         <div className="pt-avatar">{initials(p.name)}</div>
                       )}
                       <span className="t-picker-name" dir="auto">{p.name}</span>
+                      {unseen[p.id] && <span className="pt-new" role="img" aria-label="New report" />}
                     </button>
                   ))}
                   {pickerList.length === 0 && <p style={{ fontSize: 13, color: 'var(--gray-400)', padding: '8px 12px' }}>No patients match.</p>}

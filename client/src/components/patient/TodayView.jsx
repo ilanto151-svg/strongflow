@@ -6,6 +6,8 @@ import Lightbox from '../shared/Lightbox';
 import Ring from '../shared/Ring';
 import { weekWorkouts } from '../../utils/weekCount';
 import DayComplete from './DayComplete';
+import WorkoutSummary from './WorkoutSummary';
+import { timerMsOn } from '../../utils/timerTime';
 import DailyReminder from './DailyReminder';
 import FinishWorkout from './FinishWorkout';
 import StrengthCard from './StrengthCard';
@@ -17,6 +19,8 @@ import { targetForType } from '../../utils/rpeTargets';
 import { parseDuration, formatSeconds } from '../../utils/duration';
 import { unlockAudio, speak } from '../../utils/timerAlerts';
 import { track } from '../../utils/usage';
+import { queueReport, isWaiting, OUTBOX_EVENT } from '../../utils/outbox';
+import { isNetworkError } from '../../utils/offlineCache';
 import Icon from '../shared/Icon';
 
 const DONE_KEY   = 'om_done_ex';
@@ -68,6 +72,13 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const [lightbox, setLightbox]         = useState(null);
   const [savingReport, setSavingReport] = useState(false);
   const [sendError,    setSendError]    = useState('');
+  // Sent with no internet: the report waits on this phone; redraw when it goes out
+  const [, setOutboxTick] = useState(0);
+  useEffect(() => {
+    const redraw = () => setOutboxTick(t => t + 1);
+    window.addEventListener(OUTBOX_EVENT, redraw);
+    return () => window.removeEventListener(OUTBOX_EVENT, redraw);
+  }, []);
   const [actualDirty, setActualDirty]   = useState(false);
   const [finishMode, setFinishMode]     = useState(null);   // null | 'workout' | 'checkin'
   // Reports sent from this phone in this session, by day_key (so the screen updates without a reload)
@@ -406,6 +417,27 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
     return sessionData;
   }
 
+  // What the summary after Finish workout shows: only what was done and sent
+  const [summary, setSummary] = useState(null);
+  function summaryOf(body, { fatigue, pain }) {
+    const rpes = Object.values(body.session_rpe || {}).map(Number).filter(n => !Number.isNaN(n));
+    const dists = Object.values(body.session_data || {}).map(e => e?.distance).filter(Boolean);
+    const km = round2(dists.reduce((sum, d) => sum + (Number(d.km) || 0), 0));
+    const min = dists.reduce((sum, d) => sum + (Number(d.min) || 0), 0);
+    const records = [...new Set(dists.flatMap(d => d.best || []))];
+    const isToday = isSameDay(selectedDate, today());
+    return {
+      dayLabel: isToday ? 'Today' : fmtDate(selectedDate),
+      minutes: isToday ? Math.round(timerMsOn() / 60000) : 0,
+      done: doneCount,
+      total: totalExercises,
+      km,
+      kmh: km > 0 && min > 0 ? speedKmh(km, min) : null,
+      effort: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length) : null,
+      pain, fatigue, records,
+    };
+  }
+
   // One send for the whole day: effort, how the patient feels, note, checkmarks and set changes.
   async function finishDay({ fatigue, pain, wellbeing, notes }) {
     setSavingReport(true);
@@ -426,7 +458,15 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
         body.session_data = buildDaySessionData();
       }
 
-      await api.post(`/reports/${patient.id}`, body);
+      let queued = false;
+      try {
+        await api.post(`/reports/${patient.id}`, body);
+      } catch (e) {
+        // No internet: keep it on this phone; it is sent by itself when the connection is back
+        if (!isNetworkError(e)) throw e;
+        queueReport(patient.id, body);
+        queued = true;
+      }
 
       if (body.session_data) {
         const nextSession = { ...sessionPrev };
@@ -439,7 +479,8 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
       }
       setActualDirty(false);
       setSentByDay(prev => ({ ...prev, [dayKey]: { fatigue, pain, wellbeing, notes } }));
-      track('finish_sent', finishMode === 'workout' ? 'workout' : 'checkin');
+      if (finishMode === 'workout') setSummary({ ...summaryOf(body, { fatigue, pain }), queued });
+      track(queued ? 'finish_queued' : 'finish_sent', finishMode === 'workout' ? 'workout' : 'checkin');
       setFinishMode(null);
     } catch (e) {
       track('finish_failed');
@@ -472,6 +513,10 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
   const weekPlanned = { length: weekStat.planned };
   const weekDone = weekStat.done;
   const isFutureDay = selectedDate > today();
+  const dayWaiting = isWaiting(patient.id, dayKey);
+  const sentLine = dayWaiting
+    ? <><Icon name="wifiOff" size={17} style={{ color: 'var(--gray-500)', marginRight: 6 }} />Saved on your phone. It will send when you are online</>
+    : <><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</>;
   const daySent = !!sentByDay[dayKey] || !!(dayReport && (dayReport.fatigue != null || dayReport.pain != null || dayReport.wellbeing != null || dayReport.notes || Object.keys(dayReport.session_rpe || {}).length > 0 || Object.keys(dayReport.session_data || {}).length > 0));
   const dayInitial = sentByDay[dayKey] || (dayReport ? {
     fatigue: dayReport.fatigue ?? undefined,
@@ -670,7 +715,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           <div>No exercises planned for this day.</div>
           {!isFutureDay && (
             <div style={{ marginTop: 16 }}>
-              {daySent && <div style={{ color: 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>}
+              {daySent && <div style={{ color: dayWaiting ? 'var(--gray-500)' : 'var(--c-lime-text)', fontWeight: 600, fontSize: 14, marginBottom: 8 }}>{sentLine}</div>}
               <button className={daySent ? 'btn btn-ghost' : 'btn btn-primary'} onClick={() => { track('finish_open', 'checkin'); setFinishMode('checkin'); }}>
                 {daySent ? 'Edit how I feel' : 'How do you feel today?'}
               </button>
@@ -1187,7 +1232,7 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
             </div>
           ) : daySent ? (
             <div style={{ background: 'var(--card)', borderRadius: 18, padding: '16px', color: 'var(--gray-900)', textAlign: 'center' }}>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}><Icon name="check" size={17} style={{ color: 'var(--c-lime-text)', marginRight: 6 }} />Sent to your therapist</div>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{sentLine}</div>
               <div style={{ fontSize: 13, marginBottom: 10, color: 'var(--gray-500)' }}>{doneCount} of {totalExercises} exercises done</div>
               <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => { track('finish_open', 'workout'); setFinishMode('workout'); }}>
                 Edit and send again
@@ -1237,6 +1282,11 @@ export default function TodayView({ patient, exercises, reports = [], reload, on
           onSend={finishDay}
           onClose={() => { track('finish_close'); setFinishMode(null); setSendError(''); }}
         />
+      )}
+
+      {summary && (
+        <WorkoutSummary data={summary} weekDone={weekDone} weekPlanned={weekPlanned.length}
+          onClose={() => { track('summary_close'); setSummary(null); }} />
       )}
 
       {lightbox && <Lightbox exercise={lightbox} onClose={() => setLightbox(null)} />}

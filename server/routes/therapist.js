@@ -81,4 +81,33 @@ router.get('/week', authTherapist, asyncHandler(async (req, res) => {
   res.json(Object.fromEntries(rows.map(r => [r.patient_id, { planned: r.planned, done: r.done }])));
 }));
 
+// GET /therapist/unseen
+// Patients with a report sent since the therapist last opened them: { [patient_id]: true }.
+router.get('/unseen', authTherapist, asyncHandler(async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT DISTINCT p.id
+       FROM patients p
+       JOIN reports r ON r.patient_id = p.id
+      WHERE p.therapist_id = $1
+        AND r.created_at > COALESCE(p.reports_seen_at, 'epoch'::timestamp)
+        AND (r.fatigue IS NOT NULL OR r.pain IS NOT NULL OR r.wellbeing IS NOT NULL
+             OR COALESCE(r.notes, '') <> '' OR COALESCE(r.unwell, FALSE)
+             OR COALESCE(r.session_rpe, '{}') NOT IN ('{}', 'null', '')
+             OR COALESCE(r.session_data, '{}') NOT IN ('{}', 'null', ''))`,
+    [req.user.id]
+  );
+  res.set('Cache-Control', 'no-store');
+  res.json(Object.fromEntries(rows.map(r => [r.id, true])));
+}));
+
+// POST /therapist/patients/:pid/seen — the therapist opened this patient: the dot goes away
+router.post('/patients/:pid/seen', authTherapist, asyncHandler(async (req, res) => {
+  const { rowCount } = await pool.query(
+    'UPDATE patients SET reports_seen_at = CURRENT_TIMESTAMP WHERE id = $1 AND therapist_id = $2',
+    [req.params.pid, req.user.id]
+  );
+  if (!rowCount) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+}));
+
 module.exports = router;
